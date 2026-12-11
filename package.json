@@ -10,7 +10,7 @@
   "dependencies": {
     "@fontsource/inter": "5.3.0",
     "@tabler/core": "1.7.5",
-    "@tabler/icons-webfont": "3.54.0",
+    "@tabler/icons-webfont": "3.56.0",
     "apexcharts": "8.10.0",
     "hugerte": "1.0.15",
     "litepicker": "2.0.12",
