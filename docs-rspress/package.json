@@ -10,7 +10,7 @@
   },
   "dependencies": {
     "@icons-pack/react-simple-icons": "^13.16.0",
-    "@rspress/core": "^2.1.5",
+    "@rspress/core": "^2.2.0",
     "@rspress/plugin-rss": "^2.1.5"
   },
   "devDependencies": {
