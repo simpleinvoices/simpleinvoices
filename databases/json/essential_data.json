@@ -3404,6 +3404,15 @@
             "currency_position": "left",
             "is_default": "0",
             "enabled": "1"
+        },
+        {
+            "id": "43",
+            "domain_id": "DOMAIN-ID",
+            "currency_code": "XNO",
+            "currency_sign": "Ӿ",
+            "currency_position": "left",
+            "is_default": "0",
+            "enabled": "1"
         }
     ]
 }
