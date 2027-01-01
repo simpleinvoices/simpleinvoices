@@ -23,6 +23,8 @@ export default defineConfig({
       },
     }),
   ],
+  // Keep .html in links: simpleinvoices.org answers 404 without it
+  route: { cleanUrls: false },
   outDir: process.env.DOCS_OUT ?? '../docs',
   themeConfig: {
     globalUIComponents: ['./theme/EmbedDetector'],
@@ -39,6 +41,8 @@ export default defineConfig({
     enableScrollToTop: true,
   },
   builderConfig: {
+    // The cache keeps links from the other kind of build (build / build:site)
+    performance: { buildCache: false },
     source: { preEntry: [] },
   },
 });
