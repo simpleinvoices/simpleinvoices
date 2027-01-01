@@ -12,7 +12,7 @@
  * PDO::prepare() only handles a single statement, so passing an entire
  * structure.sql file in one call fails on PostgreSQL and SQLite (and is
  * unreliable on MySQL). Strips -- / # comments, splits on ';', runs each
- * statement via dbQuery().
+ * statement via dbQuery(). Semicolons inside quoted values are left alone.
  */
 function install_execute_sql_file($sql_content)
 {
@@ -26,10 +26,9 @@ function install_execute_sql_file($sql_content)
         $cleaned[] = $trimmed;
     }
 
-    $statements = array_filter(
-        array_map('trim', explode(';', implode("\n", $cleaned))),
-        'strlen'
-    );
+    // Split on semicolons, but not on those inside quoted values.
+    preg_match_all("/(?:[^;']++|'[^']*+')++/", implode("\n", $cleaned), $matches);
+    $statements = array_filter(array_map('trim', $matches[0]), 'strlen');
 
     global $db_server;
     if ($db_server === 'sqlite') {
@@ -48,7 +47,29 @@ function install_execute_sql_file($sql_content)
         dbQuery($stmt);
     }
 
+    if ($db_server === 'pgsql') {
+        install_sync_pgsql_sequences();
+    }
+
     return true;
+}
+
+/**
+ * The install data sets ids explicitly, which PostgreSQL sequences do not notice.
+ * Move each one past the highest id so the next normal insert does not clash.
+ */
+function install_sync_pgsql_sequences(): void
+{
+    $columns = dbQuery(
+        "SELECT table_name, column_name FROM information_schema.columns
+         WHERE table_schema = current_schema() AND column_default LIKE 'nextval(%'"
+    )->fetchAll(PDO::FETCH_ASSOC);
+
+    foreach ($columns as $c) {
+        $table  = $c['table_name'];
+        $column = $c['column_name'];
+        dbQuery("SELECT setval(pg_get_serial_sequence('\"$table\"', '$column'), (SELECT COALESCE(MAX(\"$column\"), 0) + 1 FROM \"$table\"), false)");
+    }
 }
 
 /**

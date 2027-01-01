@@ -67,7 +67,7 @@ if (in_array($sort, $validFields)) {
 			ORDER BY 
 				$sort $dir 
 			LIMIT 
-				$start, $limit";
+				$limit OFFSET $start";
 			
 	$sth = dbQuery($sql,':domain_id', $auth_session->domain_id);
 	$cfs_raw = $sth->fetchAll(PDO::FETCH_ASSOC);

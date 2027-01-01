@@ -34,6 +34,7 @@ class importjson extends import
 						{
 							if($v3 ===null) echo $columns."value null";
 							//TODO: IF NULL don't ''
+							$v3 = str_replace("'", "''", (string) $v3);
 							$i == "1" ? $columns .= $k3 : $columns .= ", ".$k3;
 							if($v3 ==''){
 								$i == "1" ? $values .= "null" : $values .= ", null";

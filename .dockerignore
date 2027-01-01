@@ -18,3 +18,7 @@ custom.config.php
 node_modules/
 .env
 .env.*
+
+# DDEV (local development only) and local databases
+.ddev/
+databases/sqlite/*.sqlite*

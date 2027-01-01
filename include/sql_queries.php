@@ -473,9 +473,6 @@ function getActiveTaxes($domain_id='') {
 	$domain_id = domain_id::get($domain_id);
 
 	$sql = "SELECT * FROM ".TB_PREFIX."tax WHERE tax_enabled != 0 and domain_id = :domain_id ORDER BY tax_description";
-	if ($db_server == 'pgsql') {
-		$sql = "SELECT * FROM ".TB_PREFIX."tax WHERE tax_enabled AND domain_id = :domain_id ORDER BY tax_description";
-	}
 	$sth = dbQuery($sql, ':domain_id',$domain_id);
 
 	$taxes = null;
@@ -500,7 +497,7 @@ function getActivePreferences($domain_id='') {
 	$sql = "SELECT p.*, c.currency_sign, c.currency_code, c.currency_position
 		FROM ".TB_PREFIX."preferences p
 		LEFT JOIN ".TB_PREFIX."currency c ON c.id = p.currency_id AND c.domain_id = p.domain_id
-		WHERE p.pref_enabled AND p.domain_id = :domain_id
+		WHERE p.pref_enabled != 0 AND p.domain_id = :domain_id
 		ORDER BY p.pref_description";
 	$sth  = dbQuery($sql, ':domain_id', $domain_id);
 
@@ -554,9 +551,6 @@ function getActiveBillers($domain_id='') {
 	$domain_id = domain_id::get($domain_id);
 
 	$sql = "SELECT * FROM ".TB_PREFIX."biller WHERE enabled != 0 AND domain_id = :domain_id ORDER BY name";
-	if ($db_server == 'pgsql') {
-		$sql = "SELECT * FROM ".TB_PREFIX."biller WHERE enabled AND domain_id = :domain_id ORDER BY name";
-	}
 	$sth = dbQuery($sql,':domain_id',$domain_id);
 
 	$rows = $sth->fetchAll();
@@ -745,9 +739,6 @@ function getActivePaymentTypes($domain_id='') {
 	$domain_id = domain_id::get($domain_id);
 
 	$sql = "SELECT * FROM ".TB_PREFIX."payment_types WHERE pt_enabled != 0 and domain_id = :domain_id ORDER BY pt_description";
-	if ($db_server == 'pgsql') {
-		$sql = "SELECT * FROM ".TB_PREFIX."payment_types WHERE pt_enabled and domain_id = :domain_id ORDER BY pt_description";
-	}
 	$sth = dbQuery($sql, ':domain_id', $domain_id);
 
 	$paymentTypes = null;
@@ -995,9 +986,6 @@ function getProducts($domain_id='') {
 	$domain_id = domain_id::get($domain_id);
 
 	$sql = "SELECT * FROM ".TB_PREFIX."products WHERE visible = 1 AND domain_id = :domain_id ORDER BY description";
-	if ($db_server == 'pgsql') {
-		$sql = "SELECT * FROM ".TB_PREFIX."products WHERE visible and domain_id = :domain_id ORDER BY description";
-	}
 	$sth = dbQuery($sql, ':domain_id', $domain_id);
 
 	$products = null;
@@ -1020,7 +1008,7 @@ function getActiveProducts($domain_id='') {
 
 	$domain_id = domain_id::get($domain_id);
 
-	$sql = "SELECT * FROM ".TB_PREFIX."products WHERE enabled AND domain_id = :domain_id ORDER BY description";
+	$sql = "SELECT * FROM ".TB_PREFIX."products WHERE enabled != 0 AND domain_id = :domain_id ORDER BY description";
 	$sth = dbQuery($sql, ':domain_id',$domain_id);
 
 	return $sth->fetchAll();
@@ -1069,11 +1057,20 @@ function getDefaultGeneric($param, $bool=true, $domain_id='') {
 	return $paramval;
 }
 
+/**
+ * Text form of an integer column, for comparing it with a text column such as
+ * si_system_defaults.value. PostgreSQL does not convert between the two itself.
+ */
+function si_sql_text(string $column): string {
+	global $db_server;
+	return $db_server === 'pgsql' ? "CAST($column AS TEXT)" : $column;
+}
+
 function getDefaultCustomer($domain_id='') {
 
 	$domain_id = domain_id::get($domain_id);
 
-	$sql = "SELECT c.name AS name FROM ".TB_PREFIX."customers c, ".TB_PREFIX."system_defaults s WHERE ( s.name = 'customer' AND c.id = s.value AND c.domain_id = s.domain_id AND s.domain_id = :domain_id)";
+	$sql = "SELECT c.name AS name FROM ".TB_PREFIX."customers c, ".TB_PREFIX."system_defaults s WHERE ( s.name = 'customer' AND ".si_sql_text("c.id")." = s.value AND c.domain_id = s.domain_id AND s.domain_id = :domain_id)";
 	$sth = dbQuery($sql, ':domain_id', $domain_id);
 	return $sth->fetch();
 }
@@ -1082,7 +1079,7 @@ function getDefaultPaymentType($domain_id='') {
 
 	$domain_id = domain_id::get($domain_id);
 
-	$sql = "SELECT p.pt_description AS pt_description FROM ".TB_PREFIX."payment_types p, ".TB_PREFIX."system_defaults s WHERE ( s.name = 'payment_type' AND p.pt_id = s.value AND p.domain_id = s.domain_id AND s.domain_id = :domain_id)";
+	$sql = "SELECT p.pt_description AS pt_description FROM ".TB_PREFIX."payment_types p, ".TB_PREFIX."system_defaults s WHERE ( s.name = 'payment_type' AND ".si_sql_text("p.pt_id")." = s.value AND p.domain_id = s.domain_id AND s.domain_id = :domain_id)";
 	$sth = dbQuery($sql,':domain_id', $domain_id);
 	return $sth->fetch();
 }
@@ -1091,7 +1088,7 @@ function getDefaultPreference($domain_id='') {
 
 	$domain_id = domain_id::get($domain_id);
 
-	$sql = "SELECT * FROM ".TB_PREFIX."preferences p, ".TB_PREFIX."system_defaults s WHERE ( s.name = 'preference' AND p.pref_id = s.value AND p.domain_id = s.domain_id AND s.domain_id = :domain_id)";
+	$sql = "SELECT * FROM ".TB_PREFIX."preferences p, ".TB_PREFIX."system_defaults s WHERE ( s.name = 'preference' AND ".si_sql_text("p.pref_id")." = s.value AND p.domain_id = s.domain_id AND s.domain_id = :domain_id)";
 	$sth = dbQuery($sql,':domain_id', $domain_id);
 	return $sth->fetch();
 }
@@ -1100,7 +1097,7 @@ function getDefaultBiller($domain_id='') {
 
 	$domain_id = domain_id::get($domain_id);
 
-	$sql = "SELECT b.name AS name FROM ".TB_PREFIX."biller b, ".TB_PREFIX."system_defaults s WHERE ( s.name = 'biller' AND b.id = s.value AND b.domain_id = s.domain_id AND s.domain_id = :domain_id)";
+	$sql = "SELECT b.name AS name FROM ".TB_PREFIX."biller b, ".TB_PREFIX."system_defaults s WHERE ( s.name = 'biller' AND ".si_sql_text("b.id")." = s.value AND b.domain_id = s.domain_id AND s.domain_id = :domain_id)";
 	$sth = dbQuery($sql,':domain_id', $domain_id);
 	return $sth->fetch();
 }
@@ -1109,7 +1106,7 @@ function getDefaultTax($domain_id='') {
 
 	$domain_id = domain_id::get($domain_id);
 
-	$sql = "SELECT * FROM ".TB_PREFIX."tax t, ".TB_PREFIX."system_defaults s WHERE s.name = 'tax' AND t.tax_id = s.value AND t.domain_id = s.domain_id AND s.domain_id = :domain_id";
+	$sql = "SELECT * FROM ".TB_PREFIX."tax t, ".TB_PREFIX."system_defaults s WHERE s.name = 'tax' AND ".si_sql_text("t.tax_id")." = s.value AND t.domain_id = s.domain_id AND s.domain_id = :domain_id";
 	$sth = dbQuery($sql,':domain_id',$domain_id);
 	return $sth->fetch();
 }
@@ -1266,7 +1263,7 @@ function taxesGroupedForInvoice($invoice_id, $domain_id='')
 			AND item.invoice_id = :invoice_id
 			AND tax.domain_id = :domain_id
 			GROUP BY
-				tax.tax_id;";
+				tax.tax_id, tax.tax_description;";
 	$sth = dbQuery($sql, ':invoice_id', $invoice_id, ':domain_id', $domain_id);
 	$result = $sth->fetchAll();
 
@@ -2047,9 +2044,6 @@ function getActiveCustomers($domain_id='') {
 	$domain_id = domain_id::get($domain_id);
 
 	$sql = "SELECT * FROM ".TB_PREFIX."customers WHERE enabled != 0 and domain_id = :domain_id ORDER BY name";
-	if ($db_server == 'pgsql') {
-		$sql = "SELECT * FROM ".TB_PREFIX."customers WHERE enabled and domain_id = :domain_id ORDER BY name";
-	}
 	$sth = dbQuery($sql,':domain_id', $domain_id);
 
 	return $sth->fetchAll();
@@ -2845,7 +2839,7 @@ function getMenuStructure() {
 	global $db_server;
 	$sql = "SELECT * FROM ".TB_PREFIX."menu WHERE enabled = 1 ORDER BY parentid, `order`";
 	if ($db_server == 'pgsql') {
-		$sql = "SELECT * FROM ".TB_PREFIX."menu WHERE enabled ORDER BY parentid, \"order\"";
+		$sql = "SELECT * FROM ".TB_PREFIX."menu WHERE enabled = 1 ORDER BY parentid, \"order\"";
 	}
 	$sth = dbQuery($sql) or die(htmlsafe(end($dbh->errorInfo())));
 	$menu = null;

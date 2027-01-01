@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+
+## Description: Reset the current database and load sample data
+## Usage: seed [--yes]
+## Example: "ddev seed"
+
+php /var/www/html/.ddev/scripts/db.php seed "$@"

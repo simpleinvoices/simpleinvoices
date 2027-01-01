@@ -62,7 +62,7 @@ $domain_id = domain_id::get();
 			ORDER BY
 				$sort $dir
 			LIMIT
-				$start, $limit";
+				$limit OFFSET $start";
 
 	if (empty($query)) {
 		$sth = dbQuery($sql, ':domain_id', $domain_id);

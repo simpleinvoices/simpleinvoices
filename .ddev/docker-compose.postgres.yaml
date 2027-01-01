@@ -1,0 +1,28 @@
+# PostgreSQL runs next to DDEV's own MariaDB so `ddev use-db` can switch
+# between them without deleting any data.
+services:
+  postgres:
+    container_name: ddev-${DDEV_SITENAME}-postgres
+    image: postgres:16-alpine
+    restart: "no"
+    labels:
+      com.ddev.site-name: ${DDEV_SITENAME}
+      com.ddev.approot: ${DDEV_APPROOT}
+    environment:
+      POSTGRES_DB: db
+      POSTGRES_USER: db
+      POSTGRES_PASSWORD: db
+    volumes:
+      - simpleinvoices-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U db -d db"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+  web:
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  simpleinvoices-postgres:

@@ -15,7 +15,7 @@ FROM ".TB_PREFIX."invoice_items ii
 	INNER JOIN ".TB_PREFIX."invoices iv    ON (ii.invoice_id = iv.id AND iv.domain_id = ii.domain_id) 
 	INNER JOIN ".TB_PREFIX."products p     ON (p.id = ii.product_id  AND p.domain_id = ii.domain_id)
 	INNER JOIN ".TB_PREFIX."preferences pr ON (pr.pref_id = iv.preference_id AND pr.domain_id = iv.domain_id)
-WHERE 	p.visible 
+WHERE 	p.visible != 0
     AND pr.status = 1
     AND p.domain_id = :domain_id
 GROUP BY

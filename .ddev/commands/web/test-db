@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+
+## Description: Smoke test the app on each database, using throwaway databases
+## Usage: test-db [mariadb|postgres|sqlite]
+## Example: "ddev test-db"
+
+php /var/www/html/.ddev/scripts/db.php test "$@"

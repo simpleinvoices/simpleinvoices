@@ -27,3 +27,6 @@ docs/get-involved/
 docs/index.html
 docs/404.html
 !docs/.htaccess
+
+# SQLite databases
+/databases/sqlite/*.sqlite*

@@ -17,6 +17,75 @@ If a [non-release download](https://github.com/simpleinvoices/simpleinvoices/arc
 
 **Note**: It is advised to use the Bleeding Edge Code as that has been stable for quite some time now.
 
+## Local development with DDEV
+[DDEV](https://ddev.com) runs Simple Invoices in Docker with everything it needs: PHP 8.2, nginx, Composer, Node, a mail catcher and all three supported databases (MariaDB, PostgreSQL and SQLite). Code changes show up as soon as you refresh the page. It is for development only; use the `Dockerfile` for production.
+
+### Install
+1. Install Docker and DDEV by following the [DDEV installation guide](https://docs.ddev.com/en/stable/users/install/). It covers Linux, macOS and Windows.
+2. Run `mkcert -install` once so your browser trusts the local HTTPS address.
+3. Get the code:
+   ```
+   git clone https://github.com/simpleinvoices/simpleinvoices.git
+   cd simpleinvoices
+   ```
+
+Allow about 5 GB of free disk space for the Docker images.
+
+### Start
+```
+ddev start     # the first start takes a few minutes
+ddev seed      # install the app and load sample data
+ddev launch    # open https://simpleinvoices.ddev.site
+```
+Log in with `demo@simpleinvoices.org` / `demo`.
+
+To go through the web installer yourself, skip `ddev seed`.
+
+`ddev start` installs the PHP and frontend packages, and installs them again only when a lock file changes. It also points `config/custom.config.php` at DDEV. If you already have that file, the original is saved first as `config/custom.config.php.pre-ddev.bak`.
+
+### Change database
+```
+ddev use-db             # show the current database
+ddev use-db mariadb     # MariaDB 11.4 (default)
+ddev use-db postgres    # PostgreSQL 16
+ddev use-db sqlite      # a file in databases/sqlite/
+```
+The change is immediate, with no restart. Each database keeps its own data, so a new one is empty until you run `ddev seed` or the web installer. You may need to log in again after changing.
+
+`ddev seed` **deletes everything in the current database** before loading the sample data. It asks first; use `ddev seed --yes` to skip the question.
+
+To look inside a database:
+
+| Database | Command |
+|---|---|
+| MariaDB | `ddev mysql` |
+| PostgreSQL | `ddev pg` |
+| SQLite | `ddev exec sqlite3 databases/sqlite/simple_invoices.sqlite` |
+
+### Test
+```
+ddev test-db            # all three databases, under a minute
+ddev test-db postgres   # just one
+```
+This installs the app in a temporary database, logs in, creates an invoice, emails it, makes a PDF, and opens the lists, detail pages and reports. Your own data is not touched. The app uses the temporary database while the tests run, so wait for them to finish before using it.
+
+### Everyday commands
+
+| Command | What it does |
+|---|---|
+| `ddev stop` | Stop the project. Your data is kept. |
+| `ddev describe` | Show addresses, ports and database logins |
+| `ddev mailpit` | See emails the app has sent. Nothing leaves your machine. |
+| `ddev xdebug on` | Turn on step debugging (`ddev xdebug off` when done) |
+| `ddev composer ...` / `ddev npm ...` | Run Composer or npm |
+| `ddev exec php cli/run_patches.php` | Apply pending database patches |
+| `ddev npm run build-docs` | Build the documentation used by the in-app help |
+| `ddev snapshot` | Save a copy of the MariaDB database (not PostgreSQL or SQLite) |
+| `ddev share` | Get a temporary public address, for example to test payment webhooks |
+| `ddev delete` | Remove the project's containers and databases |
+
+To try another PHP version, run `ddev config --php-version=8.4` and then `ddev restart`.
+
 ## Documentation
 * Installation: http://simpleinvoices.org/install
 * Frequently Asked Questions: http://simpleinvoices.org/wiki/faqs

@@ -360,7 +360,7 @@ class invoice {
 				$having_and = "real";
                 break;
             case "paid":
-                $sql_having = "HAVING ( owing ='' )  OR ( owing < 0 )";
+                $sql_having = "HAVING ( owing = 0 )  OR ( owing < 0 )";
 				$having_and = "real";
                 break;
             case "draft":
@@ -380,7 +380,7 @@ class invoice {
                 $sql_having .= "AND ( owing > 0 ) AND ( status = 1 ) ";
                 break;
             case "paid":
-                $sql_having .= "AND (( owing ='' ) OR ( owing < 0 )) AND ( status = 1 ) ";
+                $sql_having .= "AND (( owing = 0 ) OR ( owing < 0 )) AND ( status = 1 ) ";
                 break;
             case "draft":
                 $sql_having .= "AND ( status = 0 )";
@@ -448,7 +448,7 @@ class invoice {
                      iv.denorm_biller_name AS biller,
                      iv.denorm_customer_name AS customer,
                      iv.denorm_invoice_total AS invoice_total,
-                     iv.denorm_amount_paid AS INV_PAID,
+                     iv.denorm_amount_paid AS \"INV_PAID\",
                      iv.denorm_amount_owing AS owing,
                      TO_CHAR(iv.date, 'YYYY-MM-DD') AS date,
                      $pgsql_age
@@ -460,7 +460,7 @@ class invoice {
                      iv.denorm_currency_code,
                      iv.denorm_currency_locale
                 FROM " . TB_PREFIX . "invoices iv
-                WHERE FALSE";
+                WHERE iv.domain_id = :domain_id AND 1 = 0";
                     } else {
                         $inList = implode(',', array_map('intval', $fast_ids));
                         $sql = "
@@ -470,7 +470,7 @@ class invoice {
                      iv.denorm_biller_name AS biller,
                      iv.denorm_customer_name AS customer,
                      iv.denorm_invoice_total AS invoice_total,
-                     iv.denorm_amount_paid AS INV_PAID,
+                     iv.denorm_amount_paid AS \"INV_PAID\",
                      iv.denorm_amount_owing AS owing,
                      TO_CHAR(iv.date, 'YYYY-MM-DD') AS date,
                      $pgsql_age
@@ -494,7 +494,7 @@ class invoice {
                      iv.denorm_biller_name AS biller,
                      iv.denorm_customer_name AS customer,
                      iv.denorm_invoice_total AS invoice_total,
-                     iv.denorm_amount_paid AS INV_PAID,
+                     iv.denorm_amount_paid AS \"INV_PAID\",
                      iv.denorm_amount_owing AS owing,
                      TO_CHAR(iv.date, 'YYYY-MM-DD') AS date,
                      EXTRACT(day FROM (now() - iv.date::timestamp))::int AS Age,
@@ -554,7 +554,7 @@ class invoice {
                      iv.denorm_currency_code,
                      iv.denorm_currency_locale
                 FROM " . TB_PREFIX . "invoices iv
-                WHERE 0";
+                WHERE iv.domain_id = :domain_id AND 1 = 0";
                     } else {
                         $inList = implode(',', array_map('intval', $fast_ids));
                         $sql = "

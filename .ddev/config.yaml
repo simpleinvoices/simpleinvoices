@@ -1,0 +1,14 @@
+# Local development only. Production images are built from the Dockerfile.
+name: simpleinvoices
+type: php
+docroot: ""
+php_version: "8.2"
+webserver_type: nginx-fpm
+database:
+  type: mariadb
+  version: "11.4"
+nodejs_version: "22"
+composer_version: "2"
+hooks:
+  post-start:
+    - exec: bash .ddev/scripts/setup.sh

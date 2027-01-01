@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+
+## Description: Open psql on the PostgreSQL database
+## Usage: pg [psql arguments]
+## Example: "ddev pg" or "ddev pg -c 'SELECT 1'"
+
+# A host command, because DDEV only keeps quoted arguments intact here.
+ddev exec --raw -s postgres -- psql -U db -d db "$@"

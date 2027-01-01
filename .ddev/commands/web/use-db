@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+
+## Description: Show or change the database the app uses
+## Usage: use-db [mariadb|postgres|sqlite]
+## Example: "ddev use-db postgres"
+
+php /var/www/html/.ddev/scripts/db.php use "$@"
