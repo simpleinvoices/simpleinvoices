@@ -48,18 +48,21 @@ copy(
     path.join(vendorDir, 'tabler-core', 'tabler.min.js.map')
 );
 
-// @tabler/icons-webfont v3.51.0 - only copy fonts referenced by the CSS
+// @tabler/icons-webfont - only copy fonts referenced by the CSS
 console.log('\n[@tabler/icons-webfont]');
 copy(
     path.join(root, 'node_modules', '@tabler', 'icons-webfont', 'dist', 'tabler-icons.min.css'),
     path.join(vendorDir, 'tabler-icons', 'tabler-icons.min.css')
 );
-// CSS references: tabler-icons.woff2, tabler-icons.woff, tabler-icons.ttf
-for (const fontFile of ['tabler-icons.woff2', 'tabler-icons.woff', 'tabler-icons.ttf']) {
-    copy(
-        path.join(root, 'node_modules', '@tabler', 'icons-webfont', 'dist', 'fonts', fontFile),
-        path.join(vendorDir, 'tabler-icons', 'fonts', fontFile)
-    );
+// The font is split into many files, so copy whichever ones the CSS refers to.
+const iconsDist = path.join(root, 'node_modules', '@tabler', 'icons-webfont', 'dist');
+const iconsCss = fs.readFileSync(path.join(iconsDist, 'tabler-icons.min.css'), 'utf8');
+const iconFonts = new Set([...iconsCss.matchAll(/url\(["']?\.\/fonts\/([^"')?#]+)/g)].map((m) => m[1]));
+if (iconFonts.size === 0) {
+    throw new Error('No font files found in tabler-icons.min.css');
+}
+for (const fontFile of iconFonts) {
+    copy(path.join(iconsDist, 'fonts', fontFile), path.join(vendorDir, 'tabler-icons', 'fonts', fontFile));
 }
 
 // tom-select v2.7.0
