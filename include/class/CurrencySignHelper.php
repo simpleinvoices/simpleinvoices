@@ -86,6 +86,7 @@ class CurrencySignHelper
                     ['value' => 'USDT','code' => 'USDT', 'label' => 'Tether (USDT)'],
                     ['value' => 'USDC','code' => 'USDC', 'label' => 'USD Coin (USDC)'],
                     ['value' => 'DOGE','code' => 'DOGE', 'label' => 'Dogecoin (DOGE)',     'aliases' => ['Ð']],
+                    ['value' => 'Ӿ',   'code' => 'XNO',  'label' => 'Nano (XNO)',          'aliases' => ['XNO']],
                 ],
             ],
         ];
@@ -173,6 +174,7 @@ class CurrencySignHelper
                 '﷼', 'ر.س',
                 '₿', 'Ξ', 'Ł', '₳',
                 'XRP', 'SOL', 'BNB', 'USDT', 'USDC', 'DOGE', 'Ð',
+                'Ӿ',
                 'CHF',
                 '₺', 'TL',
             ],

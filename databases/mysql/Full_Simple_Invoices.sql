@@ -409,7 +409,8 @@ INSERT INTO `si_currency` (`id`, `domain_id`, `currency_code`, `currency_sign`, 
 (39, 1, 'BNB', 'BNB', 'left',  0, 1),
 (40, 1, 'USDT','USDT','left',  0, 1),
 (41, 1, 'USDC','USDC','left',  0, 1),
-(42, 1, 'DOGE','DOGE','left',  0, 1);
+(42, 1, 'DOGE','DOGE','left',  0, 1),
+(43, 1, 'XNO', 'Ӿ',   'left',  0, 1);
 
 CREATE TABLE IF NOT EXISTS `si_preferences` (
   `pref_id` int(11) NOT NULL AUTO_INCREMENT,
