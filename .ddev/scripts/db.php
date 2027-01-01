@@ -147,6 +147,45 @@ function create_db(string $db, string $name): void
     }
 }
 
+/** Upgrade a 2013 database under the strict rules current MySQL uses by default. */
+function upgrade_test(callable $check): void
+{
+    $name = 'si_test_old';
+    create_db('mariadb', $name);
+    $root = connect('mariadb', $name);
+    $mode = $root->query('SELECT @@GLOBAL.sql_mode')->fetchColumn();
+    try {
+        $root->exec("SET SESSION sql_mode = 'NO_ENGINE_SUBSTITUTION'");
+        $root->exec(file_get_contents(__DIR__ . '/2013.1.beta.8.sql'));
+        $root = connect('mariadb', $name);
+        for ($i = 0; $i <= 293; $i++) {
+            $root->exec("INSERT INTO si_sql_patchmanager (sql_patch_ref, sql_patch, sql_release, sql_statement) VALUES ($i, 'old', '', '')");
+        }
+        $root->exec("SET GLOBAL sql_mode = 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO'");
+        use_db('mariadb', $name);
+        failed_query();
+
+        // A patch that cannot work must stop the upgrade and stay pending.
+        $root->exec('RENAME TABLE si_payment TO si_payment_away');
+        exec('php cli/run_patches.php 2>&1', $out, $code);
+        $last = (int) $root->query('SELECT MAX(sql_patch_ref) FROM si_sql_patchmanager')->fetchColumn();
+        $check('upgrade stops at a failed patch', $code === 1 && $last === 300 ? null : "exit $code, last patch $last: " . substr(implode(' ', $out), -300));
+        $root->exec('RENAME TABLE si_payment_away TO si_payment');
+        failed_query();
+
+        $out = [];
+        exec('php cli/run_patches.php 2>&1', $out, $code);
+        $check('upgrade from 2013.1.beta.8', $code === 0 ? page_error(200, implode("\n", $out)) : substr(implode(' ', $out), -400));
+        $row = $root->query('SELECT denorm_invoice_total, denorm_amount_paid, denorm_currency_code FROM si_invoices ORDER BY id DESC LIMIT 1')->fetch(PDO::FETCH_NUM);
+        $check('upgraded invoice has its total, payment and currency', [(float) $row[0], (float) $row[1], $row[2]] === [719.0, 4.0, 'USD'] ? null : json_encode($row));
+    } catch (Throwable $e) {
+        $check('upgrade from 2013.1.beta.8', $e->getMessage());
+    } finally {
+        connect('mariadb', 'mysql')->exec('SET GLOBAL sql_mode = ' . $root->quote($mode));
+        drop_db('mariadb', $name);
+    }
+}
+
 /** Small HTTP client that keeps the session cookie between requests. */
 function http(string $query, ?array $post = null, bool $reset = false, array $headers = [], ?string $json = null): array
 {
@@ -166,7 +205,7 @@ function http(string $query, ?array $post = null, bool $reset = false, array $he
         curl_setopt($curl, CURLOPT_HTTPGET, true);
     } else {
         curl_setopt($curl, CURLOPT_POST, true);
-        curl_setopt($curl, CURLOPT_POSTFIELDS, $json ?? http_build_query($post));
+        curl_setopt($curl, CURLOPT_POSTFIELDS, $json === 'multipart' ? $post : ($json ?? http_build_query($post)));
     }
     $body = curl_exec($curl);
     return [(int) curl_getinfo($curl, CURLINFO_RESPONSE_CODE), $body === false ? curl_error($curl) : $body];
@@ -425,7 +464,37 @@ function payment_notice_test(PDO $pdo, int $invoice, callable $check): void
     }
 }
 
-function smoke_test(string $db): int
+function logo_test(PDO $pdo, int $invoice, callable $check): void
+{
+    $biller = (int) $pdo->query("SELECT biller_id FROM si_invoices WHERE id = $invoice")->fetchColumn();
+    $row = $pdo->query("SELECT * FROM si_biller WHERE id = $biller")->fetch(PDO::FETCH_ASSOC);
+    $logo = fn () => (string) $pdo->query("SELECT logo FROM si_biller WHERE id = $biller")->fetchColumn();
+    $upload = function (string $content) use ($row, $biller): array {
+        $file = tempnam('/tmp', 'logo');
+        file_put_contents($file, $content);
+        $result = http("module=billers&view=save&id=$biller", array_map('strval', $row)
+            + ['op' => 'edit_biller', 'save_biller' => '1', 'existing_logo' => '', 'logo_file' => new CURLFile($file, 'image/png', 'logo.png')], false, [], 'multipart');
+        unlink($file);
+        return $result;
+    };
+
+    [$status, $body] = $upload('<?php echo 1;');
+    $check('logo that is not an image', page_error($status, $body) ?? ($logo() === (string) $row['logo'] && str_contains($body, 'not a PNG') ? null : 'no warning, or it was saved'));
+
+    $image = imagecreatetruecolor(137, 41); // an unusual size, to find it in the PDF
+    ob_start();
+    imagepng($image);
+    [$status, $body] = $upload(ob_get_clean());
+    $file = 'templates/invoices/logos/' . basename($logo());
+    $check('logo upload without S3', page_error($status, $body) ?? ($logo() !== (string) $row['logo'] && is_file($file) ? null : 'it was not saved: ' . substr(trim(strip_tags($body)), 0, 200)));
+    [, $body] = http("module=export&view=invoice&id=$invoice&format=pdf");
+    $check('logo in the PDF', preg_match('~/Width 137\s*/Height 41~', $body) ? null : 'the image is missing');
+    if (preg_match('/^logo_1_[a-f0-9]{24}\.png$/', $logo())) {
+        unlink($file);
+    }
+}
+
+function smoke_test(string $db, bool $upgrade): int
 {
     $failed = 0;
     $check = function (string $label, ?string $error) use (&$failed): void {
@@ -506,6 +575,15 @@ function smoke_test(string $db): int
     $found = json_decode($mail, true)['messages'][0]['Attachments'] ?? null;
     $check('email invoice to Mailpit', page_error($status, $body) ?? ($found === 1 ? null : 'no message with one attachment arrived'));
 
+    $subject .= ' empty';
+    [$status, $body] = http("module=invoices&view=email&stage=2&id=$invoice", [
+        'email_from' => 'from@example.com', 'email_to' => 'to@example.com', 'email_bcc' => '', 'email_subject' => $subject, 'email_notes' => '',
+    ]);
+    $mail = json_decode((string) @file_get_contents('http://localhost:8025/api/v1/search?query=' . urlencode("subject:\"$subject\"")), true);
+    $check('email an invoice with no message', page_error($status, $body) ?? (($mail['messages_count'] ?? 0) === 1 ? null : 'it was not sent: ' . substr(trim(strip_tags($body)), -150)));
+
+    logo_test($pdo, $invoice, $check);
+
     $pages = [
         'module=index&view=index',
         "module=invoices&view=quick_view&id=$invoice",
@@ -538,6 +616,9 @@ function smoke_test(string $db): int
 
     security_test($pdo, $invoice, $check);
     payment_notice_test($pdo, $invoice, $check);
+    if ($upgrade) {
+        upgrade_test($check);
+    }
 
     return $failed;
 }
@@ -588,7 +669,7 @@ switch ($command) {
         $summary = [];
         foreach ($dbs as $db) {
             echo "\n== $db\n";
-            $summary[$db] = smoke_test($db);
+            $summary[$db] = smoke_test($db, $db === 'mariadb');
             drop_db($db, 'si_test');
         }
         echo "\n";

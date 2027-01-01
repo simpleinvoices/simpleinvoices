@@ -88,10 +88,15 @@ function invoice_tax_ids_for_line_from_post($lineIndex) {
 
 function getLogoList() {
 	$dirname = "./templates/invoices/logos";
-	$allowed = ['jpg', 'png', 'jpeg', 'gif'];
+	$allowed = ['jpg', 'png', 'jpeg', 'gif', 'webp'];
 	$files   = [];
+	$own     = 'logo_' . (int) domain_id::get() . '_';
 	if (is_dir($dirname)) {
 		foreach (new DirectoryIterator($dirname) as $fileInfo) {
+			$name = $fileInfo->getFilename();
+			if (preg_match('/^logo_\d+_[a-f0-9]{24}\./', $name) && !str_starts_with($name, $own)) {
+				continue; // uploaded by another organisation
+			}
 			if ($fileInfo->isFile() && in_array(strtolower($fileInfo->getExtension()), $allowed, true)) {
 				$files[] = $fileInfo->getFilename();
 			}
@@ -108,11 +113,19 @@ function getLogoList() {
 	return $files;
 }
 
-function getLogo($biller) {
+function getLogo($biller, $forPdf = false) {
 
 	$url = getURL();
 
 	if(!empty($biller['logo'])) {
+		$file = basename($biller['logo']);
+		if (is_file('./templates/invoices/logos/' . $file)) {
+			return $url . '/templates/invoices/logos/' . rawurlencode($file);
+		}
+		// The PDF maker reads files and cannot log in to fetch a logo kept in S3.
+		if ($forPdf && ($copy = S3LogoStore::localCopy((int) $biller['domain_id'], $file)) !== null) {
+			return $url . '/' . $copy;
+		}
 		return $url."/index.php?module=billers&view=logo&id=".$biller['id'];
 	}
 	else {

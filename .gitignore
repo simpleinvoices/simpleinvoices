@@ -30,3 +30,6 @@ docs/404.html
 
 # SQLite databases
 /databases/sqlite/*.sqlite*
+
+# Biller logos uploaded through the app
+templates/invoices/logos/logo_*

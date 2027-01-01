@@ -171,6 +171,11 @@ for ($i = 0; $i <= $total; $i++) {
 
     $result = run_sql_patch($i, $patch[$i]);
 
+    if (($result['result'] ?? '') === 'failed') {
+        $log("[patches] FAILED #{$i}: {$patch[$i]['name']}\n[patches] {$result['error']}");
+        $log("[patches] Stopped - {$applied} patch(es) applied before this one. Fix the problem, then run this again.");
+        exit(1);
+    }
     if (($result['result'] ?? '') === 'done') {
         $applied++;
         $log("[patches] Applied #{$i}: {$patch[$i]['name']}");

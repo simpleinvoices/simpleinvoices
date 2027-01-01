@@ -140,6 +140,7 @@ function dbQuery($sqlQuery) {
 		// SQL text and driver errors can contain schema details and user data. Keep
 		// diagnostics in the server log instead of returning them to the browser.
 		error_log('Database query failed: ' . $e->getMessage() . ' [query: ' . $sqlQuery . ']');
+		$GLOBALS['si_last_db_error'] = $e->getMessage();
 		return false;
 	}
 
@@ -3063,7 +3064,7 @@ function checkFieldExists($table,$field) {
 		// Use pragma_table_info() table-valued function (SQLite 3.16.0+)
 		$sql = "SELECT 1 FROM pragma_table_info(:table) WHERE name = :field LIMIT 1";
 	} else {
-		$sql = "SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE column_name = :field AND table_name = :table LIMIT 1";
+		$sql = "SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE table_schema = DATABASE() AND column_name = :field AND table_name = :table LIMIT 1";
 	}
 
 	$sth = $dbh->prepare($sql);
@@ -3583,10 +3584,19 @@ function runPatches() {
 		for($i=0;$i < count($patch);$i++) {
 //			run_sql_patch($i,$patch[$i]); // use instead of following line if patch application status display is to be suppressed
 			$patch_page['rows'][$i] = run_sql_patch($i,$patch[$i]);
+			if ($patch_page['rows'][$i]['result'] === 'failed') {
+				$patch_page['failed'] = $patch_page['rows'][$i];
+				break; // later patches can depend on this one
+			}
 		}
 		if ($db_server == 'pgsql') {
 			// Yay!  Transactional DDL
-			$dbh->commit();
+			if (isset($patch_page['failed'])) {
+				$dbh->rollBack();
+				$patch_page['rows'] = array();
+			} else {
+				$dbh->commit();
+			}
 		}
 
 		// Keep only the rows that were actually applied (not already-skipped ones)
@@ -3595,7 +3605,7 @@ function runPatches() {
 		}));
 		$patch_page['rows']    = array_reverse($applied);
 		$patch_page['applied_count'] = count($applied);
-		$patch_page['mode']    = 'run';
+		$patch_page['mode']    = isset($patch_page['failed']) ? 'failed' : 'run';
 		$patch_page['refresh'] = 5;
 	}
 	else {
@@ -3861,10 +3871,62 @@ function si_patch384_denorm_index_id(): void {
 			dbQuery("ALTER TABLE " . TB_PREFIX . "invoices ADD COLUMN denorm_index_id VARCHAR(255) NOT NULL DEFAULT ''");
 		}
 	}
-	$sth = dbQuery('SELECT DISTINCT domain_id FROM ' . TB_PREFIX . 'invoices');
-	$domains = $sth->fetchAll(PDO::FETCH_COLUMN, 0);
-	foreach ($domains as $did) {
-		invoice_denorm::rebuildDomain((int) $did);
+	// Patch 385 fills it in, once every column the rebuild needs exists.
+}
+
+/**
+ * SQL patch 386: finish what older versions of the upgrade missed but still recorded as done.
+ */
+function si_patch386_repair_invoices(): void {
+	global $db_server;
+	$t = TB_PREFIX . 'invoices';
+	if ($db_server === 'mysql') {
+		// A zero default date makes current MySQL refuse every later change to this table.
+		dbQuery("ALTER TABLE `{$t}` MODIFY `date` DATETIME NOT NULL");
+		dbQuery(mysqlPatchAlterInnoDbWithKeyIfMissing('invoices', 'id', 'id'));
+		if (!checkMysqlIndexExists($t, 'si_inv_dom_pref_date')) {
+			dbQuery("ALTER TABLE `{$t}` ADD INDEX `si_inv_dom_pref_date` (`domain_id`, `preference_id`, `date`)");
+		}
+		si_patch341_invoice_denorm_indexes();
+	}
+
+	// Give invoices from before currencies existed the currency of their preference,
+	// unless the invoice shows a different sign.
+	$groups = dbQuery("SELECT DISTINCT i.domain_id, i.preference_id, i.currency_sign, c.id AS currency_id, c.currency_sign AS expected
+		FROM {$t} i
+		INNER JOIN " . TB_PREFIX . "preferences p ON p.pref_id = i.preference_id AND p.domain_id = i.domain_id
+		INNER JOIN " . TB_PREFIX . "currency c ON c.id = p.currency_id AND c.domain_id = p.domain_id
+		WHERE i.currency_id IS NULL")->fetchAll(PDO::FETCH_ASSOC);
+	foreach ($groups as $g) {
+		$sign = CurrencySignHelper::forDisplay($g['currency_sign']);
+		if ($sign !== '' && $sign !== CurrencySignHelper::forDisplay($g['expected'])) {
+			continue;
+		}
+		dbQuery("UPDATE {$t} SET currency_id = :cid WHERE currency_id IS NULL AND domain_id = :did AND preference_id = :pid
+				AND COALESCE(currency_sign, '') = :sign",
+			':cid', (int) $g['currency_id'], ':did', (int) $g['domain_id'],
+			':pid', (int) $g['preference_id'], ':sign', (string) $g['currency_sign']);
+	}
+	si_patch340_backfill_invoice_denorm();
+
+	// The default footer pointed at website pages that no longer exist. Leave changed ones alone.
+	require_once __DIR__ . '/global_app_settings.php';
+	$new = si_global_config_seed_values();
+	$old = [
+		'app_website' => 'http://www.simpleinvoices.org', 'app_footer_link1_url' => 'http://www.simpleinvoices.org',
+		'app_footer_link2_url' => 'http://www.simpleinvoices.org/+', 'app_footer_link3_url' => 'http://www.simpleinvoices.org/blog',
+		'app_footer_link4_url' => 'http://www.simpleinvoices.org/forum',
+	];
+	$labels = ['app_footer_link2_url' => 'Forum', 'app_footer_link3_url' => 'Blog'];
+	$config_table = TB_PREFIX . 'global_config';
+	foreach ($old as $name => $url) {
+		$changed = dbQuery("UPDATE {$config_table} SET value = :new WHERE name = :name AND value = :old",
+			':new', $new[$name], ':name', $name, ':old', $url);
+		if (isset($labels[$name]) && $changed && $changed->rowCount() > 0) {
+			$label = str_replace('_url', '_label', $name);
+			dbQuery("UPDATE {$config_table} SET value = :new WHERE name = :name AND value = :old",
+				':new', $new[$label], ':name', $label, ':old', $labels[$name]);
+		}
 	}
 }
 
@@ -3931,7 +3993,19 @@ function si_patch379_backfill_preference_currency_id(): void {
 }
 
 function si_patch381_tax_id_columns(): void {
+    global $db_server;
     $prefix = TB_PREFIX;
+
+    if ($db_server !== 'mysql') {
+        foreach (['biller', 'customers'] as $table) {
+            foreach (['tax_id_name_1', 'tax_id_label_1', 'tax_id_name_2', 'tax_id_label_2'] as $col) {
+                if (!checkFieldExists($prefix . $table, $col)) {
+                    dbQuery("ALTER TABLE {$prefix}{$table} ADD COLUMN {$col} VARCHAR(255) DEFAULT NULL");
+                }
+            }
+        }
+        return;
+    }
 
     $biller = "{$prefix}biller";
     $customers = "{$prefix}customers";
@@ -4068,6 +4142,27 @@ function si_sqlite_patch335_rebuild_si_user(): void {
 }
 
 // ------------------------------------------------------------------------------
+/**
+ * Run the statements of a patch one at a time. Only the first statement of several is
+ * checked (MySQL), run (SQLite) or allowed (PostgreSQL) when they are sent together.
+ */
+function si_run_patch_sql(string $sql): void {
+	foreach (preg_split('/;\s+(?=(?:ALTER|CREATE|DELETE|DROP|INSERT|SELECT|UPDATE)\b)/', $sql) as $statement) {
+		$statement = rtrim(trim($statement), ';');
+		// Patch texts are prepared before any patch runs, so an earlier one may have added this already.
+		if ($statement === '' || (preg_match('/^ALTER TABLE `?(\w+)`? ADD COLUMN `?(\w+)`?/', $statement, $m) && checkFieldExists($m[1], $m[2]))
+			|| (preg_match('/^ALTER TABLE `?(\w+)`? ADD UNIQUE INDEX `(\w+)`/', $statement, $m) && checkMysqlIndexExists($m[1], $m[2]))
+			|| (preg_match('/^ALTER TABLE `?(\w+)`? DROP INDEX `(\w+)`$/', $statement, $m) && !checkMysqlIndexExists($m[1], $m[2]))) {
+			continue;
+		}
+		if (dbQuery($statement) === false) {
+			return;
+		}
+	}
+}
+
+// ------------------------------------------------------------------------------
+/** Run one patch. It is recorded as applied only if every query in it worked. */
 function run_sql_patch($id, $patch) {
 	global $dbh;
 	global $db_server;
@@ -4093,14 +4188,23 @@ function run_sql_patch($id, $patch) {
 
 		//patch hasn't been run
 		#so run the patch
+		if ($db_server === 'mysql') {
+			// Old tables have zero dates, which current MySQL refuses by default.
+			dbQuery("SET SESSION sql_mode = 'NO_ENGINE_SUBSTITUTION'");
+		}
+		if ($db_server === 'pgsql' && (int) $id >= 321 && (int) $id <= 325) {
+			// Older installers added settings with fixed ids, leaving the id counter behind.
+			$t = TB_PREFIX . 'system_defaults';
+			dbQuery("SELECT setval(pg_get_serial_sequence('{$t}', 'id'), (SELECT COALESCE(MAX(id), 0) + 1 FROM {$t}), false)");
+		}
+		$GLOBALS['si_last_db_error'] = null;
+		try {
 		if ((int) $id === 335 && $db_server === 'sqlite') {
 			si_sqlite_patch335_rebuild_si_user();
 		} elseif ((int) $id === 356) {
 			si_patch338_invoice_denorm_columns();
 		} elseif ((int) $id === 357) {
 			si_patch339_payment_denorm_columns();
-		} elseif ((int) $id === 358) {
-			si_patch340_backfill_invoice_denorm();
 		} elseif ((int) $id === 359) {
 			si_patch341_invoice_denorm_indexes();
 		} elseif ((int) $id === 366) {
@@ -4116,11 +4220,24 @@ function run_sql_patch($id, $patch) {
             si_patch384_denorm_index_id();
         } elseif ((int) $id === 385) {
             si_patch385_payment_locale_column_and_rebuild();
+        } elseif ((int) $id === 386) {
+            si_patch386_repair_invoices();
         } else {
-            if (!empty($patch['patch'])) {
-                dbQuery($patch['patch']);
-            }
+            si_run_patch_sql((string) ($patch['patch'] ?? ''));
         }
+		} catch (Throwable $e) {
+			$GLOBALS['si_last_db_error'] ??= $e->getMessage();
+			error_log("SQL patch $id failed: " . $e->getMessage());
+		}
+		if ($GLOBALS['si_last_db_error'] !== null) {
+			return array(
+				'id'     => $escaped_id,
+				'name'   => $patch_name,
+				'text'   => "SQL patch $escaped_id, $patch_name could not be applied",
+				'error'  => $GLOBALS['si_last_db_error'],
+				'result' => 'failed',
+			);
+		}
 
 		$patch_row['id']		= $escaped_id;
 		$patch_row['name']		= $patch_name;

@@ -87,9 +87,8 @@ This installs the app in a temporary database, logs in, creates an invoice, emai
 To try another PHP version, run `ddev config --php-version=8.4` and then `ddev restart`.
 
 ## Documentation
-* Installation: http://simpleinvoices.org/install
-* Frequently Asked Questions: http://simpleinvoices.org/wiki/faqs
-* Help: http://simpleinvoices.org/help
+* Installation: https://simpleinvoices.org/guide/installation.html
+* Help: https://simpleinvoices.org/help/
 * Online payments and the payment notice (webhook) addresses: [docs/guide/payments.md](docs/guide/payments.md)
 
 ## Schema
@@ -98,8 +97,8 @@ To try another PHP version, run `ddev config --php-version=8.4` and then `ddev r
 
 ## About
 * Simple Invoices is released under the GPL v3 license - refer license.txt for details
-* For installation instructions refer: http://simpleinvoices.org/install
-* For any other help or comments jump on our website or post on the forum at http://simpleinvoices.org/forum
+* For installation instructions refer: https://simpleinvoices.org/guide/installation.html
+* For any other help or comments see https://simpleinvoices.org or open an issue at https://github.com/simpleinvoices/simpleinvoices/issues
 
 ## Get Involved
 * Developer Discussion: [Simple Invoices Google+ Community](https://plus.google.com/communities/102476804981627142204)
@@ -113,8 +112,6 @@ We also have a mailing list for tracking commit activity. This is hosted on Goog
 We are proud that SimpleInvoices is currently available in 41 different languages but we would love for that number to be even bigger!
 
 If you would like to help translate SimpleInvoices into your language check out our [translation project](https://www.transifex.com/projects/p/SimpleInvoices/). Download updated and additional languages only if logged in there.
-
-For more information refer: [simpleinvoices.org/translate](http://www.simpleinvoices.org/translate)
 
 
 ## Reporting Bugs

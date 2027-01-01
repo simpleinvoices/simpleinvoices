@@ -2594,7 +2594,7 @@ PRIMARY KEY ( `domain_id`, `id` )
     $patch['357']['patch'] = 'SELECT 1';
     $patch['357']['date'] = "20260418";
 
-    $patch['358']['name'] = "Backfill invoice/payment denormalised columns for all domains";
+    $patch['358']['name'] = "Backfill invoice/payment denormalised columns for all domains (done by patch 385)";
     $patch['358']['patch'] = 'SELECT 1';
     $patch['358']['date'] = "20260418";
 
@@ -2700,16 +2700,10 @@ PRIMARY KEY ( `domain_id`, `id` )
     }
     $patch['364']['date'] = "20260420";
 
-    $patch['365']['name'] = "si_invoices: backfill denorm_currency_code from si_currency and denorm_currency_locale from preferences";
+    $patch['365']['name'] = "si_invoices: backfill denorm_currency_locale from preferences (patch 385 fills in the currency code)";
     switch ($db_server) {
         case 'pgsql':
             $patch['365']['patch'] = 'UPDATE ' . TB_PREFIX . 'invoices i'
-                . ' SET denorm_currency_code = c.currency_code'
-                . ' FROM ' . TB_PREFIX . 'currency c'
-                . ' WHERE c.id = i.currency_id AND c.domain_id = i.domain_id'
-                . ' AND (i.denorm_currency_code IS NULL OR i.denorm_currency_code = \'\')'
-                . ' AND i.currency_id IS NOT NULL;'
-                . ' UPDATE ' . TB_PREFIX . 'invoices i'
                 . ' SET denorm_currency_locale = p.locale'
                 . ' FROM ' . TB_PREFIX . 'preferences p'
                 . ' WHERE p.pref_id = i.preference_id AND p.domain_id = i.domain_id'
@@ -2717,21 +2711,12 @@ PRIMARY KEY ( `domain_id`, `id` )
             break;
         case 'sqlite':
             $patch['365']['patch'] = 'UPDATE ' . TB_PREFIX . 'invoices'
-                . ' SET denorm_currency_code = (SELECT c.currency_code FROM ' . TB_PREFIX . 'currency c'
-                . ' WHERE c.id = ' . TB_PREFIX . 'invoices.currency_id AND c.domain_id = ' . TB_PREFIX . 'invoices.domain_id)'
-                . ' WHERE currency_id IS NOT NULL AND (denorm_currency_code IS NULL OR denorm_currency_code = \'\');'
-                . ' UPDATE ' . TB_PREFIX . 'invoices'
                 . ' SET denorm_currency_locale = (SELECT p.locale FROM ' . TB_PREFIX . 'preferences p'
                 . ' WHERE p.pref_id = ' . TB_PREFIX . 'invoices.preference_id AND p.domain_id = ' . TB_PREFIX . 'invoices.domain_id)'
                 . ' WHERE (denorm_currency_locale IS NULL OR denorm_currency_locale = \'\')';
             break;
         default:
             $patch['365']['patch'] = 'UPDATE ' . TB_PREFIX . 'invoices i'
-                . ' INNER JOIN ' . TB_PREFIX . 'currency c ON c.id = i.currency_id AND c.domain_id = i.domain_id'
-                . ' SET i.denorm_currency_code = c.currency_code'
-                . ' WHERE (i.denorm_currency_code IS NULL OR i.denorm_currency_code = \'\')'
-                . ' AND i.currency_id IS NOT NULL;'
-                . ' UPDATE ' . TB_PREFIX . 'invoices i'
                 . ' INNER JOIN ' . TB_PREFIX . 'preferences p ON p.pref_id = i.preference_id AND p.domain_id = i.domain_id'
                 . ' SET i.denorm_currency_locale = p.locale'
                 . ' WHERE (i.denorm_currency_locale IS NULL OR i.denorm_currency_locale = \'\')';
@@ -3295,3 +3280,7 @@ PRIMARY KEY ( `domain_id`, `id` )
     $patch['385']['name'] = "si_payment: add missing denorm_currency_locale column (patch 366 follow-up) and rebuild denorm columns";
     $patch['385']['patch'] = "PHP: si_patch385_payment_locale_column_and_rebuild()";
     $patch['385']['date'] = "20260517";
+
+    $patch['386']['name'] = "si_invoices: finish earlier upgrades (date default, InnoDB, indexes) and fill in missing currencies";
+    $patch['386']['patch'] = "PHP: si_patch386_repair_invoices()";
+    $patch['386']['date'] = "20270101";

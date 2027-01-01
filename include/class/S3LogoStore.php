@@ -11,7 +11,7 @@ class S3LogoStore
     private static ?Filesystem $filesystem = null;
     private static ?bool $s3Configured = null;
 
-    private static function isConfigured(): bool
+    public static function isConfigured(): bool
     {
         if (self::$s3Configured !== null) {
             return self::$s3Configured;
@@ -178,6 +178,22 @@ class S3LogoStore
             error_log('S3LogoStore::getStream error: ' . $e->getMessage());
             return null;
         }
+    }
+
+    /** Copy a logo into the cache and return its path. Each upload has its own name, so a copy stays correct. */
+    public static function localCopy(int $domain_id, string $filename): ?string
+    {
+        if (!preg_match('/^[a-f0-9]{36}\.(png|jpg|jpeg|gif|webp)$/i', $filename)) {
+            return null;
+        }
+        $path = 'tmp/cache/logo_' . $domain_id . '_' . $filename;
+        if (!is_file($path)) {
+            $stream = self::getStream($domain_id, $filename);
+            if (!is_resource($stream) || file_put_contents($path, $stream) === false) {
+                return null;
+            }
+        }
+        return $path;
     }
 
     public static function getMimeType(int $domain_id, string $filename): ?string

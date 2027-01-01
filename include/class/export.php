@@ -515,7 +515,7 @@ class export
                 $payment     = getPayment($this->id);
                 $invoice     = getInvoice($payment['ac_inv_id'], $this->domain_id);
                 $biller      = getBiller($payment['biller_id'], $this->domain_id);
-                $logo        = getLogo($biller);
+                $logo        = getLogo($biller, $this->format === 'pdf');
                 $logo        = str_replace(" ", "%20", $logo);
                 $customer    = getCustomer($payment['customer_id'], $this->domain_id);
                 $invoiceType = getInvoiceType($invoice['type_id']);
@@ -563,7 +563,7 @@ class export
                     $biller['footer'] = InvoiceTokens::expandString($biller['footer'], $invoice, $biller, $customer, $preference, $LANG);
                 }
                 $defaults    = getSystemDefaults($this->domain_id);
-                $logo        = getLogo($biller);
+                $logo        = getLogo($biller, $this->format === 'pdf');
                 $logo        = str_replace(" ", "%20", $logo);
                 $invoiceItems = $invoiceobj->getInvoiceItems($this->id, $this->domain_id);
 

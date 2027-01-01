@@ -453,7 +453,7 @@
 						<a class="cluetip" href="#" rel="index.php?module=documentation&amp;view=view&amp;page=help_insert_biller_text" title="{{ $LANG['logo_file'] ?? '' }}"><i class="ti ti-help"></i></a>
 					</label>
 					<input type="file" name="logo_file" accept="image/png,image/jpeg,image/gif,image/webp" class="form-control mb-2">
-					<small class="form-hint">Max 2MB. PNG, JPG, GIF, or WebP. Uploaded logos are stored in S3-compatible storage.</small>
+					<small class="form-hint">Max 2MB. PNG, JPG, GIF, or WebP.</small>
 					{html_options name=logo output=$files values=$files selected=$files[0] class="form-select"}
 				</div>
 				<div class="mb-3">

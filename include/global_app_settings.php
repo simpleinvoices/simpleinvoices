@@ -17,16 +17,16 @@ function si_global_config_seed_values(): array
     return [
         'app_name' => 'Simple Invoices',
         'app_logo' => '',
-        'app_website' => 'http://www.simpleinvoices.org',
+        'app_website' => 'https://simpleinvoices.org',
         'app_website_label' => 'Website',
         'app_footer_link1_label' => 'Simple Invoices',
-        'app_footer_link1_url' => 'http://www.simpleinvoices.org',
-        'app_footer_link2_label' => 'Forum',
-        'app_footer_link2_url' => 'http://www.simpleinvoices.org/+',
-        'app_footer_link3_label' => 'Blog',
-        'app_footer_link3_url' => 'http://www.simpleinvoices.org/blog',
+        'app_footer_link1_url' => 'https://simpleinvoices.org',
+        'app_footer_link2_label' => 'Help',
+        'app_footer_link2_url' => 'https://simpleinvoices.org/help/',
+        'app_footer_link3_label' => 'Get involved',
+        'app_footer_link3_url' => 'https://simpleinvoices.org/get-involved/',
         'app_footer_link4_label' => 'Support',
-        'app_footer_link4_url' => 'http://www.simpleinvoices.org/forum',
+        'app_footer_link4_url' => 'https://github.com/simpleinvoices/simpleinvoices/issues',
         'app_footer_text' => 'Thank you for using',
     ];
 }

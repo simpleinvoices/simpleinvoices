@@ -10,9 +10,9 @@ git clone https://github.com/simpleinvoices/simpleinvoices.git
 cd simpleinvoices
 
 # Copy and configure environment
-cp .env .env.local
+cp .env.example .env
 
-# Edit .env.local: set your database credentials and configuration
+# Edit .env: set your database credentials and configuration
 # The default settings use MySQL/MariaDB with sensible defaults.
 
 # Start with MySQL/MariaDB (default)
@@ -25,18 +25,18 @@ The application will be available at `http://localhost:8888`. Login with the def
 
 ## Choosing a Database
 
-Simple Invoices supports three database backends. Switch by editing your `.env.local` file and using the matching compose command:
+Simple Invoices supports three database backends. Switch by editing your `.env` file and using the matching compose command:
 
 ### MySQL / MariaDB (default)
 
 ```bash
-# .env.local: leave the MySQL block uncommented (defaults)
+# .env: leave the MySQL block uncommented (defaults)
 docker compose up -d
 ```
 
 ### PostgreSQL
 
-Comment out the MySQL block in `.env.local`, uncomment the PostgreSQL block, then:
+Comment out the MySQL block in `.env`, uncomment the PostgreSQL block, then:
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.pgsql.yml up -d
@@ -52,7 +52,7 @@ docker compose -f docker-compose.yml -f docker-compose.sqlite.yml up -d
 
 ## Environment Configuration
 
-Copy `.env` to `.env.local` and adjust the following key settings:
+Copy `.env.example` to `.env` and adjust the following key settings:
 
 ### Database
 
@@ -174,14 +174,14 @@ docker compose down -v
 
 ### Port already in use
 
-Change the `SI_APP_PORT` in `.env.local` to a free port (e.g., `8080`).
+Change the `SI_APP_PORT` in `.env` to a free port (e.g., `8080`).
 
 ### Database connection refused
 
 The app waits up to `SI_DB_WAIT_MAX` seconds (default 30) for the database to become ready. If you see connection errors, check that:
 
 - The database service is running: `docker compose ps`
-- Database credentials match those in `.env.local`
+- Database credentials match those in `.env`
 - The database adapter matches your chosen compose profile
 
 ### Permission errors on `tmp/`

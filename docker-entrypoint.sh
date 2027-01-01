@@ -151,7 +151,7 @@ fi
 case "${SI_AUTO_MIGRATE:-true}" in
   false|0|no|off) echo "Entrypoint: SI_AUTO_MIGRATE disabled - skipping SQL patches." ;;
   *) echo "Entrypoint: running SQL patches..."
-     php /var/www/html/cli/run_patches.php ;;
+     php /var/www/html/cli/run_patches.php || echo "Entrypoint: an SQL patch failed (see above). Starting anyway." ;;
 esac
 
 # Wait for PHP-FPM to be listening before starting nginx (avoids 502 on first request after cold start)

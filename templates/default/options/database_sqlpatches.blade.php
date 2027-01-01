@@ -285,6 +285,28 @@ function siPatchDownload(type, btn) {
 {{-- ═══════════════════════════════════════════════════════════════════════
      MODE: run - patches applied, show results and redirect
      ═══════════════════════════════════════════════════════════════════════ --}}
+@elseif($mode === 'failed')
+
+<div class="container-tight py-4">
+    <div class="text-center mb-4">
+        <span class="avatar avatar-xl bg-danger-lt mb-3" style="width:5rem;height:5rem;font-size:2.5rem;">
+            <i class="ti ti-alert-triangle text-danger"></i>
+        </span>
+        <h1 class="mt-3 mb-1">The database upgrade stopped</h1>
+        <p class="text-secondary">
+            Patch {{ $page['failed']['id'] }} could not be applied, so it and the patches after it are still pending.
+            {{ (int) $page['applied_count'] }} patch(es) were applied before it.
+        </p>
+    </div>
+    <div class="card">
+        <div class="card-body">
+            <p>{!! $page['failed']['name'] !!}</p>
+            <p class="text-secondary mb-0">The reason is in <code>tmp/log/php.log</code> or your web server's error log. Fix it, then try again.</p>
+        </div>
+        <div class="card-footer text-end"><a href="index.php" class="btn btn-primary">Back to the upgrade</a></div>
+    </div>
+</div>
+
 @elseif($mode === 'run')
 
 @php $applied = (int)($page['applied_count'] ?? count($page['rows'] ?? [])); @endphp

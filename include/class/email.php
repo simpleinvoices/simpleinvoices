@@ -24,6 +24,11 @@ class email
 	{
 		global $config;
 		
+		// A message with no text cannot be sent
+		if (trim(html_entity_decode(strip_tags((string) $this->notes, '<img>')), " \t\r\n\u{A0}") === '') {
+			$this->notes = $this->format === 'statement' ? 'Please find your statement attached.' : 'Please find your invoice attached.';
+		}
+
 		$mail = new PHPMailer(true);
 
 		try {

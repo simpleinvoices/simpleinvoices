@@ -48,32 +48,23 @@ CREATE DATABASE simple_invoices OWNER simpleuser;
 
 ### 3. Configure the Application
 
-Copy the example environment file and edit it:
+Edit `config/config.php` and set these values. To keep your settings separate from the files that `git pull` updates, copy it to `config/custom.config.php` first and edit the copy: it is used instead when it exists.
 
-```bash
-cp .env .env.local
+```ini
+database.adapter                    = pdo_mysql     ; or pdo_pgsql / pdo_sqlite
+database.params.host                = 127.0.0.1
+database.params.username            = simpleuser
+database.params.password            = your_password
+database.params.dbname              = simple_invoices
+database.params.port                = 3306          ; 5432 for PostgreSQL
+
+nonce.key                           = your_random_secret_string
+phpSettings.date.timezone           = Your/Timezone
 ```
 
-For manual (non-Docker) installations, set these key variables in `.env.local`:
+> **Use `127.0.0.1`, not `localhost`.** With `localhost`, PHP connects to MySQL through a socket file, and fails with `No such file or directory` if the server keeps it somewhere else.
 
-```bash
-# Database
-SI_DATABASE_ADAPTER=pdo_mysql     # or pdo_pgsql / pdo_sqlite
-SI_DB_HOST=localhost
-SI_DB_PORT=3306
-SI_DB_USER=simpleuser
-SI_DB_PASSWORD=your_password
-SI_DB_NAME=simple_invoices
-
-# Security
-SI_NONCE_KEY=your_random_secret_string
-SI_AUTHENTICATION_ENABLED=true
-
-# Server
-SI_PHP_DATE_TIMEZONE=Your/Timezone
-```
-
-Alternatively, you can edit `config/config.php` directly to set database credentials and other settings.
+> The `.env` files and `SI_DB_*` variables only work with [Docker](./installation-docker.md). A manual installation ignores them.
 
 ### 4. Install Dependencies
 
@@ -187,13 +178,14 @@ Check the PHP error log:
 tail -f tmp/log/php.log
 ```
 
-Enable display errors temporarily by setting `SI_PHP_DISPLAY_ERRORS=1` in `.env.local`.
+Enable display errors temporarily by setting `phpSettings.display_errors = 1` in your config file.
 
 ### Database connection error
 
 Verify:
 
-- Database credentials in `.env.local` match your database setup
+- The `database.params` values in your config file match your database setup
+- For `No such file or directory`, set `database.params.host` to `127.0.0.1`
 - The database server is running and accessible
 - PHP extensions are installed: `php -m | grep pdo`
 
