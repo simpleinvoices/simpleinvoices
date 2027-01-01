@@ -11,11 +11,11 @@
   "dependencies": {
     "@icons-pack/react-simple-icons": "^13.16.0",
     "@rspress/core": "^2.2.1",
-    "@rspress/plugin-rss": "^2.1.5"
+    "@rspress/plugin-rss": "^2.2.1"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
-    "@types/react": "^19.3.3",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "react": "^19.3.0",
     "react-dom": "^19.3.1"
