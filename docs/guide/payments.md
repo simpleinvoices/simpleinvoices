@@ -54,8 +54,8 @@ A payment notice (webhook) is how a gateway tells Simple Invoices that an invoic
 | Gateway | Address ending | Also needed on the biller |
 |---|---|---|
 | Stripe | `stripe_webhook&biller_id=ID&domain_id=ID` | Webhook secret. Send the `checkout.session.completed` event. |
-| Authorize.net | `authorizenet_webhook&biller_id=ID&domain_id=ID` | Signature key |
-| Adyen | `adyen_webhook` | HMAC key |
+| Authorize.net | `authorizenet_webhook&biller_id=ID&domain_id=ID` | Signature key. Send the `net.authorize.payment.authcapture.created` and `net.authorize.payment.capture.created` events. |
+| Adyen | `adyen_webhook` | HMAC key. Add a standard webhook that sends the `AUTHORISATION` event. |
 | PayPal | `paypal_webhook&biller_id=ID&domain_id=ID` | Nothing extra. Send the `PAYMENT.CAPTURE.COMPLETED` event. |
 | Mollie | Set up automatically | Nothing extra |
 
