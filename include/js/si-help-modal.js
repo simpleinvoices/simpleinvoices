@@ -171,6 +171,15 @@
         return '/help/index';
     }
 
+    // Rspress static site: /help/invoice-types → ./docs/help/invoice-types.html
+    // Only plain doc routes are allowed, so a route can never leave ./docs.
+    function buildDocsUrl(route) {
+        if (!/^\/[\w\/-]*(\?[\w=&-]*)?$/.test(route)) route = '/help/index';
+        var parts = route.split('?');
+        var query = parts[1] ? '?' + encodeURI(parts[1]) + '&embed=1' : '?embed=1';
+        return './docs' + encodeURI(parts[0]) + '.html' + query;
+    }
+
     function ensureHelpModal() {
         if (document.getElementById('si_help_modal')) return;
         var modal = document.createElement('div');
@@ -225,12 +234,7 @@
         var iframe   = modal.querySelector('#si_help_iframe');
         var loading  = modal.querySelector('#si_help_loading');
         var route    = getRoute(relUrl);
-        // Rspress static site: route is /help/invoice-types → ./docs/help/invoice-types.html
-        var qidx     = route.indexOf('?');
-        var cleanRoute = qidx >= 0 ? route.substring(0, qidx) : route;
-        var query    = qidx >= 0 ? route.substring(qidx) : '';
-        var embedQs  = query ? query + '&embed=1' : '?embed=1';
-        var docsUrl  = './docs' + cleanRoute + '.html' + embedQs;
+        var docsUrl  = buildDocsUrl(route);
 
         // Show spinner
         if (loading) loading.style.display = '';
@@ -239,7 +243,10 @@
 
         var titleEl = modal.querySelector('.modal-title');
         if (titleEl && title) {
-            titleEl.innerHTML = '<i class="ti ti-book-2 me-2 text-primary"></i>' + title;
+            var icon = document.createElement('i');
+            icon.className = 'ti ti-book-2 me-2 text-primary';
+            titleEl.textContent = title;
+            titleEl.insertBefore(icon, titleEl.firstChild);
         }
 
         if (window.tabler && window.tabler.Modal) {
@@ -278,11 +285,7 @@
                 var modal    = document.getElementById('si_help_modal');
                 var iframe   = modal.querySelector('#si_help_iframe');
                 var loading  = modal.querySelector('#si_help_loading');
-                var qidx     = route.indexOf('?');
-                var cleanRoute = qidx >= 0 ? route.substring(0, qidx) : route;
-                var query    = qidx >= 0 ? route.substring(qidx) : '';
-                var embedQs  = query ? query + '&embed=1' : '?embed=1';
-                var docsUrl  = './docs' + cleanRoute + '.html' + embedQs;
+                var docsUrl  = buildDocsUrl(route);
                 if (loading) loading.style.display = '';
                 iframe.src = docsUrl;
                 if (window.tabler && window.tabler.Modal) {

@@ -70,6 +70,7 @@
 	function deepExtend(target, src) {
 		var key;
 		for (key in src) {
+			if (key === '__proto__' || key === 'constructor' || key === 'prototype') continue;
 			if (src.hasOwnProperty(key)) {
 				if (typeof src[key] === 'object' && src[key] !== null && !Array.isArray(src[key])) {
 					if (typeof target[key] !== 'object' || target[key] === null) target[key] = {};
