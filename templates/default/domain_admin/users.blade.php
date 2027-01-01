@@ -72,8 +72,8 @@
                     @foreach($filtered as $u)
                     @php
                         $linkedName = $u['role_name'] === 'customer'
-                            ? ($u['customer_name'] ?? '<span class="text-danger">unlinked</span>')
-                            : ($u['biller_name']   ?? '<span class="text-danger">unlinked</span>');
+                            ? (isset($u['customer_name']) ? e($u['customer_name']) : '<span class="text-danger">unlinked</span>')
+                            : (isset($u['biller_name']) ? e($u['biller_name']) : '<span class="text-danger">unlinked</span>');
                         $roleIcon = $u['role_name'] === 'customer' ? 'ti-address-book' : 'ti-building-store';
                         $roleBadge = $u['role_name'] === 'customer' ? 'bg-blue-lt' : 'bg-orange-lt';
                     @endphp

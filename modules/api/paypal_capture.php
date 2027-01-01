@@ -37,6 +37,8 @@ try {
     }
 
     $capture_id = $capture['purchase_units'][0]['payments']['captures'][0]['id'] ?? $order_id;
+    // The order says which invoice was paid; the URL can be edited.
+    $invoice_id = (int) ($capture['purchase_units'][0]['reference_id'] ?? $invoice_id);
     $amount     = (float) ($capture['purchase_units'][0]['payments']['captures'][0]['amount']['value'] ?? 0);
 
     gatewayRecordPayment(

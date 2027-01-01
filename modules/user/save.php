@@ -30,6 +30,16 @@ $op = !empty($_POST['op']) ? preg_replace('/[^a-z_]/', '', (string) $_POST['op']
 $saved     = false;
 $saveError = null;
 
+if ($op !== null && !user::canManageAdministrators()) {
+	$allowedRoleIds = array_map('intval', array_column(user::getUserRoles(), 'id'));
+	$target         = $op === 'edit_user' ? user::getUser((int) ($_POST['id'] ?? 0)) : null;
+	if (!in_array((int) ($_POST['role'] ?? 0), $allowedRoleIds, true)
+		|| ($target && $target['role_name'] === 'administrator')) {
+		header('HTTP/1.1 403 Forbidden');
+		exit($LANG['denied_page'] ?? 'Access Denied');
+	}
+}
+
 if ($op === 'insert_user') {
 	requireCSRFProtection('user_save');
 	$plain = (string) ($_POST['password_field'] ?? '');

@@ -22,21 +22,22 @@ if (!$event) {
 
 $logger->log('Authorize.net webhook event: ' . ($event['eventType'] ?? 'unknown'), LegacyLogger::INFO);
 
-if ($biller_id > 0 && $domain_id > 0) {
-    $biller = getBiller($biller_id, $domain_id);
-    if ($biller && !empty($biller['authorizenet_signature_key'])) {
-        $gw = new AuthorizeNetGateway([
-            'login_id'        => $biller['authorizenet_login_id'],
-            'transaction_key' => $biller['authorizenet_transaction_key'],
-            'signature_key'   => $biller['authorizenet_signature_key'],
-            'test_mode'       => !empty($biller['authorizenet_test_mode']),
-        ]);
-        if (!$gw->verifyWebhookSignature($payload, $sig)) {
-            $logger->log('Authorize.net webhook signature invalid', LegacyLogger::ERROR);
-            http_response_code(401);
-            exit;
-        }
-    }
+$biller = $biller_id > 0 && $domain_id > 0 ? getBiller($biller_id, $domain_id) : false;
+if (!$biller || empty($biller['authorizenet_signature_key'])) {
+    $logger->log('Authorize.net webhook refused: no signing key for this biller', LegacyLogger::ERROR);
+    http_response_code(401);
+    exit;
+}
+$gw = new AuthorizeNetGateway([
+    'login_id'        => $biller['authorizenet_login_id'],
+    'transaction_key' => $biller['authorizenet_transaction_key'],
+    'signature_key'   => $biller['authorizenet_signature_key'],
+    'test_mode'       => !empty($biller['authorizenet_test_mode']),
+]);
+if (!$gw->verifyWebhookSignature($payload, $sig)) {
+    $logger->log('Authorize.net webhook signature invalid', LegacyLogger::ERROR);
+    http_response_code(401);
+    exit;
 }
 
 $accepted_events = ['net.authorize.payment.authcapture.created', 'net.authorize.payment.capture.created'];

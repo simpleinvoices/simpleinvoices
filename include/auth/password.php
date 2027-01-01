@@ -75,6 +75,38 @@ function auth_needs_rehash($storedHash)
     return password_needs_rehash($storedHash, PASSWORD_BCRYPT, ['cost' => 12]);
 }
 
+/** Failed logins allowed per address and email before a pause, and the pause in seconds. */
+const AUTH_MAX_FAILURES = 10;
+const AUTH_FAILURE_WINDOW = 900;
+
+function auth_failure_file($email): string
+{
+    $key = ($_SERVER['REMOTE_ADDR'] ?? '') . '|' . auth_normalize_email($email);
+    return './tmp/cache/login_' . hash('sha256', $key) . '.json';
+}
+
+/** Times of recent failed logins for this address and email. */
+function auth_recent_failures($email): array
+{
+    $times = json_decode((string) @file_get_contents(auth_failure_file($email)), true);
+    return array_values(array_filter(is_array($times) ? $times : [], static fn ($t) => $t > time() - AUTH_FAILURE_WINDOW));
+}
+
+function auth_login_blocked($email): bool
+{
+    return count(auth_recent_failures($email)) >= AUTH_MAX_FAILURES;
+}
+
+function auth_record_login($email, bool $success): void
+{
+    $file = auth_failure_file($email);
+    if ($success) {
+        @unlink($file);
+        return;
+    }
+    @file_put_contents($file, json_encode([...auth_recent_failures($email), time()]), LOCK_EX);
+}
+
 /**
  * Normalised login email (trim + lowercase), or null if empty.
  */

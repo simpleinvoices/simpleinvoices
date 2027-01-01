@@ -54,7 +54,7 @@ class CoinbaseCommerceGateway extends AbstractGateway {
     public function verifyWebhookSignature(string $body, string $signature): bool {
         $secret = $this->config['webhook_secret'] ?? '';
         if (!$secret) {
-            return true;
+            return false; // without a key nothing can be verified
         }
         return hash_equals(hash_hmac('sha256', $body, $secret), $signature);
     }

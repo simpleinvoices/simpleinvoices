@@ -111,9 +111,25 @@ $acl->addResource('expense_account');
 
 // allow rules
 $acl->allow(null, 'auth');
-$acl->allow(null, 'api');
-$acl->allow(null, 'payments', 'ach');
-$acl->allow(null, 'invoices');
+$acl->allow(null, 'api', 'cron');
+// Limited logins get named pages only, so a new page is closed to them until it is listed here.
+foreach (['customer', 'viewer'] as $limitedRole) {
+    foreach (['manage', 'xml', 'quick_view'] as $page) {
+        $acl->allow($limitedRole, 'invoices', $page);
+    }
+}
+$acl->allow('biller', 'invoices');
+foreach (['customer', 'biller'] as $limitedRole) {
+    $acl->allow($limitedRole, 'payment', 'success');
+    $acl->allow($limitedRole, 'payment', 'cancel');
+    foreach (['adyen', 'authorizenet', 'coinbase', 'eway', 'kofi', 'mollie', 'paymentsgateway', 'paypal', 'stripe'] as $gateway) {
+        $acl->allow($limitedRole, 'api', $gateway . '_checkout');
+    }
+    foreach (['ach', 'eway_return', 'mollie_return', 'paypal_capture'] as $page) {
+        $acl->allow($limitedRole, 'api', $page);
+    }
+}
+$acl->allow('customer', 'customers', 'details');
 $acl->allow('customer', 'customers', 'view');
 $acl->allow('customer', 'export', 'invoice');
 $acl->allow('domain_administrator');
@@ -134,6 +150,9 @@ $acl->deny('customer', 'domain_admin');
 $acl->deny('biller', 'domain_admin');
 
 $acl->deny('domain_administrator', 'admin');
+// Backups contain every organisation's data, and a restore replaces it.
+$acl->deny('domain_administrator', 'options', 'backup_database');
+$acl->deny('domain_administrator', 'options', 'backup_database_ajax');
 $acl->deny('user', 'admin');
 $acl->deny('operator', 'admin');
 $acl->deny('viewer', 'admin');
@@ -162,6 +181,8 @@ $acl->deny('operator', 'billers', 'add');
 $acl->deny('operator', 'billers', 'edit');
 $acl->deny('operator', 'customers', 'add');
 $acl->deny('operator', 'customers', 'edit');
+$acl->deny('operator', 'billers', 'save');
+$acl->deny('operator', 'customers', 'save');
 
 // Web installer: broad allow('user') / allow('operator') / allow('domain_administrator')
 // would otherwise grant access after setup; only administrator may revisit it.

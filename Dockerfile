@@ -98,6 +98,11 @@ server {
     index index.php index.html;
     client_max_body_size 10000M;
 
+    # Private files: data, settings, logs, scripts and hidden folders
+    location ~ ^/(databases|config|cli|tmp|vendor)(/|$) { deny all; }
+    location ~ /\.(?!well-known(/|$)) { deny all; }
+    location ~ ^/(composer\.(json|lock)|package(-lock)?\.json|Dockerfile|docker-[^/]*)$ { deny all; }
+
     location / {
         try_files $uri $uri/ /index.php?$query_string;
     }

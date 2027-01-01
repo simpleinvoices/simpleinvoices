@@ -59,7 +59,7 @@ class AdyenGateway extends AbstractGateway {
     public function verifyWebhookHmac(array $item, string $hmacSignature): bool {
         $hmacKey = $this->config['hmac_key'] ?? '';
         if (!$hmacKey) {
-            return true;
+            return false; // without a key nothing can be verified
         }
         $fields = [
             $item['pspReference'] ?? '',

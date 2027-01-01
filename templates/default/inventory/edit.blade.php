@@ -52,7 +52,7 @@
 		</div>
 		<div class="mb-3">
 			<label class="form-label">{{ $LANG['notes'] ?? '' }}</label>
-			<textarea name="note" class="form-control editor" rows="8">{!! outhtml($inventory['note'] ?? '') !!}</textarea>
+			<textarea name="note" class="form-control editor" rows="8">{{ outhtml($inventory['note'] ?? '') }}</textarea>
 		</div>
 	</div>
 	<div class="card-footer">

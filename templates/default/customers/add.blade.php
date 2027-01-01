@@ -172,7 +172,7 @@
 			<div id="cust-add-notes" class="tab-pane" role="tabpanel">
 				<div class="mb-3">
 					<label class="form-label">{{ $LANG['notes'] ?? '' }}</label>
-					<textarea name="notes" class="form-control editor" rows="8">{!! outhtml(post('notes')) !!}</textarea>
+					<textarea name="notes" class="form-control editor" rows="8">{{ outhtml(post('notes')) }}</textarea>
 				</div>
 			</div>
 		</div>

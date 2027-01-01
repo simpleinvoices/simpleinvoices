@@ -112,7 +112,7 @@ class AuthorizeNetGateway extends AbstractGateway {
 
     public function verifyWebhookSignature(string $body, string $signatureHeader): bool {
         if (empty($this->config['signature_key'])) {
-            return true;
+            return false; // without a key nothing can be verified
         }
         $expected = strtoupper(hash_hmac('sha512', $body, $this->config['signature_key']));
         $received = strtoupper(str_replace('sha512=', '', $signatureHeader));

@@ -52,9 +52,9 @@ version.name                        = 2013.1.beta.8
 debug.level                         = All
 debug.error_reporting               = E_ERROR
 phpSettings.date.timezone           = Europe/London
-phpSettings.display_startup_errors  = 1
-phpSettings.display_errors          = 1
-phpSettings.log_errors              = 0
+phpSettings.display_startup_errors  = 0
+phpSettings.display_errors          = 0
+phpSettings.log_errors              = 1
 phpSettings.error_log               = tmp/log/php.log
 
 ; Staging site configuration data inherits from production and

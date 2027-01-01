@@ -24,6 +24,8 @@ function gatewayValidateInvoice(int $invoiceId, string $siUrl): array {
         exit;
     }
 
+    si_check_invoice_access($inv);
+
     return $inv;
 }
 
@@ -40,6 +42,11 @@ function gatewayRecordPayment(
     string $paymentTypeName
 ): void {
     global $logger;
+
+    if ($amount <= 0 || !getInvoice($invoiceId, $domainId)) {
+        $logger->log($paymentTypeName . ' payment refused: invoice=' . $invoiceId . ' domain=' . $domainId, LegacyLogger::ERROR);
+        return;
+    }
 
     $check = new payment();
     $check->filter = 'online_payment_id';

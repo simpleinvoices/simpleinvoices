@@ -54,7 +54,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'custo
     if ($errorMessage === '' && $portalDomainId > 0) {
         $email    = trim((string) ($_POST['user'] ?? ''));
         $password = (string) ($_POST['pass'] ?? '');
-        $user     = auth_authenticate_customer_user($email, $password, $portalDomainId);
+        $blocked  = auth_login_blocked($email);
+        $user     = $blocked ? false : auth_authenticate_customer_user($email, $password, $portalDomainId);
+        if (!$blocked) {
+            auth_record_login($email, (bool) $user);
+        }
 
         if ($user) {
             session_regenerate_id(true);
@@ -77,7 +81,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'custo
             exit;
         }
 
-        $errorMessage = $LANG['invalid_login'] ?? 'Invalid email or password.';
+        $errorMessage = $blocked
+            ? 'Too many failed logins. Please wait 15 minutes and try again.'
+            : ($LANG['invalid_login'] ?? 'Invalid email or password.');
     }
 }
 

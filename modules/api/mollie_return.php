@@ -27,7 +27,7 @@ if ($payment_id && !empty($biller['mollie_api_key'])) {
         $gateway       = new MollieGateway(['api_key' => $biller['mollie_api_key']]);
         $molliePayment = $gateway->getPayment($payment_id);
 
-        if ($molliePayment->isPaid()) {
+        if ($molliePayment->isPaid() && (int) ($molliePayment->metadata->invoice_id ?? 0) === $invoice_id) {
             gatewayRecordPayment(
                 $invoice_id,
                 (float) $molliePayment->amount->value,

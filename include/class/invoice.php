@@ -51,14 +51,14 @@ class invoice {
 		$pref_group = getPreference($this->preference_id, $this->domain_id);
 
 		// Resolve currency from preference / si_currency (same logic as insertInvoice)
-		require_once __DIR__ . '/class/CurrencySignHelper.php';
+		require_once __DIR__ . '/CurrencySignHelper.php';
 		$currency_sign = $pref_group['currency_sign'] ?? '';
 		$currency_code = trim($pref_group['currency_code'] ?? '');
 
 		$currency_id = null;
 		$currency_position = '';
 		if (!empty($pref_group['currency_id'])) {
-			require_once __DIR__ . '/class/siCurrencies.php';
+			require_once __DIR__ . '/siCurrencies.php';
 			$currRow = siCurrencies::getById((int) $pref_group['currency_id'], $this->domain_id);
 			if ($currRow) {
 				$currency_id = (int) $currRow['id'];
@@ -72,7 +72,7 @@ class invoice {
 			$currency_position = CurrencySignHelper::defaultPositionForSign($currency_sign, $currency_code);
 		}
 		if (!$currency_id && ($currency_sign !== '' || $currency_code !== '')) {
-			require_once __DIR__ . '/class/siCurrencies.php';
+			require_once __DIR__ . '/siCurrencies.php';
 			$currRow = siCurrencies::findOrCreate($this->domain_id, $currency_sign, $currency_code, $currency_position);
 			if ($currRow) {
 				$currency_id = (int) $currRow['id'];
@@ -311,6 +311,9 @@ class invoice {
         $sort = $this->sort;
 
         /*SQL Limit - start*/
+        // LIMIT cannot be bound, and some callers pass request values.
+        $rp = is_scalar($rp) ? max(1, (int) $rp) : 25;
+        $page = is_scalar($page) ? max(1, min(1000000, (int) $page)) : 1;
         $start = (($page-1) * $rp);
         $limit = "LIMIT ".$rp." OFFSET ".$start;
         /*SQL Limit - end*/
@@ -334,7 +337,6 @@ class invoice {
         if ($this->customer) {
             $where .= ' AND iv.customer_id = ' . (int) $this->customer . ' ';
         }
-        if ($this->where_field) $where .= " AND $this->where_field = '$this->where_value' ";
         /*SQL where - end*/
 	
 
@@ -410,7 +412,6 @@ class invoice {
             && !strstr($type, 'count')
             && trim($post_from_filter) === ''
             && empty($query)
-            && empty($this->where_field)
             && in_array($sort, ['index_id', 'iv.id'], true)
             && $limit !== ''
         );

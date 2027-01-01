@@ -38,6 +38,23 @@ if (isset($_POST['action']) && $_POST['action'] === 'insert' && isset($type) && 
 	}
 }
 
+// Biller logins can only work on their own invoices.
+if (($auth_session->role_name ?? '') === 'biller') {
+	$_POST['biller_id'] = $auth_session->user_id;
+}
+if (($_POST['action'] ?? '') === 'edit') {
+	si_check_invoice_access(getInvoice((int) ($_POST['id'] ?? 0)));
+	$own_items = array_map('intval', dbQuery(
+		"SELECT id FROM ".TB_PREFIX."invoice_items WHERE invoice_id = :id AND domain_id = :domain_id",
+		':id', (int) $_POST['id'], ':domain_id', $auth_session->domain_id
+	)->fetchAll(PDO::FETCH_COLUMN));
+	foreach ($_POST as $field => $value) {
+		if (preg_match('/^line_item\d+$/', (string) $field) && $value !== '' && !in_array((int) $value, $own_items, true)) {
+			si_check_record_access(false);
+		}
+	}
+}
+
 if ($_POST['action'] == "insert" ) {
 
 	if (!$block_insert_duplicate_total_product && insertInvoice($type)) {

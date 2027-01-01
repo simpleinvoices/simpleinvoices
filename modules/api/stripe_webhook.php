@@ -15,7 +15,7 @@ if ($biller_id <= 0 || $domain_id <= 0) {
 }
 
 $biller = getBiller($biller_id, $domain_id);
-if (!$biller || (int) ($biller['domain_id'] ?? 0) !== $domain_id || empty($biller['stripe_secret_key'])) {
+if (!$biller || (int) ($biller['domain_id'] ?? 0) !== $domain_id || empty($biller['stripe_secret_key']) || empty($biller['stripe_webhook_secret'])) {
     http_response_code(400);
     exit('Invalid biller or Stripe not configured');
 }
@@ -36,7 +36,6 @@ try {
 if ($event->type === 'checkout.session.completed') {
     $session        = $event->data->object;
     $invoice_id     = (int) ($session->metadata->invoice_id ?? 0);
-    $meta_domain    = (int) ($session->metadata->domain_id ?? $domain_id);
     $payment_intent = (string) ($session->payment_intent ?? $session->id);
 
     if ($invoice_id > 0) {
@@ -45,7 +44,7 @@ if ($event->type === 'checkout.session.completed') {
             $session->amount_total / 100,
             'Stripe Payment Intent: ' . $payment_intent,
             $payment_intent,
-            $meta_domain,
+            $domain_id,
             'Stripe'
         );
     }

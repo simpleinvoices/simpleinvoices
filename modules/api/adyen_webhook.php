@@ -40,23 +40,17 @@ foreach ($data['notificationItems'] ?? [] as $wrapper) {
         continue;
     }
 
-    // Optional HMAC verification
-    if ($biller_id > 0) {
-        $biller = getBiller($biller_id, $domain_id);
-        if ($biller && !empty($biller['adyen_hmac_key'])) {
-            $gw = new AdyenGateway([
-                'api_key'          => $biller['adyen_api_key'],
-                'merchant_account' => $biller['adyen_merchant_account'],
-                'hmac_key'         => $biller['adyen_hmac_key'],
-                'live_prefix'      => $biller['adyen_live_prefix'] ?? '',
-                'test_mode'        => !empty($biller['adyen_test_mode']),
-            ]);
-            $hmacSig = $item['additionalData']['hmacSignature'] ?? '';
-            if ($hmacSig && !$gw->verifyWebhookHmac($item, $hmacSig)) {
-                $logger->log('Adyen webhook HMAC invalid for ref=' . $ref, LegacyLogger::ERROR);
-                continue;
-            }
-        }
+    $biller = $biller_id > 0 ? getBiller($biller_id, $domain_id) : false;
+    $gw     = new AdyenGateway([
+        'api_key'          => $biller['adyen_api_key'] ?? '',
+        'merchant_account' => $biller['adyen_merchant_account'] ?? '',
+        'hmac_key'         => $biller['adyen_hmac_key'] ?? '',
+        'live_prefix'      => $biller['adyen_live_prefix'] ?? '',
+        'test_mode'        => !empty($biller['adyen_test_mode']),
+    ]);
+    if (!$gw->verifyWebhookHmac($item, (string) ($item['additionalData']['hmacSignature'] ?? ''))) {
+        $logger->log('Adyen webhook refused: HMAC missing or invalid for ref=' . $ref, LegacyLogger::ERROR);
+        continue;
     }
 
     $sql     = "SELECT id FROM " . TB_PREFIX . "invoices WHERE index_id = :ref AND domain_id = :domain_id LIMIT 1";

@@ -16,6 +16,11 @@ php_value memory_limit 64M
 </FilesMatch>
 
 RewriteEngine on
+
+# Private files: data, settings, logs, scripts and hidden folders
+RewriteRule ^(databases|config|cli|tmp|vendor)(/|$) - [F,L]
+RewriteRule (^|/)\.(?!well-known(/|$)) - [F,L]
+RewriteRule (^|/)(composer\.(json|lock)|package(-lock)?\.json|Dockerfile|docker-.*)$ - [F,L]
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteRule ^auth($|/.*)$ laravel-auth/public/index.php [L,QSA]
 

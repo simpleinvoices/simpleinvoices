@@ -28,17 +28,26 @@ if (!$event) {
 $logger->log('PayPal webhook event: ' . ($event['event_type'] ?? 'unknown'), LegacyLogger::INFO);
 
 if (($event['event_type'] ?? '') === 'PAYMENT.CAPTURE.COMPLETED') {
-    $resource   = $event['resource'] ?? [];
-    $capture_id = $resource['id'] ?? '';
-    $amount     = (float) ($resource['amount']['value'] ?? 0);
-    $custom_id  = $resource['custom_id'] ?? '';
-
-    $invoice_id = 0;
-    if (preg_match('/invoice_id:(\d+)/', $custom_id, $m)) {
-        $invoice_id = (int) $m[1];
-    } elseif (!empty($resource['invoice_id'])) {
-        $invoice_id = (int) $resource['invoice_id'];
+    $capture_id = (string) ($event['resource']['id'] ?? '');
+    $resource   = [];
+    try {
+        $gateway  = new PayPalGateway([
+            'client_id'     => $biller['paypal_client_id'],
+            'client_secret' => $biller['paypal_client_secret'],
+            'test_mode'     => !empty($biller['paypal_test_mode']),
+        ]);
+        $resource = $capture_id !== '' ? $gateway->getCapture($capture_id) : [];
+    } catch (Exception $e) {
+        $logger->log('PayPal webhook lookup error: ' . $e->getMessage(), LegacyLogger::ERROR);
     }
+    if (($resource['id'] ?? '') !== $capture_id || ($resource['status'] ?? '') !== 'COMPLETED') {
+        $logger->log('PayPal webhook: capture not confirmed by PayPal', LegacyLogger::ERROR);
+        http_response_code(400);
+        exit;
+    }
+
+    $amount     = (float) ($resource['amount']['value'] ?? 0);
+    $invoice_id = preg_match('/invoice_id:(\d+)/', $resource['custom_id'] ?? '', $m) ? (int) $m[1] : 0;
 
     if ($invoice_id > 0 && $capture_id) {
         gatewayRecordPayment(

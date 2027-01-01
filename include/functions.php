@@ -421,9 +421,12 @@ function siNonce($action = false, $userid = false, $tickTock = false)
         $userid = $auth_session->id; 
     }
     
-    $hash = md5($tickTock.':'.$config->nonce->key.':'.$userid.':'.$action);
-    
-    return $hash;
+    // A per-session secret keeps tokens private even if nonce.key was left at its default.
+    if (empty($_SESSION['si_nonce_secret'])) {
+        $_SESSION['si_nonce_secret'] = bin2hex(random_bytes(32));
+    }
+
+    return hash_hmac('sha256', $tickTock.':'.$userid.':'.$action, $config->nonce->key.$_SESSION['si_nonce_secret']);
 }
 
 //Verify a nonce token
@@ -432,7 +435,7 @@ function verifySiNonce($hash, $action, $userid = false)
     global $config;
     
     $tickTock = floor(time()/$config->nonce->timelimit);
-    if(!empty($hash) AND ($hash === siNonce($action, $userid) OR $hash === siNonce($action, $userid, $tickTock-1)))
+    if(is_string($hash) AND (hash_equals(siNonce($action, $userid), $hash) OR hash_equals(siNonce($action, $userid, $tickTock-1), $hash)))
     {
         return true;
     }
@@ -444,7 +447,37 @@ function verifySiNonce($hash, $action, $userid = false)
 //Put this before an action is commited make sure to put a unique $action
 function requireCSRFProtection($action = 'all', $userid = false)
 {
-    verifySiNonce($_REQUEST['csrfprotectionbysr'], $action, $userid) or die('CSRF Attack Detected');      
+    verifySiNonce($_REQUEST['csrfprotectionbysr'] ?? '', $action, $userid) or die('CSRF Attack Detected');      
+}
+
+/**
+ * Refuse requests that change data when another website sent them.
+ * Requests with no browser headers at all (curl, scripts) cannot carry a victim's session, so they pass.
+ */
+function si_require_same_origin($module, $view): void
+{
+    $changesOnGet = ['cron/delete', 'cron/run', 'invoices/duplicate', 'api/recur'];
+    if (!in_array("$module/$view", $changesOnGet, true)
+        && (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST' || $module === 'api')) {
+        return; // payment providers post to the api module from their own sites
+    }
+
+    $site = $_SERVER['HTTP_SEC_FETCH_SITE'] ?? '';
+    if ($site === 'same-origin' || $site === 'none') {
+        return;
+    }
+    $source = $_SERVER['HTTP_ORIGIN'] ?? $_SERVER['HTTP_REFERER'] ?? '';
+    if ($site === '' && $source === '') {
+        return;
+    }
+    $sourceHost = parse_url($source, PHP_URL_HOST);
+    foreach ([$_SERVER['HTTP_HOST'] ?? '', si_request_public_http_host()] as $host) {
+        if ($site !== 'cross-site' && $sourceHost && strcasecmp($sourceHost, (string) parse_url('http://' . $host, PHP_URL_HOST)) === 0) {
+            return;
+        }
+    }
+    header('HTTP/1.1 403 Forbidden');
+    exit('This request came from another website and was blocked.');
 }
 
 function antiCSRFHiddenInput($action = 'all', $userid = false)

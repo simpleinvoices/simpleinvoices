@@ -3,7 +3,7 @@
 ini_set('max_execution_time', 600); //600 seconds = 10 minutes
 
 $inventory = new inventory();
-$inventory->domain_id=1;
+$inventory->domain_id = domain_id::get();
 $message = $inventory->check_reorder_level();
 
 try 

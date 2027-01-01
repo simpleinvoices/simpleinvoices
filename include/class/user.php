@@ -11,8 +11,19 @@ class user
 		$sql = "SELECT id, name FROM ".TB_PREFIX."user_role ORDER BY id";
 		$result = dbQuery($sql);
 
-		return $result->fetchAll();
+		$roles = $result->fetchAll();
+		if (!self::canManageAdministrators()) {
+			$roles = array_values(array_filter($roles, static fn ($role) => $role['name'] !== 'administrator'));
+		}
+		return $roles;
 
+	}
+
+	/** Domain administrators must not create, change or become full administrators. */
+	static function canManageAdministrators(): bool
+	{
+		global $auth_session;
+		return ($auth_session->role_name ?? '') !== 'domain_administrator';
 	}
 
 	static function getUser($id)

@@ -1,7 +1,5 @@
 <?php
 
-require_once __DIR__ . '/_payment_gateway_helpers.php';
-
 $logger->log('ACH/PaymentsGateway return called', LegacyLogger::INFO);
 
 if (($_POST['pg_response_code'] ?? '') !== 'A01') {
@@ -10,42 +8,12 @@ if (($_POST['pg_response_code'] ?? '') !== 'A01') {
     return;
 }
 
-$invoice_id = (int) ($_POST['pg_consumerorderid'] ?? $_GET['invoice_id'] ?? 0);
-$domain_id  = (int) ($_GET['domain_id'] ?? 0);
-$biller_id  = (int) ($_GET['biller_id'] ?? 0);
-$amount     = (float) ($_POST['pg_total_amount'] ?? 0);
-$trans_id   = (string) ($_POST['pg_transaction_id'] ?? (string) $invoice_id);
+// This return message arrives through the payer's browser with nothing to prove it is
+// genuine, so it is logged for a person to check and never recorded as a payment.
+$logger->log('ACH return, not verified: ' . json_encode([
+    'invoice_id'  => (int) ($_POST['pg_consumerorderid'] ?? $_GET['invoice_id'] ?? 0),
+    'amount'      => (string) ($_POST['pg_total_amount'] ?? ''),
+    'transaction' => (string) ($_POST['pg_transaction_id'] ?? ''),
+]), LegacyLogger::INFO);
 
-if (!$invoice_id) {
-    http_response_code(400);
-    return;
-}
-
-if (!$domain_id) {
-    $row = dbQuery(
-        "SELECT domain_id FROM " . TB_PREFIX . "invoices WHERE id = :id LIMIT 1",
-        ':id', $invoice_id
-    )->fetch();
-    $domain_id = (int) ($row['domain_id'] ?? 0);
-    if (!$domain_id) {
-        $logger->log('ACH: cannot resolve domain for invoice_id=' . $invoice_id, LegacyLogger::ERROR);
-        return;
-    }
-}
-
-$data = '';
-foreach ($_POST as $key => $value) {
-    $data .= "\n$key: $value";
-}
-$logger->log('ACH Data:' . $data, LegacyLogger::INFO);
-
-gatewayRecordPayment(
-    $invoice_id,
-    $amount,
-    'PaymentsGateway Transaction: ' . $trans_id . $data,
-    $trans_id,
-    $domain_id,
-    'PaymentsGateway'
-);
-
-echo 'Payment recorded. Thank you.';
+echo 'Thank you. Your payment will show on the invoice once it has been confirmed.';

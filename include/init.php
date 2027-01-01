@@ -13,10 +13,18 @@ require_once('./vendor/autoload.php');
 if (session_status() !== PHP_SESSION_ACTIVE) {
     session_name('PHPSESSID');
     session_start([
-        'cookie_secure' => false,
+        'cookie_secure' => (!empty($_SERVER['HTTPS']) && strtolower($_SERVER['HTTPS']) !== 'off')
+            || strtolower($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https',
+        'use_strict_mode' => true,
         'cookie_httponly' => true,
         'cookie_samesite' => 'Lax',
     ]);
+}
+
+if (!headers_sent()) {
+    header('X-Content-Type-Options: nosniff');
+    header('X-Frame-Options: SAMEORIGIN');
+    header('Referrer-Policy: same-origin');
 }
 
 include_once('./include/class/LegacyAuthSession.php');

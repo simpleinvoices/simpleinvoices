@@ -148,7 +148,7 @@ function create_db(string $db, string $name): void
 }
 
 /** Small HTTP client that keeps the session cookie between requests. */
-function http(string $query, ?array $post = null, bool $reset = false): array
+function http(string $query, ?array $post = null, bool $reset = false, array $headers = [], ?string $json = null): array
 {
     static $curl = null;
     if ($reset || $curl === null) {
@@ -160,12 +160,13 @@ function http(string $query, ?array $post = null, bool $reset = false): array
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_FOLLOWLOCATION => true,
         CURLOPT_TIMEOUT        => 60,
+        CURLOPT_HTTPHEADER     => $headers,
     ]);
     if ($post === null) {
         curl_setopt($curl, CURLOPT_HTTPGET, true);
     } else {
         curl_setopt($curl, CURLOPT_POST, true);
-        curl_setopt($curl, CURLOPT_POSTFIELDS, http_build_query($post));
+        curl_setopt($curl, CURLOPT_POSTFIELDS, $json ?? http_build_query($post));
     }
     $body = curl_exec($curl);
     return [(int) curl_getinfo($curl, CURLINFO_RESPONSE_CODE), $body === false ? curl_error($curl) : $body];
@@ -224,6 +225,121 @@ function page_error(int $status, string $body): ?string
     return null;
 }
 
+/** Sign in with a fresh session. Customers use their own login page. */
+function log_in(string $email, string $password, string $customerOf = ''): array
+{
+    $customer = $customerOf !== '';
+    $page = 'module=auth&view=' . ($customer ? 'customer_login&domain=' . urlencode($customerOf) : 'login');
+    [, $body] = http($page, null, true);
+    preg_match('/name="csrfprotectionbysr" value="([^"]+)"/', $body, $m);
+    return http($page, [
+        'action' => $customer ? 'customer_login' : 'login', 'csrfprotectionbysr' => $m[1] ?? '',
+        'user' => $email, 'pass' => $password, 'portal_domain_id' => '1',
+    ]);
+}
+
+/** Try known attacks. Each one must fail. */
+function security_test(PDO $pdo, int $invoice, callable $check): void
+{
+    $count = fn (string $sql) => (int) $pdo->query($sql)->fetchColumn();
+    $refused = fn (string $body) => str_contains($body, 'not allowed') || str_contains($body, 'Access denied') || str_contains($body, 'Access Denied');
+    $user = function (string $email, int $role, int $linked) use ($pdo): void {
+        $pdo->prepare('INSERT INTO si_user (email, name, password, role_id, domain_id, enabled, user_id, auth_staff_email, auth_customer_key)
+            VALUES (?, ?, ?, ?, 1, 1, ?, ?, ?)')->execute([
+            $email, $email, password_hash('test', PASSWORD_BCRYPT), $role, $linked,
+            $role === 5 ? null : $email, $role === 5 ? "1:$email" : null,
+        ]);
+    };
+    [$customer, $biller] = $pdo->query("SELECT customer_id, biller_id FROM si_invoices WHERE id = $invoice")->fetch(PDO::FETCH_NUM);
+
+    failed_query();
+    http("module=customers&view=details&id=$customer&action=view", ['rp' => '5 OFFSET 0 INJECTED', 'page' => '1']);
+    $check('security: SQL in the page size', failed_query());
+
+    $before = $count('SELECT COUNT(*) FROM si_invoices');
+    http("module=invoices&view=duplicate&id=$invoice", null, false, ['Sec-Fetch-Site: cross-site', 'Referer: https://evil.example/']);
+    $check('security: link from another site', $count('SELECT COUNT(*) FROM si_invoices') === $before ? null : 'it duplicated an invoice');
+    [$status, $body] = http("module=invoices&view=duplicate&id=$invoice", null, false, ['Sec-Fetch-Site: same-origin']);
+    $check('duplicate an invoice', page_error($status, $body) ?? ($count('SELECT COUNT(*) FROM si_invoices') === $before + 1 ? null : 'no copy was made'));
+    http('module=tax_rates&view=save', ['op' => 'insert_tax_rate', 'tax_description' => 'Forged', 'tax_percentage' => '5', 'type' => '%', 'tax_enabled' => '1'], false, ['Origin: https://evil.example']);
+    $check('security: form from another site', $count("SELECT COUNT(*) FROM si_tax WHERE tax_description = 'Forged'") === 0 ? null : 'it was saved');
+    http('module=tax_rates&view=save', ['op' => 'insert_tax_rate', 'tax_description' => 'Own site', 'tax_percentage' => '5', 'type' => '%', 'tax_enabled' => '1'], false, ['Origin: http://localhost']);
+    $check('form from our own site still works', $count("SELECT COUNT(*) FROM si_tax WHERE tax_description = 'Own site'") === 1 ? null : 'it was blocked');
+
+    $pdo->exec("UPDATE si_invoices SET custom_field1 = '<script>xss' WHERE id = $invoice");
+    $bad = [];
+    foreach (["quick_view&id=$invoice", "details&id=$invoice&action=view"] as $page) {
+        [, $body] = http("module=invoices&view=$page");
+        if (str_contains($body, '<script>xss') || !str_contains($body, '&lt;script&gt;xss')) {
+            $bad[] = $page;
+        }
+    }
+    $check('security: script in a custom field', $bad ? 'not escaped on ' . implode(', ', $bad) : null);
+
+    // A customer may see their own invoices and nothing else.
+    $user('customer@example.com', 5, (int) $customer);
+    [, $body] = log_in('customer@example.com', 'test', (string) $pdo->query('SELECT name FROM si_user_domain WHERE id = 1')->fetchColumn());
+    $check('customer can log in', str_contains($body, 'module=auth&view=logout') || str_contains($body, 'module=auth&amp;view=logout') ? null : 'login failed');
+    [, $body] = http("module=invoices&view=quick_view&id=$invoice");
+    $check('customer can open their invoice', page_error(200, $body) ?? ($refused($body) ? 'denied' : null));
+    [$status, $body] = http("module=export&view=invoice&id=$invoice&format=pdf");
+    $check('customer can download their PDF', str_starts_with($body, '%PDF') ? null : 'not a PDF');
+    foreach (['customers&view=xml&action=view&id=' . $customer, 'payments&view=manage&action=ach', 'export&view=payment&action=invoice&id=1',
+        'invoices&view=details&id=' . $invoice, 'invoices&view=email&id=' . $invoice, 'api&view=recur&id=' . $invoice, 'options&view=backup_database_ajax&op=view_json'] as $page) {
+        [, $body] = http("module=$page");
+        $check("security: customer opens $page", $refused($body) ? null : 'it was allowed');
+    }
+    $payments = $count('SELECT COUNT(*) FROM si_payment');
+    http('module=payments&view=save&action=ach', ['process_payment' => '1', 'invoice_id' => $invoice, 'ac_amount' => '21', 'ac_notes' => '', 'ac_date' => date('Y-m-d'), 'ac_payment_type' => '1']);
+    http('module=api&view=ach&domain_id=1', ['pg_response_code' => 'A01', 'pg_consumerorderid' => $invoice, 'pg_total_amount' => '21', 'pg_transaction_id' => 'forged1']);
+    http('module=api&view=coinbase_webhook&domain_id=1', [], false, ['Content-Type: application/json'], json_encode(['event' => ['type' => 'charge:confirmed',
+        'data' => ['code' => 'forged2', 'metadata' => ['invoice_id' => $invoice, 'domain_id' => 1], 'pricing' => ['local' => ['amount' => '21']]]]]));
+    http('module=invoices&view=save', ['action' => 'edit', 'type' => '2', 'id' => $invoice, 'note' => 'forged']);
+    $check('security: customer forges a payment', $count('SELECT COUNT(*) FROM si_payment') === $payments ? null : 'it was recorded');
+    $check('security: customer edits an invoice', $count("SELECT COUNT(*) FROM si_invoices WHERE note = 'forged'") === 0 ? null : 'it was saved');
+
+    // Signed in as staff, the webhook itself must refuse the forgery.
+    $user('domain@example.com', 2, 0);
+    log_in('domain@example.com', 'test');
+    foreach (['coinbase' => ['event' => ['type' => 'charge:confirmed', 'data' => ['code' => 'forged3', 'metadata' => ['invoice_id' => $invoice, 'domain_id' => 1], 'pricing' => ['local' => ['amount' => '21']]]]],
+        'adyen' => ['notificationItems' => [['NotificationRequestItem' => ['eventCode' => 'AUTHORISATION', 'success' => 'true', 'merchantReference' => "1|$biller|1", 'pspReference' => 'forged4', 'amount' => ['value' => 2100]]]]]] as $gateway => $event) {
+        http("module=api&view={$gateway}_webhook&domain_id=1", [], false, ['Content-Type: application/json'], json_encode($event));
+    }
+    $check('security: unsigned payment webhooks', $count('SELECT COUNT(*) FROM si_payment') === $payments ? null : 'a payment was recorded');
+    [, $body] = http('module=options&view=backup_database_ajax&op=view_json');
+    $check('security: organisation admin reads the full backup', $refused($body) ? null : 'it was allowed');
+    [, $body] = http('module=user&view=add');
+    preg_match_all('/name="csrfprotectionbysr" value="([^"]+)"/', $body, $m);
+    $m[1] = end($m[1]); // the menu has a form of its own first
+    $add = fn (string $email, int $role) => http('module=user&view=save', ['op' => 'insert_user', 'csrfprotectionbysr' => $m[1] ?? '', 'email' => $email, 'name' => 'x', 'password_field' => 'test', 'role' => $role, 'enabled' => '1', 'user_id' => '0']);
+    $add('root@example.com', 1);
+    $check('security: organisation admin creates a full admin', $count("SELECT COUNT(*) FROM si_user WHERE email = 'root@example.com'") === 0 ? null : 'it was created');
+    $add('staff@example.com', 3);
+    $check('organisation admin can still add staff', $count("SELECT COUNT(*) FROM si_user WHERE email = 'staff@example.com'") === 1 ? null : 'it was blocked');
+
+    // A biller may edit their own invoices only.
+    $user('biller@example.com', 6, (int) $biller + 1000);
+    log_in('biller@example.com', 'test');
+    http('module=invoices&view=save', ['action' => 'edit', 'type' => '2', 'id' => $invoice, 'note' => 'forged', 'max_items' => '-1']);
+    $check("security: biller edits another biller's invoice", $count("SELECT COUNT(*) FROM si_invoices WHERE note = 'forged'") === 0 ? null : 'it was saved');
+
+    for ($i = 0; $i < 10; $i++) {
+        log_in('staff@example.com', 'wrong');
+    }
+    [, $body] = log_in('staff@example.com', 'test');
+    $check('security: password guessing is slowed down', str_contains($body, 'Too many failed logins') ? null : 'no limit');
+    array_map('unlink', glob('tmp/cache/login_*.json'));
+
+    foreach (['databases/json/essential_data.json', 'databases/json/test.php', 'databases/sqlite/simple_invoices.sqlite', 'config/config.php', 'cli/run_patches.php', 'tmp/log/si.log', 'vendor/composer/installed.json', '.git/config', 'composer.lock'] as $file) {
+        $curl = curl_init("http://localhost/$file");
+        curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
+        curl_exec($curl);
+        $status = curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
+        $check("security: download $file", $status === 403 ? null : "HTTP $status");
+    }
+    failed_query();
+}
+
 function smoke_test(string $db): int
 {
     $failed = 0;
@@ -256,12 +372,7 @@ function smoke_test(string $db): int
     $out = implode("\n", $out);
     $check('run SQL patches', $code === 0 && str_contains($out, 'up to date') ? page_error(200, $out) : substr($out, -300));
 
-    [, $body] = http('module=auth&view=login', null, true);
-    preg_match('/name="csrfprotectionbysr" value="([^"]+)"/', $body, $m);
-    [$status, $body] = http('module=auth&view=login', [
-        'action' => 'login', 'csrfprotectionbysr' => $m[1] ?? '',
-        'user' => 'demo@simpleinvoices.org', 'pass' => 'demo',
-    ]);
+    [$status, $body] = log_in('demo@simpleinvoices.org', 'demo');
     $check('log in', page_error($status, $body) ?? (str_contains($body, 'id="frmLogin"') ? 'still on the login page' : null));
 
     if (str_contains($body, 'id="frmLogin"')) {
@@ -339,6 +450,8 @@ function smoke_test(string $db): int
 
     [$status, $body] = http("module=export&view=invoice&id=$invoice&format=pdf");
     $check('invoice PDF', page_error($status, $body) ?? (str_starts_with($body, '%PDF') ? null : 'not a PDF: ' . substr(trim(strip_tags($body)), 0, 150)));
+
+    security_test($pdo, $invoice, $check);
 
     return $failed;
 }

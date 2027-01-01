@@ -235,7 +235,7 @@
 					{!! $invoiceItem['html'] !!}
 					<div class="row g-2 details {{ $itemHasDesc ? '' : 'si_hide' }} mt-1">
 						<div class="col-12 col-lg">
-							<textarea class="form-control form-control-sm detail-editor" name="description{{ $line }}" id="description{{ $line }}" rows="2">{!! $invoiceItem['description'] !!}</textarea>
+							<textarea class="form-control form-control-sm detail-editor" name="description{{ $line }}" id="description{{ $line }}" rows="2">{{ outhtml($invoiceItem['description'] ?? '') }}</textarea>
 						</div>
 					</div>
 				</div>

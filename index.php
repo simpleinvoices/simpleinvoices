@@ -28,6 +28,8 @@ $action = isset($_GET['case'])  ? filenameEscape($_GET['case'])    : null;
 
 require_once("./include/init.php");
 
+si_require_same_origin($module, $view);
+
 // Hold HTML in a buffer so handlers can clear it and send a Location header after POST (see admin app_settings, domain_save).
 if (PHP_SAPI !== 'cli') {
 	ob_start();

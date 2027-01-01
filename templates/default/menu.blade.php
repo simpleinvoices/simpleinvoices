@@ -311,9 +311,11 @@
                             <a class="dropdown-item @if(($module ?? '') == 'options' && ($view ?? '') == 'index') active @endif" href="index.php?module=options&view=index">
                                 <i class="ti ti-adjustments-horizontal me-2 text-secondary"></i>{{ $LANG['settings'] ?? '' }}
                             </a>
+                            @if($currentRoleName !== 'domain_administrator')
                             <a class="dropdown-item @if(($module ?? '') == 'options' && ($view ?? '') == 'backup_database') active @endif" href="index.php?module=options&view=backup_database">
                                 <i class="ti ti-database-export me-2 text-secondary"></i>{{ $LANG['backup_database'] ?? '' }}
                             </a>
+                            @endif
                             <a class="dropdown-item @if(($module ?? '') == 'options' && ($view ?? '') == 'invoice_denorm') active @endif" href="index.php?module=options&view=invoice_denorm">
                                 <i class="ti ti-database-heart me-2 text-secondary"></i>{{ $LANG['invoice_denorm_menu'] ?? '' }}
                             </a>

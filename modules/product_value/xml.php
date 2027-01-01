@@ -95,8 +95,8 @@ foreach ($customers as $row) {
 	$xml .= "<row id='".$row['id']."'>";
 	$xml .= "<cell><![CDATA[".$action."]]></cell>";
 
-	$xml .= "<cell><![CDATA[".utf8_encode($row['name'])."]]></cell>";
-	$xml .= "<cell><![CDATA[".utf8_encode($row['value'])."]]></cell>";
+	$xml .= "<cell>".siGridXmlCell($row['name'])."</cell>";
+	$xml .= "<cell>".siGridXmlCell($row['value'])."</cell>";
 	if ($row['enabled']=='1') {
 		$xml .= "<cell><![CDATA[<img src='images/common/tick.png' alt='".$row['enabled']."' title='".$row['enabled']."' />]]></cell>";
 	}

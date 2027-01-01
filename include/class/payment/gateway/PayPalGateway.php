@@ -51,7 +51,7 @@ class PayPalGateway extends AbstractGateway {
             'purchase_units'   => [[
                 'reference_id' => (string) $invoiceId,
                 'description'  => $description ?: 'Invoice ' . $invoiceRef,
-                'custom_id'    => "domain_id:{$domainId};biller_id:{$billerId}",
+                'custom_id'    => "domain_id:{$domainId};biller_id:{$billerId};invoice_id:{$invoiceId}",
                 'amount'       => [
                     'currency_code' => strtoupper($currencyCode),
                     'value'         => number_format($amount, 2, '.', ''),
@@ -88,7 +88,7 @@ class PayPalGateway extends AbstractGateway {
 
     public function captureOrder(string $orderId): array {
         $token = $this->getAccessToken();
-        $ch = curl_init($this->apiBase() . '/v2/checkout/orders/' . $orderId . '/capture');
+        $ch = curl_init($this->apiBase() . '/v2/checkout/orders/' . rawurlencode($orderId) . '/capture');
         curl_setopt_array($ch, [
             CURLOPT_POST           => true,
             CURLOPT_RETURNTRANSFER => true,
@@ -103,9 +103,21 @@ class PayPalGateway extends AbstractGateway {
         return $result;
     }
 
+    /** Look a payment up at PayPal, so a webhook's own claims are never trusted. */
+    public function getCapture(string $captureId): array {
+        $ch = curl_init($this->apiBase() . '/v2/payments/captures/' . rawurlencode($captureId));
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_HTTPHEADER     => ['Authorization: Bearer ' . $this->getAccessToken()],
+        ]);
+        $result = json_decode((string) curl_exec($ch), true);
+        curl_close($ch);
+        return is_array($result) ? $result : [];
+    }
+
     public function verifyWebhookSignature(string $webhookId, array $headers, string $body): bool {
         if (empty($webhookId)) {
-            return true;
+            return false;
         }
         $token = $this->getAccessToken();
         $payload = json_encode([

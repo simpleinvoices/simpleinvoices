@@ -85,8 +85,8 @@
                     @php
                         $rc = $roleConfig[$u['role_name']] ?? ['icon' => 'ti-user', 'badge' => 'bg-secondary-lt', 'label' => ucfirst($u['role_name'])];
                         $linkedName = match($u['role_name']) {
-                            'customer' => $u['customer_name'] ?? '<span class="text-danger">unlinked</span>',
-                            'biller'   => $u['biller_name']   ?? '<span class="text-danger">unlinked</span>',
+                            'customer' => isset($u['customer_name']) ? e($u['customer_name']) : '<span class="text-danger">unlinked</span>',
+                            'biller'   => isset($u['biller_name']) ? e($u['biller_name']) : '<span class="text-danger">unlinked</span>',
                             default    => '-',
                         };
                         $editUrl = in_array($u['role_name'], ['customer', 'biller'])

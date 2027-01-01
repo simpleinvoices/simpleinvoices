@@ -247,7 +247,7 @@ class CurrencySignHelper
     {
         $resolved = self::resolvePosition($sign, $code, $position);
         $formatted = siLocal::number((float) $amount);
-        $displaySign = self::forDisplay($sign);
+        $displaySign = str_replace(['<', '>'], '', self::forDisplay($sign)); // shown as raw HTML
         $displayCode = trim($code);
         if ($displaySign === '') {
             $result = $formatted;

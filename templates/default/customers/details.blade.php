@@ -360,7 +360,7 @@
 			<div id="cust-edit-notes" class="tab-pane" role="tabpanel">
 				<div class="mb-3">
 					<label class="form-label">{{ $LANG['notes'] ?? '' }}</label>
-					<textarea name="notes" class="form-control editor" rows="8">{!! outhtml($customer['notes'] ?? '') !!}</textarea>
+					<textarea name="notes" class="form-control editor" rows="8">{{ outhtml($customer['notes'] ?? '') }}</textarea>
 				</div>
 			</div>
 		</div>
