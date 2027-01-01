@@ -1,12 +1,22 @@
 name: ci
 
+# Publishes simpleinvoices/simpleinvoices:latest on Docker Hub after each push to master.
+# To publish by hand: Actions > ci > Run workflow.
 on:
   push:
     branches:
       - "master"
+  workflow_dispatch:
+
+concurrency:
+  group: docker-publish
+
+env:
+  IMAGE: simpleinvoices/simpleinvoices
 
 jobs:
   docker:
+    if: github.ref == 'refs/heads/master'
     permissions:
       contents: read
     runs-on: ubuntu-latest
@@ -23,11 +33,31 @@ jobs:
         with:
           driver: cloud
           endpoint: "simpleinvoices/simpleinvoices-build"
-      - name: Build and push
+      - name: Build an image to test
         uses: docker/build-push-action@v7
         with:
-          tags: "${{ vars.DOCKER_USER }}/docker-build-cloud-demo:latest"
-          # For pull requests, export results to the build cache.
-          # Otherwise, push to a registry.
-          outputs: ${{ github.event_name == 'pull_request' && 'type=cacheonly' || 'type=registry' }}
-  
+          platforms: linux/amd64
+          tags: si-test
+          load: true
+      - name: Install and log in on each database
+        run: |
+          docker network create si
+          docker run -d --network si --name mysql -e MYSQL_DATABASE=simpleinvoices -e MYSQL_USER=si -e MYSQL_PASSWORD=sipass -e MYSQL_ROOT_PASSWORD=rootpass mysql:8.0
+          docker run -d --network si --name pgsql -e POSTGRES_DB=simpleinvoices -e POSTGRES_USER=si -e POSTGRES_PASSWORD=sipass postgres:16
+          docker run -d --name app-sqlite -p 8080:80 -e DB_ENGINE=sqlite si-test
+          port=8081
+          for db in mysql pgsql; do
+            docker run -d --network si --name app-$db -p $port:80 -e DB_ENGINE=$db -e DB_HOST=$db -e DB_NAME=simpleinvoices -e DB_USER=si -e DB_PASSWORD=sipass si-test
+            port=$((port + 1))
+          done
+          .github/docker-smoke-test.sh http://localhost:8080 app-sqlite
+          .github/docker-smoke-test.sh http://localhost:8081 app-mysql
+          .github/docker-smoke-test.sh http://localhost:8082 app-pgsql
+      - name: Publish for Intel/AMD and ARM
+        uses: docker/build-push-action@v7
+        with:
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:latest
+            ${{ env.IMAGE }}:sha-${{ github.sha }}

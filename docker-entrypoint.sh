@@ -1,6 +1,23 @@
 #!/bin/sh
 set -e
 
+# Short names for the database settings, as used in the install guide. SI_* names win if both are set.
+if [ -n "${DB_ENGINE:-}" ] && [ -z "${SI_DATABASE_ADAPTER:-}" ]; then
+  case "$DB_ENGINE" in
+    sqlite)            SI_DATABASE_ADAPTER=pdo_sqlite ;;
+    mysql|mariadb)     SI_DATABASE_ADAPTER=pdo_mysql;  DB_PORT="${DB_PORT:-3306}" ;;
+    pgsql|postgres|postgresql) SI_DATABASE_ADAPTER=pdo_pgsql; DB_PORT="${DB_PORT:-5432}" ;;
+    *) echo "Entrypoint: DB_ENGINE must be sqlite, mysql, mariadb or pgsql, not '$DB_ENGINE'." >&2; exit 1 ;;
+  esac
+  export SI_DATABASE_ADAPTER
+fi
+for _name in HOST PORT NAME USER PASSWORD; do
+  eval "_short=\${DB_$_name:-}; _long=\${SI_DB_$_name:-}"
+  if [ -n "$_short" ] && [ -z "$_long" ]; then
+    export "SI_DB_$_name=$_short"
+  fi
+done
+
 # Optional override (set in .env / compose): SI_PHP_FPM_MAX_CHILDREN=30
 # Applied before php-fpm starts; must be a positive integer.
 case "${SI_PHP_FPM_MAX_CHILDREN:-}" in
@@ -32,12 +49,12 @@ fi
 if [ -n "${SI_DB_HOST}" ] && [ "${SI_DATABASE_ADAPTER:-pdo_mysql}" != "pdo_sqlite" ]; then
   # Single PHP process that waits for host resolution (avoids 30x php invocations)
   _port="${SI_DB_PORT:-3306}"
-  _max="${SI_DB_WAIT_MAX:-30}"
+  _max="${SI_DB_WAIT_MAX:-90}"
   export SI_DB_WAIT_MAX="$_max"
   if ! php -r "
     \$h = getenv('SI_DB_HOST');
     if (!\$h) exit(1);
-    \$max = (int) (getenv('SI_DB_WAIT_MAX') ?: 30);
+    \$max = (int) (getenv('SI_DB_WAIT_MAX') ?: 90);
     \$is_ip = filter_var(\$h, FILTER_VALIDATE_IP) !== false;
     for (\$n = 0; \$n < \$max; \$n++) {
       if (\$is_ip) exit(0);
@@ -129,11 +146,11 @@ php -r '
 # Hostname resolution was already confirmed above; this waits for the actual port.
 if [ -n "${SI_DB_HOST}" ] && [ "${SI_DATABASE_ADAPTER:-pdo_mysql}" != "pdo_sqlite" ]; then
   _port="${SI_DB_PORT:-3306}"
-  _max="${SI_DB_WAIT_MAX:-30}"
+  _max="${SI_DB_WAIT_MAX:-90}"
   if ! php -r "
     \$h = getenv('SI_DB_HOST');
     \$p = (int)(getenv('SI_DB_PORT') ?: 3306);
-    \$max = (int)(getenv('SI_DB_WAIT_MAX') ?: 30);
+    \$max = (int)(getenv('SI_DB_WAIT_MAX') ?: 90);
     for (\$n = 0; \$n < \$max; \$n++) {
       \$fp = @fsockopen(\$h, \$p, \$errno, \$errstr, 1);
       if (\$fp) { fclose(\$fp); exit(0); }
@@ -153,6 +170,12 @@ case "${SI_AUTO_MIGRATE:-true}" in
   *) echo "Entrypoint: running SQL patches..."
      php /var/www/html/cli/run_patches.php || echo "Entrypoint: an SQL patch failed (see above). Starting anyway." ;;
 esac
+
+# The patch runner runs as root and may just have created these files.
+if [ "${SI_DATABASE_ADAPTER:-pdo_mysql}" = "pdo_sqlite" ]; then
+  chown -R www-data:www-data /var/www/html/databases/sqlite
+fi
+chown -R www-data:www-data /var/www/html/tmp
 
 # Wait for PHP-FPM to be listening before starting nginx (avoids 502 on first request after cold start)
 php -r "

@@ -18,11 +18,20 @@ No database setup needed:
 ```bash
 docker run -d --name simpleinvoices \
   -p 8080:80 \
+  -v simpleinvoices_data:/var/www/html/databases/sqlite \
   -e DB_ENGINE=sqlite \
   simpleinvoices/simpleinvoices:latest
 ```
 
 Visit [http://localhost:8080](http://localhost:8080)
+
+Your data is kept in the `simpleinvoices_data` volume, so it survives updates. To update:
+
+```bash
+docker pull simpleinvoices/simpleinvoices:latest
+docker rm -f simpleinvoices
+# then run the command above again
+```
 
   </Tab>
   <Tab label="MySQL (Compose)">

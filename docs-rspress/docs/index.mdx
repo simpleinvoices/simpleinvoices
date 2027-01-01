@@ -78,6 +78,7 @@ import { SiSqlite, SiMysql, SiPostgresql } from '@icons-pack/react-simple-icons'
         # No database setup needed, run instantly
         docker run -d --name simpleinvoices \
           -p 8080:80 \
+          -v simpleinvoices_data:/var/www/html/databases/sqlite \
           -e DB_ENGINE=sqlite \
           simpleinvoices/simpleinvoices:latest
         # Full install guide -> https://simpleinvoices.org/guide/installation.html
