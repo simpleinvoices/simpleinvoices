@@ -164,31 +164,38 @@ class inventory {
         //select qty and reorder level
 
         $inventory = new product();
-        $sth = $inventory->select_all('count');
+        $sth = $inventory->select_all('count', '', '', '', '');
 
         $inventory_all = $sth->fetchAll(PDO::FETCH_ASSOC);
         
-        $email="";
+        $language = getDefaultGeneric('language', false, $this->domain_id);
+        $return = [];
+        $email_message = '';
         foreach ($inventory_all as $row) 
         {
              if($row['quantity'] <= $row['reorder_level'])
              {
 
-                $message = "The quantity of Product: ".$row['description']." is ".siLocal::number($row['quantity']).", which is equal to or below its reorder level of ".$row['reorder_level'];
+                $message = si_lang_text('email_reorder_line', $language, $row['description'], siLocal::number($row['quantity']), $row['reorder_level']);
                 $return['row_'.$row['id']]['message'] = $message;
-                $email_message .= $message . "<br />\n";
+                $email_message .= htmlspecialchars($message, ENT_QUOTES, 'UTF-8') . "<br />\n";
              }
 
+        }
+
+        if ($email_message === '') {
+            return $return;
         }
 
         //print_r($return);
         #$attachment = file_get_contents('./tmp/cache/' . $pdf_file_name);
         $email = new email();
+        $email -> domain_id = $this->domain_id;
         $email -> notes = $email_message;
         $email -> from = $email->get_admin_email();
         $email -> to = $email->get_admin_email();
         #$email -> bcc = "justin@localhost";
-        $email -> subject = "Simple Invoices reorder level email";
+        $email -> subject = si_lang_text('email_reorder_subject', $language);
         $email -> send ();
 
         return $return;

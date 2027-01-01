@@ -107,15 +107,13 @@ function gatewayRecordPayment(
         if ($invoice) {
             $biller = getBiller($invoice['biller_id'], $domainId);
             if ($biller && !empty($biller['email'])) {
+                $language = getDefaultGeneric('language', false, $domainId);
                 $email = new email();
                 $email->to      = $biller['email'];
                 $email->from    = 'simpleinvoices@localhost.localdomain';
-                $email->subject = $paymentTypeName . ' Payment Received - Invoice #' . ($invoice['index_id'] ?? $invoiceId);
-                $email->notes   = "A {$paymentTypeName} payment was recorded in Simple Invoices.\n\n"
-                    . "Invoice: " . ($invoice['index_id'] ?? $invoiceId) . "\n"
-                    . "Amount: " . number_format($amount, 2) . "\n"
-                    . "Reference: " . $onlinePaymentId . "\n"
-                    . "Date: " . date('Y-m-d');
+                $email->subject = si_lang_text('email_payment_subject', $language, $paymentTypeName, $invoice['index_id'] ?? $invoiceId);
+                $email->notes   = nl2br(htmlspecialchars(si_lang_text('email_payment_body', $language,
+                    $paymentTypeName, $invoice['index_id'] ?? $invoiceId, number_format($amount, 2), $onlinePaymentId, date('Y-m-d')), ENT_QUOTES, 'UTF-8'));
                 $email->send();
             }
         }

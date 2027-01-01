@@ -7,7 +7,7 @@ class encode
 
         $xml = '';
         if ($level==1) {
-            $xml .= '<?xml version="1.0" encoding="ISO-8859-1"?>'.
+            $xml .= '<?xml version="1.0" encoding="UTF-8"?>'.
                     "\n<array>\n";
         }
         foreach ($array as $key=>$value) {

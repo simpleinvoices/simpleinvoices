@@ -40,7 +40,7 @@
 		</tr>
 		<tr>
 		<td class="details_screen">{{ $LANG['subject'] ?? '' }}</td>
-		<td><input type="text" name="email_subject" size="50" value="Statement of invoices from {{ $biller['name'] ?? '' }} is attached" class="form-control" /></td>
+		<td><input type="text" name="email_subject" size="50" value="{{ $email_subject }}" class="form-control" /></td>
 		</tr>
 		<tr>
 			<td class="details_screen">{{ $LANG['message'] ?? '' }}</td>

@@ -72,6 +72,22 @@ function getLanguageArray($lang='') {
 	return $LANG;
 }
 
+/**
+ * A language string with its %s placeholders filled in.
+ *
+ * @param string|null $lang e.g. de_DE. Empty uses the current language.
+ */
+function si_lang_text(string $key, ?string $lang = null, ...$values): string
+{
+	global $LANG;
+	static $loaded = [];
+	if ($lang) {
+		$loaded[$lang] ??= getLanguageArray($lang);
+	}
+
+	return vsprintf(($lang ? $loaded[$lang] : $LANG)[$key], $values);
+}
+
 function getLanguageList() {
 	$xmlFile = "info.xml";
 	$langPath = "lang/";

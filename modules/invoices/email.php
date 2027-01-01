@@ -45,6 +45,7 @@ if ($_GET['stage'] == 2 ) {
 
 	$email = new email();
 	$email -> format = 'invoice';
+	$email -> language = $preference['language']; // the same as the PDF
 	$email -> notes = $_POST['email_notes'];
 	$email -> from = $_POST['email_from'];
 	$email -> from_friendly = $biller['name'];
@@ -62,6 +63,7 @@ else if ($_GET['stage'] == 3 ) {
 }
 
 $bladeView -> assign('message', $message);
+$bladeView -> assign('email_subject', si_lang_text('email_subject_invoice', $preference['language'], $invoice['index_name'], $biller['name']));
 $bladeView -> assign('biller',$biller);
 $bladeView -> assign('customer',$customer);
 $bladeView -> assign('invoice',$invoice);

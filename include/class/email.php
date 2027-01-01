@@ -19,17 +19,21 @@ class email
 	public $biller_id;
 	public $customer_id;
 	public $domain_id;
+	/** Language of the text the customer gets, e.g. de_DE. Empty uses the current one. */
+	public $language;
 
 	function send()
 	{
-		global $config;
+		global $config, $language;
 		
 		// A message with no text cannot be sent
 		if (trim(html_entity_decode(strip_tags((string) $this->notes, '<img>')), " \t\r\n\u{A0}") === '') {
-			$this->notes = $this->format === 'statement' ? 'Please find your statement attached.' : 'Please find your invoice attached.';
+			$this->notes = si_lang_text($this->format === 'statement' ? 'email_default_message_statement' : 'email_default_message_invoice', $this->language);
 		}
 
 		$mail = new PHPMailer(true);
+		$mail->CharSet = PHPMailer::CHARSET_UTF8;
+		$mail->setLanguage((string) $language); // for errors
 
 		try {
 			// Server settings
@@ -89,7 +93,7 @@ class email
 			$mail->send();
 
 		} catch (Exception $e) {
-			echo '<strong>Mail Protocol Exception:</strong> ' .  $e->getMessage();
+			echo '<strong>' . si_lang_text('email_failed') . '</strong> ' . $e->getMessage();
 			exit;
 		}
 
@@ -105,7 +109,7 @@ class email
 
 					// Create success message
 					$message  = "<meta http-equiv=\"refresh\" content=\"2;URL=index.php?module=invoices&amp;view=manage\">";
-					$message .= "<br />$this->attachment has been emailed";
+					$message .= "<br />" . si_lang_text('email_sent', null, $this->attachment);
 
 					break;
 				}	
@@ -114,7 +118,7 @@ class email
 
 					// Create success message
 					$message  = "<meta http-equiv=\"refresh\" content=\"2;URL=index.php?module=statement&amp;view=index\">";
-					$message .= "<br />$this->attachment has been emailed";
+					$message .= "<br />" . si_lang_text('email_sent', null, $this->attachment);
 
 					break;
 				}	
@@ -131,7 +135,7 @@ class email
 				{
 
 					// Create success message
-					$message .= "$this->attachment has been emailed";
+					$message = si_lang_text('email_sent', null, $this->attachment);
 
 					break;
 
@@ -173,7 +177,7 @@ class email
 			default:
 				{
 
-					$message = "$this->attachment from $this->from_friendly";
+					$message = si_lang_text('email_subject_invoice', $this->language, $this->invoice_name, $this->from_friendly);
 
 					break;
 				}	

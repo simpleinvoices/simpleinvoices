@@ -1,5 +1,8 @@
 <?php
 
+// The autoloader looks for class files by name, and this one is named differently.
+require_once __DIR__ . '/email/body.php';
+
 class cron {
 	
  	public $start_date;
@@ -385,9 +388,11 @@ class cron {
                             $email = new email();
                             $email -> domain_id = $domain_id;
                             $email -> format = 'cron_invoice';
+                            $email -> language = $preference['language'] ?: getDefaultGeneric('language', false, $domain_id);
 
                                 $email_body = new email_body();
                                 $email_body->email_type = 'cron_invoice';
+                                $email_body->language = $email->language;
                                 $email_body->customer_name = $customer['name'];
                                 $email_body->invoice_name = $invoice['index_name'];
                                 $email_body->biller_name = $biller['name'];

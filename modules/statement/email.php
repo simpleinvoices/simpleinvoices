@@ -74,6 +74,7 @@ else if ($_GET['stage'] == 3 ) {
 }
 
 $bladeView -> assign('message', $message);
+$bladeView -> assign('email_subject', si_lang_text('email_subject_statement', null, $biller['name']));
 $bladeView -> assign('biller',$biller);
 $bladeView -> assign('customer',$customer);
 $bladeView -> assign('invoice',$invoice);

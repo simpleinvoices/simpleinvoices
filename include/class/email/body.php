@@ -2,67 +2,22 @@
 class email_body {
 
 	public $email_type;
-	
+	public $customer_name;
+	public $invoice_name;
+	public $biller_name;
+	/** e.g. de_DE. Empty uses the current language. */
+	public $language;
+
 	public function create()
 	{
+		$lines = [
+			si_lang_text('email_greeting', $this->language, $this->customer_name),
+			si_lang_text('email_invoice_copy', $this->language, $this->invoice_name),
+			si_lang_text('email_closing', $this->language),
+			$this->biller_name,
+		];
 
-            switch ($this->email_type)
-            {
-                case "cron_payment":
-                {
-        
-	            	$email_body = <<<EOT
-Hi $this->customer_name,
-<br />
-<br />
-Attached is your PDF copy of $this->invoice_name
-<br />
-<br />
-Cheers
-<br />
-<br />
-$this->biller_name
-EOT;
-                    break;
-                }
-
-                case "cron_invoice_reprint":
-                {
-        
-	            	$email_body = <<<EOT
-Hi $this->customer_name,
-<br />
-<br />
-Attached is your PDF copy of $this->invoice_name
-<br />
-<br />
-Cheers
-<br />
-<br />
-$this->biller_name
-EOT;
-                    break;
-                }
-                case "cron_invoice":
-                default:
-                {
-        
-		            $email_body = <<<EOT
-Hi $this->customer_name,
-<br />
-<br />
-Attached is your PDF copy of $this->invoice_name
-<br />
-<br />
-Cheers
-<br />
-<br />
-$this->biller_name
-EOT;
-                }
-            }
-
-		return $email_body;
+		return implode("\n<br />\n<br />\n", array_map(fn ($line) => htmlspecialchars((string) $line, ENT_QUOTES, 'UTF-8'), $lines));
 	}
 
 }

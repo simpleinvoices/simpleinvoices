@@ -211,6 +211,13 @@ function http(string $query, ?array $post = null, bool $reset = false, array $he
     return [(int) curl_getinfo($curl, CURLINFO_RESPONSE_CODE), $body === false ? curl_error($curl) : $body];
 }
 
+/** The newest email in Mailpit that matches a search. */
+function find_email(string $search): ?array
+{
+    $found = json_decode((string) @file_get_contents('http://localhost:8025/api/v1/search?query=' . urlencode($search)), true)['messages'][0] ?? null;
+    return $found ? json_decode((string) @file_get_contents('http://localhost:8025/api/v1/message/' . $found['ID']), true) : null;
+}
+
 /** Recreate a database, run the app's own installer, then add the sample records. */
 function seed(string $db, string $name): void
 {
@@ -398,6 +405,7 @@ function payment_notice_test(PDO $pdo, int $invoice, callable $check): void
         'domain_id' => $domain, 'email' => $inbox, 'stripe_secret_key' => 'sk_test_x', 'stripe_webhook_secret' => 'whsec_test',
         'coinbase_webhook_secret' => 'cbsecret', 'authorizenet_signature_key' => 'ABCDEF0123456789', 'adyen_hmac_key' => 'abcdef0123456789',
     ]);
+    $copy('si_system_defaults', "name = 'language' AND domain_id = 1", ['domain_id' => $domain, 'value' => 'de_DE']);
     $target = $copy('si_invoices', "id = $invoice", ['domain_id' => $domain, 'biller_id' => $biller, 'index_id' => 77]);
     $copy('si_invoice_items', "invoice_id = $invoice", ['domain_id' => $domain, 'invoice_id' => $target]);
     // Same invoice number under another preference: the notice must still find the right one.
@@ -439,6 +447,8 @@ function payment_notice_test(PDO $pdo, int $invoice, callable $check): void
     $check('invoice shows the payments', $paid === 4.0 ? null : "paid is $paid, expected 4");
     $mail = json_decode((string) @file_get_contents('http://localhost:8025/api/v1/search?query=' . urlencode("to:$inbox")), true);
     $check('biller is emailed about each payment', ($mail['messages_count'] ?? 0) === 4 ? null : ($mail['messages_count'] ?? 0) . ' emails, expected 4');
+    $mail = find_email("to:$inbox");
+    $check('payment notice in German', str_contains($mail['Subject'] ?? '', 'Zahlung eingegangen - Rechnung Nr. 77') && preg_match('/Rechnung: 77\s*\n\s*Betrag: 1\.00/', $mail['Text']) ? null : json_encode([$mail['Subject'] ?? null, $mail['Text'] ?? null]));
     // The same notice arriving several times at the same moment must still count once.
     $body  = str_replace('coinbase1', 'coinbase2', $coinbase);
     $multi = curl_multi_init();
@@ -581,6 +591,72 @@ function smoke_test(string $db, bool $upgrade): int
     ]);
     $mail = json_decode((string) @file_get_contents('http://localhost:8025/api/v1/search?query=' . urlencode("subject:\"$subject\"")), true);
     $check('email an invoice with no message', page_error($status, $body) ?? (($mail['messages_count'] ?? 0) === 1 ? null : 'it was not sent: ' . substr(trim(strip_tags($body)), -150)));
+
+    // The default message follows the invoice's language, and the statement's follows the app's.
+    $preference = (int) $pdo->query("SELECT preference_id FROM si_invoices WHERE id = $invoice")->fetchColumn();
+    $was = $pdo->query("SELECT language FROM si_preferences WHERE pref_id = $preference AND domain_id = 1")->fetchColumn();
+    $set = $pdo->prepare("UPDATE si_preferences SET language = ? WHERE pref_id = $preference AND domain_id = 1");
+    $people = $pdo->query("SELECT biller_id, customer_id FROM si_invoices WHERE id = $invoice")->fetch(PDO::FETCH_ASSOC);
+    $statement = 'module=statement&view=email&stage=2&format=pdf&filetype=pdf&filter_by_date=yes&start_date=2000-01-01&end_date=' . date('Y-m-d') . '&' . http_build_query($people);
+    $emails = [
+        'invoice in Greek'    => ["module=invoices&view=email&stage=2&id=$invoice", 'el_GR', 'Θα βρείτε συνημμένο το τιμολόγιό σας.'],
+        'invoice in Japanese' => ["module=invoices&view=email&stage=2&id=$invoice", 'ja_JP', '請求書を添付いたしましたので、ご確認ください。'],
+        'statement'           => [$statement, $was, 'Please find your statement attached.'],
+    ];
+    foreach ($emails as $label => [$page, $language, $expected]) {
+        $set->execute([$language]);
+        $subject = "DDEV test $db " . bin2hex(random_bytes(4));
+        [$status, $body] = http($page, [
+            'email_from' => 'from@example.com', 'email_to' => 'to@example.com', 'email_bcc' => '', 'email_subject' => "$subject é", 'email_notes' => '',
+        ]);
+        $mail = find_email("subject:\"$subject\"");
+        $text = $mail ? trim($mail['Text']) : 'nothing arrived';
+        $sent = str_contains($body, $label === 'statement' ? 'has been emailed' : '.pdf');
+        $check("default message: $label", page_error($status, $body) ?? ($text === $expected && $mail['Subject'] === "$subject é" && $sent ? null : "got: $text / " . ($mail['Subject'] ?? '')));
+    }
+    $set->execute([$was]);
+
+    // The form's subject, the recurring invoice and the stock email.
+    $set->execute(['ja_JP']);
+    [$status, $body] = http("module=invoices&view=email&stage=1&id=$invoice");
+    $check('email form subject in Japanese', page_error($status, $body) ?? (preg_match('/name="email_subject"[^>]*value="[^"]+を添付いたします"/u', $body) ? null : 'it is not'));
+
+    $tag = bin2hex(random_bytes(4));
+    $pdo->exec("UPDATE si_customers SET email = 'cron$tag@example.com' WHERE id = {$people['customer_id']}");
+    $pdo->exec("INSERT INTO si_cron (domain_id, invoice_id, start_date, end_date, recurrence, recurrence_type, email_biller, email_customer)
+        VALUES (1, $invoice, '" . date('Y-m-d') . "', '" . date('Y-m-d', strtotime('+1 year')) . "', 1, 'day', 0, 1)");
+    [$status, $body] = http('module=api&view=cron');
+    $mail = find_email("to:cron$tag@example.com");
+    $check('recurring invoice email in Japanese', page_error($status, $body) ?? (str_contains($mail['Subject'] ?? '', 'を添付いたします') && str_contains($mail['Text'], 'のPDFを添付いたします。') ? null : json_encode([$mail['Subject'] ?? null, $mail['Text'] ?? null, substr($body, 0, 300)], JSON_UNESCAPED_UNICODE)));
+    $set->execute([$was]);
+
+    $pdo->exec("UPDATE si_system_defaults SET value = 'de_DE' WHERE name = 'language' AND domain_id = 1");
+    $pdo->exec("UPDATE si_products SET description = 'Stock $tag', reorder_level = 100000 WHERE id = (SELECT id FROM (SELECT MIN(id) AS id FROM si_products WHERE domain_id = 1) p)");
+    [$status, $body] = http('module=api&view=reorder');
+    $mail = find_email("\"Stock $tag\"");
+    $check('stock email in German', page_error($status, $body) ?? (($mail['Subject'] ?? '') === 'Simple Invoices: Meldebestand erreicht' && str_contains($mail['Text'], "Der Bestand des Produkts Stock $tag beträgt") ? null : json_encode([$mail['Subject'] ?? null, substr($body, 0, 300)])));
+    $pdo->exec("UPDATE si_system_defaults SET value = 'en_US' WHERE name = 'language' AND domain_id = 1");
+
+    // Every language needs its own copy of these, with the same placeholders as English.
+    $strings = function (string $file): array {
+        $LANG = [];
+        include $file;
+        return array_filter($LANG, fn ($key) => preg_match('/^email_(default_message|subject|payment|reorder)_|^email_(sent|failed|greeting|invoice_copy|closing)$/', $key), ARRAY_FILTER_USE_KEY);
+    };
+    $placeholders = function (string $text): array {
+        preg_match_all('/%(?:\d\$)?s/', $text, $m);
+        sort($m[0]);
+        return $m[0];
+    };
+    $english = array_map($placeholders, $strings('lang/en_US/lang.php'));
+    $wrong = [];
+    foreach (glob('lang/*/lang.php') as $file) {
+        // en_AU only holds what differs from en_US
+        if (!str_contains($file, 'en_AU') && array_map($placeholders, $strings($file)) != $english) {
+            $wrong[] = basename(dirname($file));
+        }
+    }
+    $check('email text exists in every language', count($english) === 13 ? ($wrong ? implode(', ', $wrong) : null) : count($english) . ' strings, expected 13');
 
     logo_test($pdo, $invoice, $check);
 
