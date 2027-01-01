@@ -72,7 +72,7 @@
 {{-- ── Cross-database JSON Export card ────────────────────────────────── --}}
 <div class="card mb-4">
 	<div class="card-header">
-		<h3 class="card-title"><i class="ti ti-file-type-json me-2"></i>{{ $LANG['json_export'] ?? '' }}</h3>
+		<h3 class="card-title"><i class="ti ti-json me-2"></i>{{ $LANG['json_export'] ?? '' }}</h3>
 	</div>
 
 	<div class="card-body">
@@ -207,7 +207,7 @@
 		<div class="modal-content">
 			<div class="modal-header">
 				<h5 class="modal-title" id="si_json_modal_label">
-					<i class="ti ti-file-type-json me-2"></i>{{ $LANG['view_json'] ?? '' }}
+					<i class="ti ti-json me-2"></i>{{ $LANG['view_json'] ?? '' }}
 				</h5>
 				<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ $LANG['close'] ?? '' }}"></button>
 			</div>

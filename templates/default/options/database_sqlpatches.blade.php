@@ -192,7 +192,7 @@
         <div class="card-body">
             <div class="d-flex align-items-center gap-3">
                 <span class="avatar avatar-md bg-teal-lt rounded-3">
-                    <i class="ti ti-file-type-json text-teal"></i>
+                    <i class="ti ti-json text-teal"></i>
                 </span>
                 <div class="flex-fill">
                     <div class="fw-semibold">JSON Export</div>
