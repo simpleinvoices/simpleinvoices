@@ -4,6 +4,9 @@ use Mollie\Api\MollieApiClient;
 
 class MollieGateway extends AbstractGateway {
 
+    /** Set by createCheckoutSession(). */
+    public string $paymentId = '';
+
     public function createCheckoutSession(
         int    $invoiceId,
         string $invoiceRef,
@@ -39,6 +42,7 @@ class MollieGateway extends AbstractGateway {
         }
 
         $payment = $mollie->payments->create($params);
+        $this->paymentId = (string) $payment->id;
         return $payment->getCheckoutUrl();
     }
 

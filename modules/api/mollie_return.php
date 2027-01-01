@@ -6,7 +6,8 @@ require_once __DIR__ . '/../../include/class/payment/gateway/MollieGateway.php';
 
 $invoice_id = (int) ($_GET['invoice_id'] ?? 0);
 $domain_id  = (int) ($_GET['domain_id'] ?? 0);
-$payment_id = $_GET['id'] ?? '';
+// Mollie does not add the payment id to the return address, so checkout remembers it.
+$payment_id = $_SESSION['mollie_payments'][$invoice_id] ?? '';
 
 if ($invoice_id <= 0) {
     header('Location: ' . $siUrl . '/index.php?module=invoices&view=manage');

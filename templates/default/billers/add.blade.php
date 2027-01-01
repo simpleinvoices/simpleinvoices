@@ -161,6 +161,7 @@
 								<div class="mb-3">
 									<label class="form-label">{{ $LANG['paypal_client_secret'] ?? 'PayPal Client Secret' }}</label>
 									<input type="password" name="paypal_client_secret" value="{{ post('paypal_client_secret') }}" class="form-control" autocomplete="new-password" />
+									<small class="form-hint">{{ $LANG['authorizenet_webhook_url_hint'] ?? 'Webhook URL: ' }}{{ $siUrl ?? '' }}/index.php?module=api&amp;view=paypal_webhook&amp;biller_id=&lt;ID&gt;&amp;domain_id={{ (int)($currentDomainId ?? 0) }}</small>
 								</div>
 								<div class="mb-0">
 									<label class="form-label">{{ $LANG['paypal_test_mode'] ?? 'PayPal Sandbox Mode' }}</label>

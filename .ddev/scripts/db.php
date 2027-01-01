@@ -340,6 +340,91 @@ function security_test(PDO $pdo, int $invoice, callable $check): void
     failed_query();
 }
 
+/**
+ * Send payment notices the way processors do: with no login. They go to a second
+ * organisation, because a page without a login falls back to the first one.
+ */
+function payment_notice_test(PDO $pdo, int $invoice, callable $check): void
+{
+    $copy = function (string $table, string $where, array $changes) use ($pdo): int {
+        $row = $changes + $pdo->query("SELECT * FROM $table WHERE $where")->fetch(PDO::FETCH_ASSOC);
+        unset($row['id']);
+        $columns = array_keys($row);
+        $pdo->prepare("INSERT INTO $table (" . implode(', ', $columns) . ') VALUES (:' . implode(', :', $columns) . ')')->execute($row);
+        return (int) $pdo->query("SELECT MAX(id) FROM $table")->fetchColumn();
+    };
+    $inbox  = 'biller' . bin2hex(random_bytes(4)) . '@example.com';
+    $domain = $copy('si_user_domain', 'id = 1', ['name' => 'second']);
+    $biller = $copy('si_biller', 'id = (SELECT MIN(id) FROM si_biller)', [
+        'domain_id' => $domain, 'email' => $inbox, 'stripe_secret_key' => 'sk_test_x', 'stripe_webhook_secret' => 'whsec_test',
+        'coinbase_webhook_secret' => 'cbsecret', 'authorizenet_signature_key' => 'ABCDEF0123456789', 'adyen_hmac_key' => 'abcdef0123456789',
+    ]);
+    $target = $copy('si_invoices', "id = $invoice", ['domain_id' => $domain, 'biller_id' => $biller, 'index_id' => 77]);
+    $copy('si_invoice_items', "invoice_id = $invoice", ['domain_id' => $domain, 'invoice_id' => $target]);
+    // Same invoice number under another preference: the notice must still find the right one.
+    $pref = (int) $pdo->query("SELECT preference_id FROM si_invoices WHERE id = $target")->fetchColumn();
+    $twin = $copy('si_invoices', "id = $target", ['preference_id' => $pref + 1]);
+
+    $adyen = ['pspReference' => 'adyen1', 'originalReference' => '', 'merchantAccountCode' => 'M', 'merchantReference' => "$domain|$biller|77-$target",
+        'amount' => ['value' => 100, 'currency' => 'USD'], 'eventCode' => 'AUTHORISATION', 'success' => 'true'];
+    $signed = implode(':', ['adyen1', '', 'M', $adyen['merchantReference'], '100', 'USD', 'AUTHORISATION', 'true']);
+    $adyenNotice = fn (string $sig) => json_encode(['notificationItems' => [['NotificationRequestItem' => $adyen + ['additionalData' => ['hmacSignature' => $sig]]]]]);
+    $stripe = json_encode(['id' => 'evt_1', 'object' => 'event', 'type' => 'checkout.session.completed', 'data' => ['object' => [
+        'id' => 'cs_1', 'object' => 'checkout.session', 'amount_total' => 100, 'payment_intent' => 'stripe1', 'metadata' => ['invoice_id' => $target, 'domain_id' => $domain]]]]);
+    $coinbase = json_encode(['event' => ['type' => 'charge:confirmed', 'data' => ['code' => 'coinbase1', 'metadata' => ['invoice_id' => $target], 'pricing' => ['local' => ['amount' => '1.00']]]]]);
+    $authorize = json_encode(['eventType' => 'net.authorize.payment.authcapture.created', 'payload' => ['id' => 'authorize1', 'authAmount' => 1, 'invoiceNumber' => "77-$target"]]);
+    $now = time();
+
+    // [body, genuine header, fake header, body of the fake]
+    $notices = [
+        'stripe'       => [$stripe, "Stripe-Signature: t=$now,v1=" . hash_hmac('sha256', "$now.$stripe", 'whsec_test'), "Stripe-Signature: t=$now,v1=" . str_repeat('0', 64), $stripe],
+        'coinbase'     => [$coinbase, 'X-CC-Webhook-Signature: ' . hash_hmac('sha256', $coinbase, 'cbsecret'), 'X-CC-Webhook-Signature: 00', $coinbase],
+        'authorizenet' => [$authorize, 'X-ANET-Signature: sha512=' . strtoupper(hash_hmac('sha512', $authorize, 'ABCDEF0123456789')), 'X-ANET-Signature: sha512=00', $authorize],
+        'adyen'        => [$adyenNotice(base64_encode(hash_hmac('sha256', $signed, hex2bin('abcdef0123456789'), true))), 'X-Test: 1', 'X-Test: 1', $adyenNotice('fake')],
+    ];
+    $recorded = fn () => (int) $pdo->query('SELECT COUNT(*) FROM si_payment WHERE online_payment_id IS NOT NULL AND online_payment_id <> \'\'')->fetchColumn();
+    failed_query();
+    foreach ($notices as $gateway => [$body, $genuine, $fake, $fakeBody]) {
+        $send = fn (string $json, string $header) => http("module=api&view={$gateway}_webhook&biller_id=$biller&domain_id=$domain", [], true, ['Content-Type: application/json', $header], $json);
+        $start = $recorded();
+        $send($fakeBody, $fake);
+        $check("security: fake $gateway notice", $recorded() === $start ? null : 'a payment was recorded');
+        [$status, $reply] = $send($body, $genuine);
+        $right = (int) $pdo->query("SELECT COUNT(*) FROM si_payment WHERE online_payment_id LIKE '$gateway%' AND ac_inv_id = $target AND domain_id = $domain AND ac_amount = 1")->fetchColumn();
+        $gateway === 'authorizenet' && $right = (int) $pdo->query("SELECT COUNT(*) FROM si_payment WHERE online_payment_id = 'authorize1' AND ac_inv_id = $target AND domain_id = $domain AND ac_amount = 1")->fetchColumn();
+        $check("$gateway notice is recorded", page_error($status, $reply) ?? ($right === 1 ? null : 'not on the right invoice: ' . substr(strip_tags($reply), 0, 150)));
+        $send($body, $genuine);
+        $check("$gateway notice sent twice", $recorded() === $start + 1 ? null : 'counted ' . ($recorded() - $start) . ' times');
+    }
+    $paid = (float) $pdo->query("SELECT denorm_amount_paid FROM si_invoices WHERE id = $target")->fetchColumn();
+    $check('invoice shows the payments', $paid === 4.0 ? null : "paid is $paid, expected 4");
+    $mail = json_decode((string) @file_get_contents('http://localhost:8025/api/v1/search?query=' . urlencode("to:$inbox")), true);
+    $check('biller is emailed about each payment', ($mail['messages_count'] ?? 0) === 4 ? null : ($mail['messages_count'] ?? 0) . ' emails, expected 4');
+    // The same notice arriving several times at the same moment must still count once.
+    $body  = str_replace('coinbase1', 'coinbase2', $coinbase);
+    $multi = curl_multi_init();
+    for ($i = 0; $i < 6; $i++) {
+        $curl = curl_init("http://localhost/index.php?module=api&view=coinbase_webhook&biller_id=$biller&domain_id=$domain");
+        curl_setopt_array($curl, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 30, CURLOPT_POSTFIELDS => $body,
+            CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'X-CC-Webhook-Signature: ' . hash_hmac('sha256', $body, 'cbsecret')]]);
+        curl_multi_add_handle($multi, $curl);
+    }
+    do {
+        curl_multi_exec($multi, $running);
+        curl_multi_select($multi, 0.1);
+    } while ($running);
+    $times = (int) $pdo->query("SELECT COUNT(*) FROM si_payment WHERE online_payment_id = 'coinbase2'")->fetchColumn();
+    $check('same notice six times at once', $times === 1 ? null : "counted $times times");
+    [, $body] = http("module=api&view=mollie_webhook&biller_id=$biller&domain_id=$domain", ['id' => 'tr_fake'], true);
+    $check('mollie notice page needs no login', str_contains($body, 'Mollie not configured') ? null : substr(strip_tags($body), 0, 150));
+    [, $body] = http("module=api&view=paypal_webhook&biller_id=$biller&domain_id=$domain", [], true, ['Content-Type: application/json'], '{}');
+    $check('paypal notice page needs no login', str_contains($body, 'name="pass"') ? 'it asked for a login' : null);
+    foreach (['recur&id=' . $invoice, 'stripe_checkout&id=' . $invoice, 'ach'] as $page) {
+        [, $body] = http("module=api&view=$page", null, true);
+        $check("security: api page $page still needs a login", str_contains($body, 'name="pass"') ? null : 'it opened');
+    }
+}
+
 function smoke_test(string $db): int
 {
     $failed = 0;
@@ -452,6 +537,7 @@ function smoke_test(string $db): int
     $check('invoice PDF', page_error($status, $body) ?? (str_starts_with($body, '%PDF') ? null : 'not a PDF: ' . substr(trim(strip_tags($body)), 0, 150)));
 
     security_test($pdo, $invoice, $check);
+    payment_notice_test($pdo, $invoice, $check);
 
     return $failed;
 }

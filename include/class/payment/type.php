@@ -22,7 +22,6 @@ class payment_type
                     pt_description = :pt_description
 		        AND 
 		            domain_id = :domain_id
-		            $where
                 GROUP BY
                     pt_id;";
         
@@ -39,6 +38,7 @@ class payment_type
 		    $new_pt = new payment_type();
 		    $new_pt->pt_description = $this->type;
 		    $new_pt->pt_enabled = "1";
+		    $new_pt->domain_id = $this->domain_id;
 		    $new_pt->insert();
 
 		    $payment_type = new payment_type();

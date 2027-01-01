@@ -89,7 +89,9 @@ class email
 		}
 
 		// Remove temp invoice
-		unlink("./tmp/cache/$this->attachment");
+		if ($this->attachment) {
+			unlink("./tmp/cache/$this->attachment");
+		}
 
 		switch ($this->format)
 		{

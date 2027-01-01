@@ -31,7 +31,8 @@ try {
     $molliePayment = $gateway->getPayment($payment_id);
 } catch (Exception $e) {
     $logger->log('Mollie webhook fetch error: ' . $e->getMessage(), LegacyLogger::ERROR);
-    http_response_code(200);
+    // 200 tells Mollie to stop; anything else makes it try again later.
+    http_response_code($e->getCode() === 404 ? 200 : 503);
     exit('OK');
 }
 
@@ -47,7 +48,7 @@ if ($invoice_id > 0) {
     gatewayRecordPayment(
         $invoice_id,
         (float) $molliePayment->amount->value,
-        'Mollie Payment: ' . $molliePayment->id . ' (' . $molliePayment->method . ')',
+        'Mollie Payment: ' . $molliePayment->id . ' (' . ($molliePayment->method->value ?? $molliePayment->method ?? '') . ')',
         $molliePayment->id,
         $domain_id,
         'Mollie'

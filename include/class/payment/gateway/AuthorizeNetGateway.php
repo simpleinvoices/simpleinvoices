@@ -31,7 +31,7 @@ class AuthorizeNetGateway extends AbstractGateway {
                     'transactionType' => 'authCaptureTransaction',
                     'amount'          => number_format($amount, 2, '.', ''),
                     'order'           => [
-                        'invoiceNumber' => substr($invoiceRef, 0, 20),
+                        'invoiceNumber' => $invoiceRef . '-' . $invoiceId,
                         'description'   => 'Invoice ' . $invoiceRef,
                     ],
                 ],

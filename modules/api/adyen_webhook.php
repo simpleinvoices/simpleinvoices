@@ -53,10 +53,7 @@ foreach ($data['notificationItems'] ?? [] as $wrapper) {
         continue;
     }
 
-    $sql     = "SELECT id FROM " . TB_PREFIX . "invoices WHERE index_id = :ref AND domain_id = :domain_id LIMIT 1";
-    $sth     = dbQuery($sql, ':ref', $invoice_ref, ':domain_id', $domain_id);
-    $inv_row = $sth->fetch();
-    $inv_id  = (int) ($inv_row['id'] ?? 0);
+    $inv_id = gatewayFindInvoice($invoice_ref, $biller_id, $domain_id);
 
     if ($inv_id > 0) {
         $amount   = (float) (($item['amount']['value'] ?? 0) / 100);

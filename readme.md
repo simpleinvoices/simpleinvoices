@@ -90,6 +90,7 @@ To try another PHP version, run `ddev config --php-version=8.4` and then `ddev r
 * Installation: http://simpleinvoices.org/install
 * Frequently Asked Questions: http://simpleinvoices.org/wiki/faqs
 * Help: http://simpleinvoices.org/help
+* Online payments and the payment notice (webhook) addresses: [docs/guide/payments.md](docs/guide/payments.md)
 
 ## Schema
 * The Entity Relationship Diagram for SI is available in the <b>databases/mysql folder</b>

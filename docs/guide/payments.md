@@ -38,13 +38,28 @@ Simple Invoices integrates with several payment gateways:
 
 ### Setting Up a Gateway
 
-1. Go to **Settings → System Preferences**
-2. Scroll to the Payment Gateway section
-3. Enable your chosen gateway
-4. Enter the API credentials from your gateway provider
-5. Save changes
+1. Open **People → Billers** and edit the biller that gets paid
+2. Enter the API credentials from your gateway provider, including the signing key where there is one
+3. Save changes
+4. Choose the gateway under online payment in the invoice preference you use
+5. Set up payment notices, as below
+6. Make one small test payment and check that the invoice shows it
 
-> **Note:** Payment gateway secrets are encrypted using the `SI_GATEWAY_SECRETS_KEY` configuration value.
+> **Note:** Payment gateway secrets are encrypted when `SI_GATEWAY_SECRETS_KEY` is set.
+
+### Payment Notices
+
+A payment notice (webhook) is how a gateway tells Simple Invoices that an invoice was paid. Your site must be reachable from the internet over HTTPS. Add the address below in the gateway's dashboard, after `https://your-site/index.php?module=api&view=`. The biller's edit page shows the full address with the numbers filled in.
+
+| Gateway | Address ending | Also needed on the biller |
+|---|---|---|
+| Stripe | `stripe_webhook&biller_id=ID&domain_id=ID` | Webhook secret. Send the `checkout.session.completed` event. |
+| Authorize.net | `authorizenet_webhook&biller_id=ID&domain_id=ID` | Signature key |
+| Adyen | `adyen_webhook` | HMAC key |
+| PayPal | `paypal_webhook&biller_id=ID&domain_id=ID` | Nothing extra. Send the `PAYMENT.CAPTURE.COMPLETED` event. |
+| Mollie | Set up automatically | Nothing extra |
+
+Notices that cannot be proved genuine are refused and noted in `tmp/log/si.log`. PaymentsGateway (ACH) and Ko-fi payments are never recorded automatically: check them with the provider and add them by hand. Coinbase closed Coinbase Commerce in 2026, so it can no longer take new payments.
 
 ## Payment Reports
 

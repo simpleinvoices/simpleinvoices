@@ -39,6 +39,7 @@ try {
         'Invoice ' . $inv['index_id']
     );
 
+    $_SESSION['mollie_payments'][$invoice_id] = $gateway->paymentId;
     header('Location: ' . $checkoutUrl);
     exit;
 

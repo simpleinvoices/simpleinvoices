@@ -4,6 +4,9 @@
  * Shared helpers for payment gateway checkout and webhook modules.
  */
 
+// The autoloader looks for class files by name, and this one is named differently.
+require_once __DIR__ . '/../../include/class/payment/type.php';
+
 /**
  * Validate a checkout request: invoice exists, is published, and has an outstanding balance.
  * Redirects and exits on failure.
@@ -30,6 +33,21 @@ function gatewayValidateInvoice(int $invoiceId, string $siUrl): array {
 }
 
 /**
+ * Find the invoice a processor's reference belongs to. References end in "-{invoice id}".
+ * Older ones hold only the invoice number, which two invoices can share, so those
+ * must match exactly one invoice of this biller.
+ */
+function gatewayFindInvoice(string $reference, int $billerId, int $domainId): int {
+    $byId = (bool) preg_match('/^\d+-(\d+)$/', $reference, $m);
+    $rows = dbQuery(
+        'SELECT id FROM ' . TB_PREFIX . 'invoices WHERE ' . ($byId ? 'id' : 'index_id') . ' = :ref
+            AND biller_id = :biller_id AND domain_id = :domain_id',
+        ':ref', (int) ($byId ? $m[1] : $reference), ':biller_id', $billerId, ':domain_id', $domainId
+    )->fetchAll(PDO::FETCH_COLUMN);
+    return count($rows) === 1 ? (int) $rows[0] : 0;
+}
+
+/**
  * Record an online payment and notify the biller by email.
  * Silently skips if the payment has already been recorded (idempotent).
  */
@@ -47,6 +65,10 @@ function gatewayRecordPayment(
         $logger->log($paymentTypeName . ' payment refused: invoice=' . $invoiceId . ' domain=' . $domainId, LegacyLogger::ERROR);
         return;
     }
+
+    // Processors can send the same notice twice at once, so check and save one at a time.
+    $lock = fopen('./tmp/cache/payment.lock', 'c');
+    flock($lock, LOCK_EX);
 
     $check = new payment();
     $check->filter = 'online_payment_id';
@@ -68,14 +90,20 @@ function gatewayRecordPayment(
     $pay->online_payment_id = $onlinePaymentId;
     $pay->domain_id         = $domainId;
     $pay->ac_payment_type   = $pt->select_or_insert_where();
-    $pay->insert();
+    if (!$pay->insert()) {
+        $logger->log($paymentTypeName . ' payment could not be saved: invoice=' . $invoiceId . ' id=' . $onlinePaymentId, LegacyLogger::ERROR);
+        http_response_code(500); // the processor will send the notice again
+        exit;
+    }
+    fclose($lock);
+    dashboard_cache_clear($domainId);
 
     $logger->log($paymentTypeName . ' payment recorded: invoice=' . $invoiceId . ' id=' . $onlinePaymentId, LegacyLogger::INFO);
 
     // Notify biller
     try {
         $invoiceObj = new invoice();
-        $invoice    = $invoiceObj->select($invoiceId);
+        $invoice    = $invoiceObj->select($invoiceId, $domainId);
         if ($invoice) {
             $biller = getBiller($invoice['biller_id'], $domainId);
             if ($biller && !empty($biller['email'])) {

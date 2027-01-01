@@ -112,6 +112,10 @@ $acl->addResource('expense_account');
 // allow rules
 $acl->allow(null, 'auth');
 $acl->allow(null, 'api', 'cron');
+// Payment notices arrive without a login; see include/auth/auth.php.
+foreach (['adyen', 'authorizenet', 'coinbase', 'mollie', 'paypal', 'stripe'] as $gateway) {
+    $acl->allow(null, 'api', $gateway . '_webhook');
+}
 // Limited logins get named pages only, so a new page is closed to them until it is listed here.
 foreach (['customer', 'viewer'] as $limitedRole) {
     foreach (['manage', 'xml', 'quick_view'] as $page) {

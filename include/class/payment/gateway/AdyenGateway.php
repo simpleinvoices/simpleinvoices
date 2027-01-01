@@ -28,7 +28,7 @@ class AdyenGateway extends AbstractGateway {
         // Encode routing info in merchantReference so webhooks can look up the invoice
         $body = [
             'merchantAccount' => $this->config['merchant_account'],
-            'reference'       => $domainId . '|' . $billerId . '|' . $invoiceRef,
+            'reference'       => $domainId . '|' . $billerId . '|' . $invoiceRef . '-' . $invoiceId,
             'amount'          => [
                 'value'    => (int) round($amount * 100),
                 'currency' => strtoupper($currencyCode),

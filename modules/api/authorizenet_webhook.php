@@ -52,10 +52,7 @@ if (in_array($event['eventType'] ?? '', $accepted_events, true)) {
         exit('OK');
     }
 
-    $sql = "SELECT id FROM " . TB_PREFIX . "invoices WHERE index_id = :ref AND domain_id = :domain_id LIMIT 1";
-    $sth = dbQuery($sql, ':ref', $invoice_ref, ':domain_id', $domain_id);
-    $inv_row    = $sth->fetch();
-    $invoice_id = (int) ($inv_row['id'] ?? 0);
+    $invoice_id = gatewayFindInvoice($invoice_ref, $biller_id, $domain_id);
 
     if ($invoice_id > 0) {
         gatewayRecordPayment(
