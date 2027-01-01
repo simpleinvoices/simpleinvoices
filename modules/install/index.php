@@ -54,7 +54,14 @@ if (isset($_POST['op']) && $_POST['op'] === 'install_database') {
     $includeGlobalEssential = !checkTableExists(TB_PREFIX . 'sql_patchmanager')
         || (getNumberOfDoneSQLPatches() == 0);
 
-    if (checkTableExists() == false) {
+    // A first install must choose its own administrator login; there is no default.
+    $adminEmail    = trim((string) ($_POST['install_admin_email'] ?? ''));
+    $adminPassword = (string) ($_POST['install_admin_password'] ?? '');
+    if ($includeGlobalEssential && ($adminEmail === '' || $adminPassword === '')) {
+        $install_successful = false;
+    }
+
+    if ($install_successful && checkTableExists() == false) {
         $import = new import();
 
         // Select the schema file that matches the configured database type.
@@ -101,8 +108,6 @@ if (isset($_POST['op']) && $_POST['op'] === 'install_database') {
 
     if ($install_successful && checkTableExists(TB_PREFIX."biller") == true && checkDataExists($targetDomainId) == true) {
         // Update admin login credentials if provided
-        $adminEmail    = trim($_POST['install_admin_email'] ?? '');
-        $adminPassword = $_POST['install_admin_password'] ?? '';
         if ($adminEmail !== '' && $adminPassword !== '') {
             $hashedPassword = auth_hash_password($adminPassword);
             dbQuery(
@@ -112,10 +117,8 @@ if (isset($_POST['op']) && $_POST['op'] === 'install_database') {
                 ':email2', $adminEmail
             );
         }
-        // Auto-login with the credentials just set (or the defaults if none were supplied)
-        $loginEmail    = $adminEmail !== '' ? $adminEmail : 'demo@simpleinvoices.org';
-        $loginPassword = $adminPassword !== '' ? $adminPassword : 'demo';
-        $user = auth_authenticate_staff_user($loginEmail, $loginPassword);
+        // Auto-login with the credentials just set
+        $user = auth_authenticate_staff_user($adminEmail, $adminPassword);
         if ($user) {
             session_regenerate_id(true);
             $auth_session->id          = (string) $user['id'];

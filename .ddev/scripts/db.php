@@ -176,7 +176,10 @@ function seed(string $db, string $name): void
 {
     create_db($db, $name);
     clear_data_cache();
-    http('module=install&view=index', ['op' => 'install_database', 'install_language' => 'en_US'], true);
+    http('module=install&view=index', [
+        'op' => 'install_database', 'install_language' => 'en_US',
+        'install_admin_email' => 'demo@simpleinvoices.org', 'install_admin_password' => 'demo',
+    ], true);
 
     $pdo = connect($db, $name);
     if ((int) $pdo->query('SELECT COUNT(*) FROM si_user')->fetchColumn() === 0) {
@@ -234,6 +237,13 @@ function smoke_test(string $db): int
     $name = 'si_test';
     use_db($db, $name);
     failed_query();
+
+    create_db($db, $name);
+    [, $body] = http('module=install&view=index', ['op' => 'install_database'], true);
+    $tables = connect($db, $name)->query($db === 'sqlite'
+        ? "SELECT COUNT(*) FROM sqlite_master WHERE name = 'si_user'"
+        : "SELECT COUNT(*) FROM information_schema.tables WHERE table_name = 'si_user' AND table_schema IN ('$name', 'public')")->fetchColumn();
+    $check('installer needs an admin login', (int) $tables === 0 ? null : 'it installed without one');
     try {
         seed($db, $name);
         $check('install and sample data', null);
@@ -276,6 +286,20 @@ function smoke_test(string $db): int
     ]);
     $saved = (int) $pdo->query("SELECT COUNT(*) FROM si_tax WHERE tax_description = 'DDEV tax'")->fetchColumn();
     $check('create tax rate', page_error($status, $body) ?? ($saved === 1 ? null : 'it was not saved'));
+
+    // Dates outside the range must match nothing, even with SQL added to them.
+    foreach (['statement&view=index', 'reports&view=report_invoice_profit'] as $page) {
+        $rows = [];
+        foreach ([date('Y-m-d'), '2000-01-02', "2000-01-02' OR '1'='1"] as $end) {
+            clear_data_cache();
+            [$status, $body] = http("module=$page", [
+                'submit' => '1', 'filter_by_date' => 'yes', 'start_date' => '2000-01-01', 'end_date' => $end,
+            ]);
+            $rows[] = substr_count($body, '<tr');
+        }
+        $check("date filter: $page", page_error($status, $body)
+            ?? ($rows[0] <= $rows[1] ? 'the invoice is missing (rows: ' . implode(', ', $rows) . ')' : ($rows[2] === $rows[1] ? null : 'SQL injection through the end date (rows: ' . implode(', ', $rows) . ')')));
+    }
 
     $subject = "DDEV test $db " . bin2hex(random_bytes(4));
     [$status, $body] = http("module=invoices&view=email&stage=2&id=$invoice", [

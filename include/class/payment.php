@@ -18,10 +18,12 @@ class payment
     {
 
         $where = '';
+        $binds = [];
 
         if($this->filter == "online_payment_id")
         {
-            $where .= " AND ap.online_payment_id = '$this->online_payment_id'";
+            $where .= " AND ap.online_payment_id = :online_payment_id";
+            $binds = [':online_payment_id', $this->online_payment_id];
         }
 
         $sql = "SELECT 
@@ -32,7 +34,7 @@ class payment
                     domain_id = :domain_id
 					$where";
 
-        $sth = dbQuery($sql, ':domain_id', $this->domain_id);
+        $sth = dbQuery($sql, ':domain_id', $this->domain_id, ...$binds);
         $payment = $sth->fetch();
 
         return $payment['count'];
@@ -42,13 +44,16 @@ class payment
     public function select_all() {
 
         $where = '';
+        $binds = [];
         if($this->filter == "date")
         {
-            $where .= " AND ap.ac_date BETWEEN '$this->start_date' AND '$this->end_date'";
+            $where .= " AND ap.ac_date BETWEEN :start_date AND :end_date";
+            $binds = [':start_date', $this->start_date, ':end_date', $this->end_date];
         }
         if($this->filter == "online_payment_id")
         {
-            $where .= " AND ap.online_payment_id = '$this->online_payment_id'";
+            $where .= " AND ap.online_payment_id = :online_payment_id";
+            $binds = [':online_payment_id', $this->online_payment_id];
 
         }
 
@@ -72,7 +77,7 @@ class payment
                     $where
                 ORDER BY ap.id DESC";
         
-        return dbQuery($sql, ':domain_id', $this->domain_id);
+        return dbQuery($sql, ':domain_id', $this->domain_id, ...$binds);
     }
 
     public function insert()
