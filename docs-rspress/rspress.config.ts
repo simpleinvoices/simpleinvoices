@@ -7,7 +7,8 @@ export default defineConfig({
   title: 'Simple Invoices',
   description: 'Free, open-source web application for creating and managing invoices, clients, and payments.',
   lang: 'en',
-  base: '/docs/',
+  // The app serves the docs from /docs/, simpleinvoices.org from / (npm run build:site)
+  base: process.env.DOCS_BASE ?? '/docs/',
   head: [
     '<script>(function(){var e=document.documentElement;if(window.self!==window.top||new URLSearchParams(location.search).has("embed")){try{sessionStorage.setItem("si-embed","1")}catch(x){}e.classList.add("si-embed")}try{if(sessionStorage.getItem("si-embed"))e.classList.add("si-embed")}catch(x){}setInterval(function(){if(sessionStorage.getItem("si-embed")&&!e.classList.contains("si-embed"))e.classList.add("si-embed")},250)})()</script>',
   ],
@@ -22,7 +23,7 @@ export default defineConfig({
       },
     }),
   ],
-  outDir: '../docs',
+  outDir: process.env.DOCS_OUT ?? '../docs',
   themeConfig: {
     globalUIComponents: ['./theme/EmbedDetector'],
     socialLinks: [

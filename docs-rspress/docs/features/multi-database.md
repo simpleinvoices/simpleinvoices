@@ -41,4 +41,4 @@ The database abstraction layer in `include/init.php` handles the differences bet
 
 ## Docker Support
 
-The Docker image supports all four database backends out of the box. Set `DB_ENGINE` to `mysql`, `mariadb`, `pgsql`, or `sqlite` in your environment variables.
+The Docker image supports all four databases. Set `DB_ENGINE` to `mysql`, `mariadb`, `pgsql` or `sqlite`. See the [Docker guide](/guide/installation-docker#database-settings) for the other database settings.

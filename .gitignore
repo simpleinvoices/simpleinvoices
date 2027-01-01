@@ -17,6 +17,7 @@ node_modules/
 templates/default/vendor/
 docs-rspress/node_modules/
 docs-rspress/.rspress/
+docs-rspress/dist-site/
 docs/static/
 docs/guide/
 docs/help/

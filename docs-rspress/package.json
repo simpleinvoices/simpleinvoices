@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "rspress build",
+    "build:site": "DOCS_BASE=/ DOCS_OUT=dist-site rspress build",
     "dev": "rspress dev",
     "preview": "rspress preview"
   },

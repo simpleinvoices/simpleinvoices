@@ -25,13 +25,7 @@ docker run -d --name simpleinvoices \
 
 Visit [http://localhost:8080](http://localhost:8080)
 
-Your data is kept in the `simpleinvoices_data` volume, so it survives updates. To update:
-
-```bash
-docker pull simpleinvoices/simpleinvoices:latest
-docker rm -f simpleinvoices
-# then run the command above again
-```
+Your invoices are kept in the `simpleinvoices_data` volume, so they survive updates.
 
   </Tab>
   <Tab label="MySQL (Compose)">
@@ -54,6 +48,9 @@ services:
       MYSQL_USER: si
       MYSQL_PASSWORD: sipass
       MYSQL_ROOT_PASSWORD: rootpass
+    volumes: ["db_data:/var/lib/mysql"]
+volumes:
+  db_data:
 ```
 
 Save as `docker-compose.yml`, run `docker compose up -d`
@@ -78,6 +75,9 @@ services:
       POSTGRES_DB: simpleinvoices
       POSTGRES_USER: si
       POSTGRES_PASSWORD: sipass
+    volumes: ["db_data:/var/lib/postgresql/data"]
+volumes:
+  db_data:
 ```
 
 Save as `docker-compose.yml`, run `docker compose up -d`
@@ -103,6 +103,9 @@ services:
       MYSQL_USER: si
       MYSQL_PASSWORD: sipass
       MYSQL_ROOT_PASSWORD: rootpass
+    volumes: ["db_data:/var/lib/mysql"]
+volumes:
+  db_data:
 ```
 
 Save as `docker-compose.yml`, run `docker compose up -d`
@@ -110,10 +113,14 @@ Save as `docker-compose.yml`, run `docker compose up -d`
   </Tab>
 </Tabs>
 
+The first page you see is the installer, where you choose the admin email and password. The image runs on Intel/AMD and ARM computers, including Apple Silicon Macs.
+
+Before using it for real invoices, read [Settings to change](/guide/installation-docker#settings-to-change), [Keeping your data](/guide/installation-docker#keeping-your-data) and [Updating](/guide/installation-docker#updating).
+
 👉 **[Full Docker guide →](/guide/installation-docker)**
 
 - No PHP or database setup required on your host
-- Multi-stage build handles frontend assets automatically
+- Ready-made image, nothing to build
 - Supports MySQL, PostgreSQL, MariaDB, and SQLite
 - Automatic database migration on startup
 
@@ -131,7 +138,7 @@ For advanced users who prefer full control, or when running on shared hosting / 
 
 Once installed, follow the same first-run steps:
 
-- Set the admin password on first login
+- Choose the admin email and password in the installer
 - Configure email settings under **Settings → System Preferences**
 - Add billers, customers, and products before creating invoices
 - Review and adjust tax rates and payment types

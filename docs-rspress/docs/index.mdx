@@ -11,10 +11,10 @@ hero:
   actions:
     - theme: brand
       text: Install
-      link: /guide/installation
+      link: /guide/installation.html
     - theme: alt
       text: Features
-      link: /features/free-open-source
+      link: /features/free-open-source.html
     - theme: alt
       text: Get Involved
       link: /get-involved
@@ -22,39 +22,39 @@ features:
   - title: Multi-Language
     details: 41+ languages with per-invoice language settings. Your admin team works in English while customers see invoices in their native language.
     icon: 🌐
-    link: /features/multi-language
+    link: /features/multi-language.html
   - title: Multi-Currency
     details: 40+ preset currencies plus custom currencies. Each invoice can use a different currency with locale-aware formatting.
     icon: 💱
-    link: /features/multi-currency
+    link: /features/multi-currency.html
   - title: Free and Open Source
     details: GPLv3 licensed. No license fees, no per-user charges. Full source code available. Your data stays in your database on your server.
     icon: 📖
-    link: /features/free-open-source
+    link: /features/free-open-source.html
   - title: Multi-Domain SaaS
     details: Run unlimited isolated invoice domains from one installation. Perfect for SaaS platforms, multi-brand orgs, and regional offices.
     icon: 🏢
-    link: /features/multi-domain
+    link: /features/multi-domain.html
   - title: Professional PDFs
     details: Generate beautiful PDF invoices with your logo. Multiple templates available. Email invoices with PDF attachments automatically.
     icon: 📄
-    link: /features/pdf-invoices
+    link: /features/pdf-invoices.html
   - title: Online Payments
     details: Accept payments via Stripe, PayPal, Mollie, Coinbase, and more. Nine integrated gateways with per-invoice configuration.
     icon: 💳
-    link: /features/online-payments
+    link: /features/online-payments.html
   - title: Web-Based and Mobile
     details: Runs in any browser. Responsive design works on desktop, tablet, and phone. No app installation required.
     icon: 📱
-    link: /features/web-based
+    link: /features/web-based.html
   - title: Multi-Database
     details: MySQL, MariaDB, PostgreSQL, or SQLite. Switch between engines. SQLite needs zero setup — the entire database is one file.
     icon: 🗄️
-    link: /features/multi-database
+    link: /features/multi-database.html
   - title: Recurring Invoices
     details: Automate repeat billing. Daily, weekly, monthly, or yearly recurrence. Auto-email to customers with PDF attachments.
     icon: 🔄
-    link: /features/recurring-invoices
+    link: /features/recurring-invoices.html
 ---
 
 import { Tab, Tabs, SvgWrapper } from '@rspress/core/theme';
@@ -114,6 +114,9 @@ import { SiSqlite, SiMysql, SiPostgresql } from '@icons-pack/react-simple-icons'
               MYSQL_USER: si
               MYSQL_PASSWORD: sipass
               MYSQL_ROOT_PASSWORD: rootpass
+            volumes: ["db_data:/var/lib/mysql"]
+        volumes:
+          db_data:
         # Full install guide -> https://simpleinvoices.org/guide/installation.html
         ```
       </Tab>
@@ -145,6 +148,9 @@ import { SiSqlite, SiMysql, SiPostgresql } from '@icons-pack/react-simple-icons'
               POSTGRES_DB: simpleinvoices
               POSTGRES_USER: si
               POSTGRES_PASSWORD: sipass
+            volumes: ["db_data:/var/lib/postgresql/data"]
+        volumes:
+          db_data:
         # Full install guide -> https://simpleinvoices.org/guide/installation.html
         ```
       </Tab>
