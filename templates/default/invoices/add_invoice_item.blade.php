@@ -35,7 +35,7 @@
 						<select name="product1" class="form-select mt-2 product_change" rel="1">
 							<option value=""></option>
 							@foreach(($products ?? []) as $product)
-								@if($product['id'] == ($defaults->product ?? null))
+								@if($product['id'] == ($defaults['product'] ?? null))
 									<option value="{{ $product['id'] }}" selected>{{ $product['description'] }}</option>
 									@break
 								@endif

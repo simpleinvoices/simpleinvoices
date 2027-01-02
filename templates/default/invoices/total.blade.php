@@ -188,7 +188,7 @@
 
 @endif
 
-<input type="hidden" name="max_items" value="{{ $line }}" />
+<input type="hidden" name="max_items" value="{{ $line ?? '' }}" />
 <input type="hidden" name="type" value="1" />
 
 </form>

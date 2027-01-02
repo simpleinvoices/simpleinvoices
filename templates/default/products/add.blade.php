@@ -41,7 +41,7 @@
 					<label class="form-label">{{ $LANG['unit_price'] ?? '' }}</label>
 					<input type="text" class="form-control" name="unit_price" value="{{ post('unit_price') }}" />
 				</div>
-				@if($defaults->inventory == '1')
+				@if(($defaults['inventory'] ?? '') == '1')
 					<div class="mb-3">
 						<label class="form-label">
 							{{ $LANG['cost'] ?? '' }} <a class="cluetip" href="#" rel="index.php?module=documentation&amp;view=view&amp;page=help_cost" title="{{ $LANG['cost'] ?? '' }}"><i class="ti ti-help"></i></a>
@@ -92,7 +92,7 @@
 					</label>
 					<input type="text" class="form-control" name="custom_field4" value="{{ post('custom_field4') }}" />
 				</div>
-				@if($defaults->product_attributes)
+				@if(($defaults['product_attributes'] ?? ''))
 					<div class="mb-3">
 						<label class="form-label">{{ $LANG['product_attributes'] ?? '' }}</label>
 						<div>

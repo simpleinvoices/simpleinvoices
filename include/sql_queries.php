@@ -904,7 +904,7 @@ function insertProduct($enabled=1,$visible=1, $domain_id='') {
     	$logger->log('Attr key: '.$k, LegacyLogger::INFO);
     	$logger->log('Attr value: '.var_export($v,true), LegacyLogger::INFO);
     	$logger->log('Attr set value: '.$k, LegacyLogger::INFO);
-        if($_POST['attribute'.$v['id']] == 'true')
+        if(($_POST['attribute'.$v['id']] ?? '') == 'true')
         {
             //$attr[$k]['attr_id'] = $v['id'];
             $attr[$v['id']] = $_POST['attribute'.$v['id']];
@@ -913,8 +913,8 @@ function insertProduct($enabled=1,$visible=1, $domain_id='') {
 
     }
 	$logger->log('Attr array: '.var_export($attr,true), LegacyLogger::INFO);
-	$notes_as_description = ($_POST['notes_as_description'] == 'true' ? 'Y' : NULL) ;
-    $show_description =  ($_POST['show_description'] == 'true' ? 'Y' : NULL) ;
+	$notes_as_description = (($_POST['notes_as_description'] ?? '') == 'true' ? 'Y' : NULL) ;
+    $show_description =  (($_POST['show_description'] ?? '') == 'true' ? 'Y' : NULL) ;
     $insert_default_tax_id = ($_POST['default_tax_id'] !== '' ? $_POST['default_tax_id'] : NULL);
 
 	$sql = "INSERT into
@@ -961,8 +961,8 @@ function insertProduct($enabled=1,$visible=1, $domain_id='') {
 		':domain_id',$domain_id,
 		':description', $_POST['description'],
 		':unit_price', $_POST['unit_price'],
-		':cost', $_POST['cost'],
-		':reorder_level', $_POST['reorder_level'],
+		':cost', ($_POST['cost'] ?? '') !== '' ? $_POST['cost'] : NULL,
+		':reorder_level', ($_POST['reorder_level'] ?? '') !== '' ? $_POST['reorder_level'] : NULL,
 		':custom_field1', $_POST['custom_field1'],
 		':custom_field2', $_POST['custom_field2'],
 		':custom_field3', $_POST['custom_field3'],
@@ -995,14 +995,14 @@ function updateProduct($domain_id='') {
     $attr = array();
     foreach($attributes as $k=>$v)
     {
-        if($_POST['attribute'.$v['id']] == 'true')
+        if(($_POST['attribute'.$v['id']] ?? '') == 'true')
         {
             $attr[$v['id']] = $_POST['attribute'.$v['id']];
         }
 
     }
-	$notes_as_description = ($_POST['notes_as_description'] == 'true' ? 'Y' : NULL) ;
-    $show_description =  ($_POST['show_description'] == 'true' ? 'Y' : NULL) ;
+	$notes_as_description = (($_POST['notes_as_description'] ?? '') == 'true' ? 'Y' : NULL) ;
+    $show_description =  (($_POST['show_description'] ?? '') == 'true' ? 'Y' : NULL) ;
     $update_default_tax_id = ($_POST['default_tax_id'] !== '' ? $_POST['default_tax_id'] : NULL);
 
 	$sql = "UPDATE ".TB_PREFIX."products
@@ -1036,8 +1036,8 @@ function updateProduct($domain_id='') {
 		':custom_field3', $_POST['custom_field3'],
 		':custom_field4', $_POST['custom_field4'],
 		':unit_price', $_POST['unit_price'],
-		':cost', $_POST['cost'],
-		':reorder_level', $_POST['reorder_level'],
+		':cost', ($_POST['cost'] ?? '') !== '' ? $_POST['cost'] : NULL,
+		':reorder_level', ($_POST['reorder_level'] ?? '') !== '' ? $_POST['reorder_level'] : NULL,
 		':attribute', json_encode($attr),
 		':notes_as_description', $notes_as_description,
 		':show_description', $show_description,

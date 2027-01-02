@@ -8,12 +8,11 @@ checkLogin();
 $customFieldLabel = getCustomFieldLabels();
 $taxes = getActiveTaxes();
 //if valid then do save
-if ($_POST['description'] != "" ) {
+if (($_POST['description'] ?? '') != "" ) {
 	include("./modules/products/save.php");
 }
 $bladeView -> assign("defaults",getSystemDefaults());
 $bladeView -> assign('customFieldLabel',$customFieldLabel);
-$bladeView -> assign('save',$save);
 $bladeView -> assign('taxes',$taxes);
 
 $domain_id = domain_id::get();

@@ -2,7 +2,7 @@
 
 class product_attributes
 {
-    public function get($id)
+    public static function get($id)
     {
         $domain_id = domain_id::get();
         $sql = "SELECT pa.*, pat.name AS type
@@ -18,7 +18,7 @@ class product_attributes
         return $attribute;
     }
 
-    public function getName($id)
+    public static function getName($id)
     {
         $domain_id = domain_id::get();
         $sql = "SELECT * FROM ".TB_PREFIX."products_attributes WHERE id = :id AND domain_id = :domain_id";
@@ -27,13 +27,13 @@ class product_attributes
         return $attribute['name'];
     }
 
-    public function getType($id)
+    public static function getType($id)
     {
         $attribute = product_attributes::get($id);
         return $attribute['type'];
     }
 
-    public function getValue($attribute_id, $value_id)
+    public static function getValue($attribute_id, $value_id)
     {
         $type = product_attributes::getType($attribute_id);
 
@@ -51,7 +51,7 @@ class product_attributes
 
     }
 
-	public function getVisible($id)
+	public static function getVisible($id)
     {
         $domain_id = domain_id::get();
         $sql = "SELECT visible FROM ".TB_PREFIX."products_attributes WHERE id = :id AND domain_id = :domain_id";
@@ -66,7 +66,7 @@ class product_attributes
 
     }
 
-	public function getAll()
+	public static function getAll()
     {
         $domain_id = domain_id::get();
         $sql = "SELECT * FROM ".TB_PREFIX."products_attributes WHERE domain_id = :domain_id";

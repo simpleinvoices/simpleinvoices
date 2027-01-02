@@ -27,7 +27,7 @@
 						<th>{{ $LANG['product_unit_price'] ?? '' }}</th>
 						<td>{{ siLocal::number_clean($product['unit_price'] ?? '') }}</td>
 					</tr>
-					@if($defaults->inventory == '1')
+					@if(($defaults['inventory'] ?? '') == '1')
 						<tr>
 							<th>{{ $LANG['cost'] ?? '' }}</th>
 							<td>{{ siLocal::number($product['cost'] ?? '') }}</td>
@@ -66,13 +66,13 @@
 						<td>{{ $product['custom_field4'] ?? '' }}</td>
 					</tr>
 					@showCustomFields(3, get('id'))
-					@if($defaults->product_attributes)
+					@if(($defaults['product_attributes'] ?? ''))
 						<tr>
 							<th class="details_screen">{{ $LANG['product_attributes'] ?? '' }}</th>
 							<td></td>
 						</tr>
 						@foreach(($attributes ?? []) as $attribute)
-							{assign var="i" value=$attribute['id']}
+							@php($i = $attribute['id'])
 							@if(($product['attribute_decode'] ?? '') == '1' OR ($product['attribute_decode'][$i] ?? '') == 'true')
 							<tr>
 								<td></td>
@@ -153,12 +153,12 @@
 					<label class="form-label">{{ $LANG['product_unit_price'] ?? '' }}</label>
 					<input type="text" name="unit_price" value="{{ siLocal::number_clean($product['unit_price'] ?? '') }}" class="form-control" />
 				</div>
-				@if($defaults->inventory == '1')
+				@if(($defaults['inventory'] ?? '') == '1')
 					<div class="mb-3">
 						<label class="form-label">{{ $LANG['cost'] ?? '' }}
 							<a class="cluetip" href="#" rel="index.php?module=documentation&amp;view=view&amp;page=help_cost" title="{{ $LANG['cost'] ?? '' }}"><i class="ti ti-help"></i></a>
 						</label>
-						<input type="text" class="form-control" name="cost" value="{{ siLocal::number($product['cost'] ?? '') }}" />
+						<input type="text" class="form-control" name="cost" value="{{ siLocal::number_clean($product['cost'] ?? '') }}" />
 					</div>
 					<div class="mb-3">
 						<label class="form-label">{{ $LANG['reorder_level'] ?? '' }}</label>
@@ -204,12 +204,12 @@
 					</label>
 					<input type="text" class="form-control" name="custom_field4" value="{{ $product['custom_field4'] ?? '' }}" />
 				</div>
-				@if($defaults->product_attributes)
+				@if(($defaults['product_attributes'] ?? ''))
 					<div class="mb-3">
 						<label class="form-label">{{ $LANG['product_attributes'] ?? '' }}</label>
 						<div>
 							@foreach(($attributes ?? []) as $attribute)
-								{assign var="i" value=$attribute['id']}
+								@php($i = $attribute['id'])
 								<div class="form-check">
 									<input type="checkbox" class="form-check-input" name="attribute{{ $i }}" value="true" id="edit_attr_{{ $i }}" @if(($product['attribute_decode'][$i] ?? '') == 'true') checked @endif />
 									<label class="form-check-label" for="edit_attr_{{ $i }}">{{ $attribute['name'] }}</label>

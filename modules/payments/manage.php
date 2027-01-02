@@ -3,7 +3,7 @@
 //stop the direct browsing to this file - let index.php handle which files get displayed
 checkLogin();
 
-$payments = null; $inv_id = null; $c_id = null;
+$payments = null; $inv_id = null; $c_id = null; $preference = null; $customer = null;
 $domain_id = $auth_session->domain_id;
 
 #if coming from another page where you want to filter by just one invoice

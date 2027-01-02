@@ -96,7 +96,7 @@
 						<select name="index_group" class="form-select">
 							<option value="">{{ $LANG['invoice_preference_to_add'] ?? '' }}</option>
 							@foreach(($preferences ?? []) as $preference)
-								<option @if($LANG['real'] == $defaults->preference) selected @endif value="{{ $preference['pref_id'] ?? '' }}">{{ $preference['pref_description'] ?? '' }}</option>
+								<option value="{{ $preference['pref_id'] ?? '' }}">{{ $preference['pref_description'] ?? '' }}</option>
 							@endforeach
 						</select>
 					@endif

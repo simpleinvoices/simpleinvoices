@@ -20,7 +20,7 @@
     $inv_hasProducts  = !empty($products);
 @endphp
 
-@if($first_run_wizard == true)
+@if(isset($first_run_wizard) && $first_run_wizard == true)
 
 <div class="card mb-3">
     <div class="card-status-top bg-primary"></div>

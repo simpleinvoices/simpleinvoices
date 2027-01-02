@@ -45,7 +45,7 @@
                 <input type="radio" class="segmented-control-input">
                 <span class="segmented-control-label"><i class="ti ti-mail me-md-1"></i><span class="d-none d-md-inline">{{ $LANG['email'] ?? '' }}</span></span>
             </label>
-            @if(isset($defaults->delete) && $defaults->delete == '1')
+            @if(($defaults['delete'] ?? '') == '1')
             <label class="segmented-control-item text-danger" title="{{ $LANG['delete'] ?? '' }}" onclick="window.location='index.php?module=invoices&amp;view=delete&amp;stage=1&amp;id={{ urlencode($invoice['id'] ?? '') }}'">
                 <input type="radio" class="segmented-control-input">
                 <span class="segmented-control-label"><i class="ti ti-trash me-md-1"></i><span class="d-none d-md-inline">{{ $LANG['delete'] ?? '' }}</span></span>

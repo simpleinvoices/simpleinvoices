@@ -76,7 +76,7 @@
 			@else
 				<select name="ac_payment_type" class="form-select">
 					@foreach(($paymentTypes ?? []) as $paymentType)
-						<option value="{{ $paymentType['pt_id'] ?? '' }}" @if($paymentType['pt_id'] == $defaults->payment_type)selected@endif>
+						<option value="{{ $paymentType['pt_id'] ?? '' }}" @if($paymentType['pt_id'] == ($defaults['payment_type'] ?? '')) selected @endif>
 							{{ $paymentType['pt_description'] ?? '' }}
 						</option>
 					@endforeach

@@ -165,7 +165,7 @@
 	</div>
 
 	{{-- Profit (only if inventory enabled) --}}
-	@if($defaults->inventory == "1")
+	@if(($defaults['inventory'] ?? '') == "1")
 	<div class="col-md-6 col-xl-4">
 		<div class="card h-100">
 			<div class="card-header">

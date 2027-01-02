@@ -185,13 +185,13 @@
                             <a class="dropdown-item @if(($module ?? '') == 'products' && ($view ?? '') == 'add') active @endif" href="index.php?module=products&view=add">
                                 <i class="ti ti-package-export me-2 text-secondary"></i>{{ $LANG['add_product'] ?? '' }}
                             </a>
-                            @if(isset($defaults->inventory) && $defaults->inventory == "1")
+                            @if(($defaults['inventory'] ?? '') == "1")
                             <div class="dropdown-divider"></div>
                             <a class="dropdown-item @if(($module ?? '') == 'inventory') active @endif" href="index.php?module=inventory&view=manage">
                                 <i class="ti ti-stack-2 me-2 text-secondary"></i>{{ $LANG['inventory'] ?? '' }}
                             </a>
                             @endif
-                            @if(isset($defaults->product_attributes) && $defaults->product_attributes)
+                            @if(($defaults['product_attributes'] ?? ''))
                             <div class="dropdown-divider"></div>
                             <a class="dropdown-item @if(($module ?? '') == 'product_attribute') active @endif" href="index.php?module=product_attribute&view=manage">
                                 <i class="ti ti-tag me-2 text-secondary"></i>{{ $LANG['product_attributes'] ?? '' }}
