@@ -2,7 +2,7 @@
 @include('templates.default.header')
 @php
 	$appName = $config->app?->name ?? ($LANG['simple_invoices'] ?? '');
-	$appWebsite = $config->app?->website ?? 'http://www.simpleinvoices.org';
+	$appWebsite = $config->app?->website ?? 'https://simpleinvoices.org';
 	$portalOk = ($portalDomainId ?? 0) > 0 && ($portalDomainName ?? '') !== '';
 @endphp
 

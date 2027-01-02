@@ -307,7 +307,7 @@ $LANG['help_process_payment_inv_id'] = "'விலைப்பட்டியல
 $LANG['help_reports_xsl'] = "<b>அறிக்கை பிழைகள்</b><br />Simple Invoices இல் ஒரு அறிக்கையை இயக்க முயற்சிக்கும்போது பிழை பெற்றால், உங்கள் PHP பதிப்பில் சரியான நீட்டிப்புகள் நிறுவப்படவில்லை என்று பொருள்.";//1
 $LANG['help_required_field'] = "இது கட்டாயமான புலம். படிவத்தை சேமிக்க முன்பு இந்த புலத்தில் ஒரு மதிப்பை உள்ளிட வேண்டும்.<br /><br />";//1
 $LANG['help_si_help'] = "Simple Invoices உதவி";//1
-$LANG['help_simple_invoices'] = "Simple Invoices என்பது எளிமை மற்றும் செயல்பாட்டை மனதில் கொண்டு வடிவமைக்கப்பட்ட அடிப்படை பில்லிங் அமைப்பு.<br /><br />மேலும் தகவலுக்கு Simple Invoices இணையதளத்தை பார்க்கவும்: <a href='http://www.simpleinvoices.org' target='_blank'> <b>http://www.simpleinvoices.org</b></a>";//1
+$LANG['help_simple_invoices'] = "Simple Invoices என்பது எளிமை மற்றும் செயல்பாட்டை மனதில் கொண்டு வடிவமைக்கப்பட்ட அடிப்படை பில்லிங் அமைப்பு.<br /><br />மேலும் தகவலுக்கு Simple Invoices இணையதளத்தை பார்க்கவும்: <a href='https://simpleinvoices.org' target='_blank'> <b>https://simpleinvoices.org</b></a>";//1
 $LANG['help_street2'] = "'தெரு முகவரி 2' புலம் தெரு முகவரி ஒரு வரியில் சேர்க்க முடியாத அளவு நீளமாக இருக்கும்போது பயன்படுத்தப்படுகிறது.";//1
 $LANG['help_tax_rate_sign'] = "ஒரு வரி சதவீத அடிப்படையில் (எடுத்துக்காட்டாக விற்பனை வரி 10%) அல்லது நிலையான பண மதிப்பில் (எடுத்துக்காட்டாக 10₹) இருக்கலாம்.";//1
 $LANG['help_text'] = "<b>எச்சரிக்கை</b><br /><br />தரவுத்தள புதுப்பிப்பை இயக்குவதற்கு முன்பு உங்கள் Simple Invoices தரவுத்தளத்தை காப்புப் பிரதி எடுக்கவும்.";//1

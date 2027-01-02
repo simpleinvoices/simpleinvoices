@@ -1,7 +1,7 @@
 {{--
 * Script: manage.blade.php - Manage invoices template
 * License: GPL v2 or above
-* Website: http://www.simpleinvoices.org
+* Website: https://simpleinvoices.org
 --}}
 
 @if(($number_of_invoices['count'] ?? 0) == 0)

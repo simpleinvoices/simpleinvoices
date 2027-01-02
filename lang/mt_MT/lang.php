@@ -307,7 +307,7 @@ $LANG['help_process_payment_inv_id'] = "Biex tagħżel fattura biex tipproċessa
 $LANG['help_reports_xsl'] = "<b>Żbalji tar-rapport</b><br />Jekk irċevejt żball meta ppruvajt tħaddem rapport f'Simple Invoices, dan ifisser li l-verżjoni PHP tiegħek m'għandhiex l-estensjonijiet koretti installati.";//1
 $LANG['help_required_field'] = "Dan huwa qasam obbligatorju. Trid daħħal valur f'dan il-qasam qabel ma tista' tissejvja l-formola.<br /><br />";//1
 $LANG['help_si_help'] = "Għajnuna ta' Simple Invoices";//1
-$LANG['help_simple_invoices'] = "Simple Invoices huwa sistema bażika ta' fatturazzjoni ddisinjata b'sempliċità u funzjonalità f'moħħ. Tqiegħed ħtiġijiet ta' organizzazzjonijiet żgħar u utenti tad-dar.<br /><br />Għal aktar informazzjoni jekk jogħġbok irreferi għas-sit web ta' Simple Invoices: <a href='http://www.simpleinvoices.org' target='_blank'> <b>http://www.simpleinvoices.org</b></a>";//1
+$LANG['help_simple_invoices'] = "Simple Invoices huwa sistema bażika ta' fatturazzjoni ddisinjata b'sempliċità u funzjonalità f'moħħ. Tqiegħed ħtiġijiet ta' organizzazzjonijiet żgħar u utenti tad-dar.<br /><br />Għal aktar informazzjoni jekk jogħġbok irreferi għas-sit web ta' Simple Invoices: <a href='https://simpleinvoices.org' target='_blank'> <b>https://simpleinvoices.org</b></a>";//1
 $LANG['help_street2'] = "Il-qasam 'Indirizz tat-Triq 2' jintuża meta l-indirizz tat-triq għall-invoiċer jew il-klijent ikun twil wisq biex jidħol f'ringiela waħda.";//1
 $LANG['help_tax_rate_sign'] = "Taxxa tista' tkun ibbażata fuq perċentwal (p.e. Taxxa tal-Bejgħ 10%) jew valur monetarju fiss (p.e. €10).";//1
 $LANG['help_text'] = "<b>Twissija</b><br /><br />Jekk jogħġbok ibbackja d-database ta' Simple Invoices qabel ma tħaddem l-aġġornament tad-database.";//1

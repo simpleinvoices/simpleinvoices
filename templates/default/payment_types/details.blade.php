@@ -6,7 +6,7 @@
 *	 GPL v3 or above
 *
 * Website:
-*	http://www.simpleinvoices.org
+*	https://simpleinvoices.org
 */ --}}
 
 <form name="frmpost" action="index.php?module=payment_types&amp;view=save&amp;id={{ get('id') }}" method="post" class="needs-validation" novalidate>

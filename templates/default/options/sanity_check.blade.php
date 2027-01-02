@@ -12,13 +12,13 @@
 *	 GPL v2 or above
 *
 * Website:
-*	http://www.simpleinvoices.org
+*	https://simpleinvoices.org
 */ --}}
 
 <div class="card">
 	<div class="card-body">
 		@php
-			$appWebsite = $config->app?->website ?? 'http://www.simpleinvoices.org';
+			$appWebsite = $config->app?->website ?? 'https://simpleinvoices.org';
 		@endphp
 		<p>{{ sprintf($LANG['sanity_check_wip'] ?? '', '<a href="' . e($appWebsite) . '" target="_blank" rel="noopener">' . e($appWebsite) . '</a>') }}</p>
 	</div>

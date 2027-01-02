@@ -6,7 +6,7 @@
 *	 GPL v3 or above
 *
 * Website:
-*	http://www.simpleinvoices.org
+*	https://simpleinvoices.org
 */ --}}
 
 <form name="frmpost" action="index.php?module=invoices&amp;view=save" method="post" class="needs-validation" novalidate onsubmit="return frmpost_Validator(this)">

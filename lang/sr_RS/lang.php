@@ -304,7 +304,7 @@ $LANG['help_process_payment_inv_id'] = "Da biste odabrali fakturu za obradu pla�
 $LANG['help_reports_xsl'] = "<b>Greške u izveštajima</b><br />Ako ste dobili grešku kada ste pokušali da pokrenete izveštaj u Simple Invoices, to znači da vaša verzija PHP-a nema ispravne ekstenzije instalirane.";//1
 $LANG['help_required_field'] = "Ovo je obavezno polje. Morate uneti vrednost u ovo polje pre nego što možete da sačuvate formular.<br /><br />";//1
 $LANG['help_si_help'] = "Pomoć za Simple Invoices";//1
-$LANG['help_simple_invoices'] = "Simple Invoices je osnovni sistem fakturisanja dizajniran sa jednostavnošću i funkcionalnošću na umu.<br /><br />Za više informacija molimo pogledajte web stranicu Simple Invoices: <a href='http://www.simpleinvoices.org' target='_blank'> <b>http://www.simpleinvoices.org</b></a>";//1
+$LANG['help_simple_invoices'] = "Simple Invoices je osnovni sistem fakturisanja dizajniran sa jednostavnošću i funkcionalnošću na umu.<br /><br />Za više informacija molimo pogledajte web stranicu Simple Invoices: <a href='https://simpleinvoices.org' target='_blank'> <b>https://simpleinvoices.org</b></a>";//1
 $LANG['help_street2'] = "Polje 'Ulica 2' se koristi kada je adresa ulice suviše dugačka da stane u jedan red.";//1
 $LANG['help_tax_rate_sign'] = "Porez može biti zasnovan na procentu (npr. Porez na prodaju 10%) ili fiksnoj novčanoj vrednosti (npr. 10€).";//1
 $LANG['help_text'] = "<b>Upozorenje</b><br /><br />Molimo napravite rezervnu kopiju vaše baze Simple Invoices pre nego što pokrenete ažuriranje baze.";//1

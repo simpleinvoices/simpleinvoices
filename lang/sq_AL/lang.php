@@ -307,7 +307,7 @@ $LANG['help_process_payment_inv_id'] = "Për të zgjedhur një faturë për të 
 $LANG['help_reports_xsl'] = "<b>Gabime raporti</b><br />Nëse morët gabim kur tentuat të ekzekutonit një raport në Simple Invoices, kjo do të thotë se versioni juaj i PHP nuk ka ekstensionet e sakta të instaluara.";//1
 $LANG['help_required_field'] = "Kjo është një fushë e detyrueshme. Duhet të futni një vlerë në këtë fushë para se të ruani formularin.<br /><br />";//1
 $LANG['help_si_help'] = "Ndihmë e Simple Invoices";//1
-$LANG['help_simple_invoices'] = "Simple Invoices është një sistem bazë faturimi i projektuar me thjeshtësi dhe funksionalitet në mendje.<br /><br />Për më shumë informacion ju lutemi referojuni faqes web të Simple Invoices: <a href='http://www.simpleinvoices.org' target='_blank'> <b>http://www.simpleinvoices.org</b></a>";//1
+$LANG['help_simple_invoices'] = "Simple Invoices është një sistem bazë faturimi i projektuar me thjeshtësi dhe funksionalitet në mendje.<br /><br />Për më shumë informacion ju lutemi referojuni faqes web të Simple Invoices: <a href='https://simpleinvoices.org' target='_blank'> <b>https://simpleinvoices.org</b></a>";//1
 $LANG['help_street2'] = "Fusha 'Adresa Rrugore 2' përdoret kur adresa rrugore është shumë e gjatë ose ka pjesë të shumta.";//1
 $LANG['help_tax_rate_sign'] = "Një taksë mund të jetë bazuar në përqindje (p.sh. Tatim 10%) ose me vlerë të sheshtë (p.sh. 10€).";//1
 $LANG['help_text'] = "<b>Paralajmërim</b><br /><br />Ju lutemi bëni rezervë të bazës tuaj të të dhënave Simple Invoices para se të ekzekutoni përditësimin.";//1

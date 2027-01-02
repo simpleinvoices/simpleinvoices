@@ -2,7 +2,7 @@
 * 	Custom fields details template
 *
 * Website:
-* 	 http://www.simpleinvoices.org
+* 	 https://simpleinvoices.org
 *
 * License:
 *	 GPL v3 or above --}}

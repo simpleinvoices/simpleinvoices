@@ -6,7 +6,7 @@
 *	 GPL v2 or above
 *
 * Website:
-*	http://www.simpleinvoices.org
+*	https://simpleinvoices.org
 */ --}}
 
 <div class="card">

@@ -304,7 +304,7 @@ $LANG['help_process_payment_inv_id'] = "要选择发票处理付款，请在'发
 $LANG['help_reports_xsl'] = "<b>报告错误</b><br />如果您在尝试运行Simple Invoices报告时收到错误，这意味着您的PHP版本没有安装正确的扩展。";//1
 $LANG['help_required_field'] = "这是必填字段。您必须在此字段中输入值才能保存表单。<br/><br/>";//1
 $LANG['help_si_help'] = "Simple Invoices 帮助";//1
-$LANG['help_simple_invoices'] = "Simple Invoices是一个以简单性和功能性为设计理念的基本开票系统。<br/><br/>更多信息请访问Simple Invoices网站：<a href='http://www.simpleinvoices.org' target='_blank'> <b>http://www.simpleinvoices.org</b></a>";//1
+$LANG['help_simple_invoices'] = "Simple Invoices是一个以简单性和功能性为设计理念的基本开票系统。<br/><br/>更多信息请访问Simple Invoices网站：<a href='https://simpleinvoices.org' target='_blank'> <b>https://simpleinvoices.org</b></a>";//1
 $LANG['help_street2'] = "'街道地址2'字段在街道地址太长或有多个部分时使用。";//1
 $LANG['help_tax_rate_sign'] = "税款可以是基于百分比（例如10%销售税）或固定金额（例如10元）。";//1
 $LANG['help_text'] = "<b>警告</b><br/><br/>在运行数据库更新之前，请备份您的Simple Invoices数据库。";//1

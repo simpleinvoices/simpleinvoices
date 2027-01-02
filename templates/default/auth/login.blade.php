@@ -2,7 +2,7 @@
 @include('templates.default.header')
 @php
 	$appName = $config->app?->name ?? ($LANG['simple_invoices'] ?? '');
-	$appWebsite = $config->app?->website ?? 'http://www.simpleinvoices.org';
+	$appWebsite = $config->app?->website ?? 'https://simpleinvoices.org';
 	$registerAllowed = $registerAllowed ?? false;
 	$registerTabActive = !empty($registerTabActive);
 @endphp

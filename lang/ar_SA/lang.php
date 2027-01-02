@@ -304,7 +304,7 @@ $LANG['help_process_payment_inv_id'] = "لتحديد فاتورة لمعالجة
 $LANG['help_reports_xsl'] = "<b>أخطاء التقارير</b><br />إذا تلقيت خطأ عند محاولة تشغيل تقرير في Simple Invoices، فهذا يعني أن إصدار PHP الخاص بك لا يحتوي على الإضافات الصحيحة المثبتة.";//1
 $LANG['help_required_field'] = "هذا حقل إلزامي. يجب إدخال قيمة في هذا الحقل قبل أن تتمكن من حفظ النموذج.<br /><br />";//1
 $LANG['help_si_help'] = "مساعدة Simple Invoices";//1
-$LANG['help_simple_invoices'] = "Simple Invoices هو نظام فوترة أساسي مصمم مع مراعاة البساطة والوظائف.<br /><br />لمزيد من المعلومات، يرجى الرجوع إلى موقع Simple Invoices: <a href='http://www.simpleinvoices.org' target='_blank'> <b>http://www.simpleinvoices.org</b></a>";//1
+$LANG['help_simple_invoices'] = "Simple Invoices هو نظام فوترة أساسي مصمم مع مراعاة البساطة والوظائف.<br /><br />لمزيد من المعلومات، يرجى الرجوع إلى موقع Simple Invoices: <a href='https://simpleinvoices.org' target='_blank'> <b>https://simpleinvoices.org</b></a>";//1
 $LANG['help_street2'] = "يُستخدم حقل 'عنوان الشارع 2' عندما يكون عنوان الشارع طويلًا جدًا ليتناسب مع سطر واحد.";//1
 $LANG['help_tax_rate_sign'] = "يمكن أن تكون الضريبة قائمة على نسبة مئوية (مثل ضريبة المبيعات 10%) أو قيمة مالية ثابتة (مثل 10 جنيه).";//1
 $LANG['help_text'] = "<b>تحذير</b><br /><br />يرجى عمل نسخة احتياطية من قاعدة بيانات Simple Invoices قبل تشغيل تحديث قاعدة البيانات.";//1

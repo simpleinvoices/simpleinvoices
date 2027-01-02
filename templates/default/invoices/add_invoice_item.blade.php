@@ -6,7 +6,7 @@
 *	 GPL v2 or above
 *
 * Website:
-*	http://www.simpleinvoices.org
+*	https://simpleinvoices.org
 */ --}}
 @if(form_submitted())
 	<meta http-equiv="refresh" content="1;URL=index.php?module=invoices&amp;view=details&amp;id={{ urlencode(post('id')) }}&amp;type={{ urlencode(post('type')) }}" />
