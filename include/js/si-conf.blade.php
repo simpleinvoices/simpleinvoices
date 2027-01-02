@@ -3,7 +3,6 @@ var si_conf_delete_line_item = @json((bool)(($defaults['confirm_delete_line_item
 var si_conf_spreadsheet = @json($defaults['spreadsheet'] ?? 'xlsx');
 var si_conf_wordprocessor = @json($defaults['wordprocessor'] ?? 'docx');
 var si_lang_description_conf = @json($LANG['description'] ?? 'Description');
-var si_conf_large_dataset = @json((bool)(($defaults['large_dataset'] ?? '0') == '1'));
 </script>
 @verbatim
 <script type="text/javascript">

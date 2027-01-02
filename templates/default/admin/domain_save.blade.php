@@ -4,10 +4,10 @@
         <i class="ti ti-alert-circle me-1"></i>{{ $saveError }}
     </div>
     <a href="javascript:history.back()" class="btn btn-outline-secondary me-2">
-        <i class="ti ti-arrow-left me-1"></i>Go Back
+        <i class="ti ti-arrow-left me-1"></i>{{ $LANG['go_back'] ?? '' }}
     </a>
     <a href="index.php?module=admin&view=domains" class="btn btn-outline-primary">
-        <i class="ti ti-building me-1"></i>All Domains
+        <i class="ti ti-building me-1"></i>{{ $LANG['all_domains'] ?? '' }}
     </a>
 @elseif($saved ?? false)
     {{-- insert/update success redirects from domain_save.php; other ops may land here --}}
@@ -15,12 +15,12 @@
     <div class="alert alert-success">
         <i class="ti ti-check me-1"></i>
         @if(($savedOp ?? '') === 'insert_domain')
-            Domain and domain administrator account were created successfully.
+            {{ $LANG['domain_created'] ?? '' }}
         @else
-            Domain saved successfully.
+            {{ $LANG['domain_saved'] ?? '' }}
         @endif
     </div>
     <a href="index.php?module=admin&view=domains" class="btn btn-outline-primary">
-        <i class="ti ti-building me-1"></i>Manage Domains
+        <i class="ti ti-building me-1"></i>{{ $LANG['manage_domains'] ?? '' }}
     </a>
 @endif

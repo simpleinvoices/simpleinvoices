@@ -5,11 +5,6 @@ checkLogin();
 
 //TODO
 /*validation code*/
-jsBegin();
-jsFormValidationBegin("frmpost");
-jsValidateRequired("name","Biller name");
-jsFormValidationEnd();
-jsEnd();
 /*end validation code*/
 
 $payment = getPayment((int)$_GET['id']);

@@ -10,9 +10,9 @@
 	<div class="alert alert-success mb-3">
 		<i class="ti ti-check me-1"></i>
 		@if($userSavedOp === 'insert_user')
-			User was added successfully.
+			{{ $LANG['user_added'] ?? '' }}
 		@else
-			User was updated successfully.
+			{{ $LANG['user_updated'] ?? '' }}
 		@endif
 	</div>
 @endif

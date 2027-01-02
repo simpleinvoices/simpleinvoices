@@ -1,3 +1,5 @@
+> For AI agents: the complete documentation index is available at /docs/llms.txt, the full documentation bundle is available at /docs/llms-full.txt.
+
 # Managing Customers
 
 Maintain a database of your customers (clients) with contact details and custom fields.
@@ -7,19 +9,19 @@ Maintain a database of your customers (clients) with contact details and custom 
 1. Go to **People → Customers**
 2. Click **New Customer**
 3. Fill in the required fields:
-   - **Name** — Customer or company name
-   - **Email** — For sending invoices
-   - **Address** — Street, city, state, ZIP, country
-   - **Phone**, **Mobile**, **Fax** — Contact numbers
-4. Optionally add custom fields (see [Custom Fields](/help/custom-fields))
+   - **Name**: Customer or company name
+   - **Email**: For sending invoices
+   - **Address**: Street, city, state, ZIP, country
+   - **Phone**, **Mobile**, **Fax**: Contact numbers
+4. Optionally add custom fields (see [Custom Fields](/docs/help/custom-fields.md))
 5. Click **Save**
 
 ## Customer Types
 
 Customers can be categorized:
 
-- **Regular** — Standard clients
-- **Credit** — Customers with credit terms
+- **Regular**: Standard clients
+- **Credit**: Customers with credit terms
 - Use the **Notes** field for internal memos about the customer
 
 ## Customer Portal
@@ -37,7 +39,7 @@ Enable the customer portal by providing the customer with their login credential
 
 Customer data can be imported from:
 
-- **JSON** — Structured data files
+- **JSON**: Structured data files
 - Use the import tool under **Settings → Options**
 
 ## Managing Billers

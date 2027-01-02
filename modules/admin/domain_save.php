@@ -58,7 +58,7 @@ if ($op === 'update_domain') {
     $name = trim((string) ($_POST['name'] ?? ''));
 
     if ($id < 1 || $name === '') {
-        $error = 'Invalid domain ID or empty name.';
+        $error = $LANG['domain_invalid_input'] ?? '';
     } else {
         $sth = dbQuery(
             "UPDATE " . TB_PREFIX . "user_domain SET name = :name WHERE id = :id",
@@ -67,7 +67,7 @@ if ($op === 'update_domain') {
         );
         $saved = (bool) $sth;
         if (!$saved) {
-            $error = 'Could not update domain - the name may already be taken.';
+            $error = $LANG['domain_update_failed'] ?? '';
         }
     }
 }
@@ -78,9 +78,9 @@ if ($op === 'delete_domain') {
     $id = (int) ($_POST['id'] ?? 0);
 
     if ($id === 1) {
-        $error = 'The default domain (ID 1) cannot be deleted.';
+        $error = $LANG['domain_default_no_delete'] ?? '';
     } elseif ($id < 1) {
-        $error = 'Invalid domain ID.';
+        $error = $LANG['domain_id_invalid'] ?? '';
     } else {
         // Check if any users belong to this domain
         $check = dbQuery(
@@ -90,7 +90,7 @@ if ($op === 'delete_domain') {
         $cnt = (int) ($check->fetch(PDO::FETCH_ASSOC)['cnt'] ?? 0);
 
         if ($cnt > 0) {
-            $error = "Cannot delete domain - it still has {$cnt} user(s) assigned to it.";
+            $error = strtr($LANG['domain_has_users'] ?? '', ['{count}' => $cnt]);
         } else {
             $sth = dbQuery(
                 "DELETE FROM " . TB_PREFIX . "user_domain WHERE id = :id",

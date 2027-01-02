@@ -51,12 +51,12 @@ function si_check_invoice_access($invoice): void {
 	if ($role === 'customer') {
 		if ((string)($invoice['customer_id'] ?? '') !== (string)$auth_session->user_id) {
 			header('HTTP/1.1 403 Forbidden');
-			die('Access denied: you do not have permission to view this invoice.');
+			die(htmlsafe($LANG['invoice_access_denied'] ?? ''));
 		}
 	} elseif ($role === 'biller') {
 		if ((string)($invoice['biller_id'] ?? '') !== (string)$auth_session->user_id) {
 			header('HTTP/1.1 403 Forbidden');
-			die('Access denied: you do not have permission to view this invoice.');
+			die(htmlsafe($LANG['invoice_access_denied'] ?? ''));
 		}
 	}
 }
@@ -306,26 +306,6 @@ function checkConnection() {
 	}
 }
 
-function getLangList() {
- $startdir = './lang/';
- $ignoredDirectory[] = '.';
- $ignoredDirectory[] = '..';
- $ignoredDirectory[] = '.svn';
-  if (is_dir($startdir)){
-      if ($dh = opendir($startdir)){
-          while (($folder = readdir($dh)) !== false){
-              if (!(array_search($folder,$ignoredDirectory) > -1)){
-                if (filetype($startdir . $folder) == "dir"){
-					  $folderList[] = $folder;
-                  }
-              }
-          }
-          closedir($dh);
-      }
-  }
-  sort($folderList);
-  return($folderList);
-}
 
 function sql2xml($sth, $count) {
 

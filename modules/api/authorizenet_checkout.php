@@ -28,12 +28,11 @@ try {
     $hostedUrl = $gateway->getHostedPageBaseUrl();
 
     // Authorize.net Accept Hosted requires a form POST - output an auto-submit page.
-    echo '<!DOCTYPE html><html><head><title>Redirecting to payment...</title></head><body>';
+    echo '<!DOCTYPE html><html><head><title>' . htmlsafe($LANG['redirecting_to_payment'] ?? '') . '</title></head><body>';
     echo '<form id="anet_form" method="POST" action="' . htmlspecialchars($hostedUrl, ENT_QUOTES) . '">';
     echo '<input type="hidden" name="token" value="' . htmlspecialchars($token, ENT_QUOTES) . '" />';
-    echo '</form>';
+    echo '<noscript><button type="submit">' . htmlsafe($LANG['continue_to_payment'] ?? '') . '</button></noscript></form>';
     echo '<script>document.getElementById("anet_form").submit();</script>';
-    echo '<noscript><p>Please <a href="#" onclick="document.getElementById(\'anet_form\').submit();">click here</a> to continue to payment.</p></noscript>';
     echo '</body></html>';
     exit;
 

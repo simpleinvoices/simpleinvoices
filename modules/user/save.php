@@ -44,7 +44,7 @@ if ($op === 'insert_user') {
 	requireCSRFProtection('user_save');
 	$plain = (string) ($_POST['password_field'] ?? '');
 	if (strlen($plain) > 0 && strlen($plain) < 4) {
-		$saveError = 'Password must be at least 4 characters.';
+		$saveError = $LANG['password_min'] ?? '';
 	} else {
 		$passwordHash = auth_hash_password($plain);
 		$roleId       = (int) ($_POST['role'] ?? 0);
@@ -107,7 +107,7 @@ if ($op === 'edit_user') {
 	$prefCol       = checkFieldExists(TB_PREFIX . 'user', 'preferred_language');
 	$prefVal       = $prefCol ? si_user_preferred_language_from_post() : null;
 	if ($passwordField !== '' && strlen($passwordField) < 4) {
-		$saveError = 'Password must be at least 4 characters.';
+		$saveError = $LANG['password_min'] ?? '';
 	} elseif ($passwordField !== '') {
 		$passwordHash = auth_hash_password($passwordField);
 		$roleId       = (int) ($_POST['role'] ?? 0);

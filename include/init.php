@@ -87,9 +87,6 @@ if (!is_writable($bladeCachePath)) {
 	simpleInvoicesError("notWriteable", 'folder', $bladeCachePath);
 }
 
-if (!class_exists('Jenssegers\Blade\Blade')) {
-	simpleInvoicesError('notWriteable', 'library', 'jenssegers/blade (run: composer update)');
-}
 require_once(__DIR__ . '/blade_view.php');
 /**
  * Global Blade view for the request (assign / display / fetch). Used by index.php and modules.
@@ -206,7 +203,6 @@ if ($install_tables_exists == true) {
 	$install_data_exists = checkDataExists();
 }
 
-include_once("./include/validation.php");
 
 //if authentication enabled then do acl check etc..
 if ($config->authentication->enabled == 1 )

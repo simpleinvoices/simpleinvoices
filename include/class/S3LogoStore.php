@@ -1,14 +1,19 @@
 <?php
 
-use Aws\S3\S3Client;
-use League\Flysystem\AwsS3V3\AwsS3V3Adapter;
-use League\Flysystem\AwsS3V3\PortableVisibilityConverter;
-use League\Flysystem\Filesystem;
-use League\Flysystem\Visibility;
+use AsyncAws\S3\S3Client;
 
+/** Biller logos kept in S3, or in storage that works like it (MinIO, R2, ...). */
 class S3LogoStore
 {
-    private static ?Filesystem $filesystem = null;
+    private const TYPES = [
+        'png'  => 'image/png',
+        'jpg'  => 'image/jpeg',
+        'jpeg' => 'image/jpeg',
+        'gif'  => 'image/gif',
+        'webp' => 'image/webp',
+    ];
+
+    private static ?S3Client $client = null;
     private static ?bool $s3Configured = null;
 
     public static function isConfigured(): bool
@@ -30,111 +35,65 @@ class S3LogoStore
         return self::$s3Configured;
     }
 
-    private static function instance(): ?Filesystem
+    private static function client(): S3Client
     {
-        if (!self::isConfigured()) {
-            return null;
-        }
-        if (self::$filesystem !== null) {
-            return self::$filesystem;
-        }
         global $config;
-        $endpoint = trim((string)$config->s3->endpoint);
-        $key = trim((string)$config->s3->key);
-        $secret = trim((string)$config->s3->secret);
-        $bucket = trim((string)$config->s3->bucket);
-        $region = trim((string)($config->s3->region ?? 'us-east-1'));
-
-        $client = new S3Client([
-            'credentials' => [
-                'key'    => $key,
-                'secret' => $secret,
-            ],
-            'region'      => $region,
-            'endpoint'    => $endpoint,
-            'version'     => 'latest',
-            'use_path_style_endpoint' => true,
+        return self::$client ??= new S3Client([
+            'accessKeyId'       => trim((string) $config->s3->key),
+            'accessKeySecret'   => trim((string) $config->s3->secret),
+            'region'            => trim((string) ($config->s3->region ?? '')) ?: 'us-east-1',
+            'endpoint'          => trim((string) $config->s3->endpoint),
+            'pathStyleEndpoint' => true,
         ]);
-
-        $adapter = new AwsS3V3Adapter(
-            $client,
-            $bucket,
-            '',
-            new PortableVisibilityConverter(Visibility::PRIVATE)
-        );
-
-        $fs = new Filesystem($adapter);
-
-        try {
-            if (!$client->doesBucketExist($bucket)) {
-                $client->createBucket([
-                    'Bucket' => $bucket,
-                ]);
-            }
-        } catch (\Throwable $e) {
-            error_log('S3LogoStore bucket init error: ' . $e->getMessage());
-        }
-
-        self::$filesystem = $fs;
-        return self::$filesystem;
     }
 
-    private static function s3Key(int $domain_id, string $filename): string
+    private static function bucket(): string
     {
-        return $domain_id . '/' . $filename;
+        global $config;
+        return trim((string) $config->s3->bucket);
     }
 
+    /** Where a logo is kept: bucket and key. */
+    private static function object(int $domain_id, string $filename): array
+    {
+        return ['Bucket' => self::bucket(), 'Key' => $domain_id . '/' . $filename];
+    }
+
+    /** Save a logo under a new name and return that name. Throws when the storage refuses it. */
     public static function upload(int $domain_id, string $tmpPath, string $originalName): ?string
     {
-        $fs = self::instance();
-        if ($fs === null) {
-            return null;
-        }
         $ext = strtolower(pathinfo($originalName, PATHINFO_EXTENSION));
-        $allowed = ['png', 'jpg', 'jpeg', 'gif', 'webp'];
-        if (!in_array($ext, $allowed, true)) {
+        if (!self::isConfigured() || !isset(self::TYPES[$ext])) {
             return null;
         }
-        if ($ext === 'jpeg') {
-            $ext = 'jpg';
-        }
-        $mimeTypes = [
-            'png'  => 'image/png',
-            'jpg'  => 'image/jpeg',
-            'gif'  => 'image/gif',
-            'webp' => 'image/webp',
-        ];
-        $uuid = sprintf('%s.%s', bin2hex(random_bytes(18)), $ext);
-        $stream = fopen($tmpPath, 'r');
-        if ($stream === false) {
+        $content = file_get_contents($tmpPath);
+        if ($content === false) {
             return null;
         }
-        $key = self::s3Key($domain_id, $uuid);
+        $name = bin2hex(random_bytes(18)) . '.' . ($ext === 'jpeg' ? 'jpg' : $ext);
         try {
-            $fs->writeStream($key, $stream, [
-                'ContentType' => $mimeTypes[$ext] ?? 'application/octet-stream',
-            ]);
-        } finally {
-            if (is_resource($stream)) {
-                fclose($stream);
+            if (!self::client()->bucketExists(['Bucket' => self::bucket()])->isSuccess()) {
+                self::client()->createBucket(['Bucket' => self::bucket()])->resolve();
             }
+        } catch (\Throwable $e) {
+            // The key may not be allowed to look at or create buckets. The upload shows whether it works.
+            error_log('S3LogoStore bucket check: ' . $e->getMessage());
         }
-        return $uuid;
+        self::client()->putObject(self::object($domain_id, $name) + [
+            'Body'        => $content,
+            'ContentType' => self::TYPES[$ext],
+        ])->resolve();
+        return $name;
     }
 
     public static function delete(int $domain_id, string $filename): bool
     {
-        $fs = self::instance();
-        if ($fs === null) {
+        if (!self::isConfigured()) {
             return false;
         }
-        $key = self::s3Key($domain_id, $filename);
         try {
-            if ($fs->fileExists($key)) {
-                $fs->delete($key);
-                return true;
-            }
-            return false;
+            self::client()->deleteObject(self::object($domain_id, $filename))->resolve();
+            return true;
         } catch (\Throwable $e) {
             error_log('S3LogoStore::delete error: ' . $e->getMessage());
             return false;
@@ -143,19 +102,14 @@ class S3LogoStore
 
     public static function list(int $domain_id): array
     {
-        $fs = self::instance();
-        if ($fs === null) {
+        if (!self::isConfigured()) {
             return [];
         }
         $prefix = $domain_id . '/';
         try {
-            $items = $fs->listContents($prefix, false);
             $files = [];
-            foreach ($items as $item) {
-                if ($item->isFile()) {
-                    $base = basename($item->path());
-                    $files[] = $base;
-                }
+            foreach (self::client()->listObjectsV2(['Bucket' => self::bucket(), 'Prefix' => $prefix, 'Delimiter' => '/'])->getContents() as $item) {
+                $files[] = basename((string) $item->getKey());
             }
             sort($files);
             return $files;
@@ -165,15 +119,14 @@ class S3LogoStore
         }
     }
 
+    /** @return resource|null */
     public static function getStream(int $domain_id, string $filename)
     {
-        $fs = self::instance();
-        if ($fs === null) {
+        if (!self::isConfigured()) {
             return null;
         }
-        $key = self::s3Key($domain_id, $filename);
         try {
-            return $fs->readStream($key);
+            return self::client()->getObject(self::object($domain_id, $filename))->getBody()->getContentAsResource();
         } catch (\Throwable $e) {
             error_log('S3LogoStore::getStream error: ' . $e->getMessage());
             return null;
@@ -196,17 +149,8 @@ class S3LogoStore
         return $path;
     }
 
-    public static function getMimeType(int $domain_id, string $filename): ?string
+    public static function getMimeType(string $filename): ?string
     {
-        $fs = self::instance();
-        if ($fs === null) {
-            return null;
-        }
-        $key = self::s3Key($domain_id, $filename);
-        try {
-            return $fs->mimeType($key);
-        } catch (\Throwable $e) {
-            return null;
-        }
+        return self::TYPES[strtolower(pathinfo($filename, PATHINFO_EXTENSION))] ?? null;
     }
 }

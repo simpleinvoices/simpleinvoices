@@ -10,10 +10,6 @@
 			if (el) el.innerHTML = " " + li.extra[0] + " ";
 		}
 	}
-	function formatItem(row) {
-		return row[0] + "<br><i>" + row[1] + "</i>";
-	}
-
 	function delete_row(row_number) {
 		var el = document.getElementById('row' + row_number);
 		if (el) el.remove();
@@ -142,7 +138,6 @@
 		var rowID_new = rowID_last + 1;
 		siLog('debug', 'Line item ' + rowID_new + ' added');
 		clonedRow.setAttribute('id', 'row' + rowID_new);
-		function setAttr(el, att, val) { if (el) el.setAttribute(att, val); }
 		function byId(r, id) { return clonedRow.querySelector('#' + id) || clonedRow.querySelector('[id="' + id + '"]'); }
 		var trashLink = byId(clonedRow, 'trash_link' + rowID_old); if (trashLink) { trashLink.id = 'trash_link' + rowID_new; trashLink.name = 'trash_link' + rowID_new; trashLink.href = '#'; trashLink.setAttribute('rel', String(rowID_new)); }
 		var trashLinkEdit = byId(clonedRow, 'trash_link_edit' + rowID_old); if (trashLinkEdit) { trashLinkEdit.id = 'trash_link_edit' + rowID_new; trashLinkEdit.name = 'trash_link_edit' + rowID_new; trashLinkEdit.href = '#'; trashLinkEdit.setAttribute('rel', String(rowID_new)); }
@@ -293,12 +288,5 @@
 		}
 	});
 
-	function invoice_save_remove_autofill() {
-		siLog('debug', 'executed invoice save remove');
-		var textareas = document.querySelectorAll('textarea[id^="description"]');
-		textareas.forEach(function (el) {
-			if (el.value === si_lang_description) { el.value = ''; siLog('info', 'autofill value was removed'); }
-		});
-	}
 </script>
 @endverbatim

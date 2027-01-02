@@ -183,15 +183,17 @@
 					<div class="accordion-item">
 						<h2 class="accordion-header" id="vph-coinbase">
 							<button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#vpc-coinbase" aria-expanded="false" aria-controls="vpc-coinbase">
-								<i class="ti ti-currency-bitcoin me-2"></i>{{ $LANG['coinbase_commerce'] ?? 'Coinbase Commerce' }}
-								@if(!empty($biller['coinbase_api_key']))<span class="badge bg-success ms-2">{{ $LANG['configured'] ?? 'Configured' }}</span>@endif
+								<i class="ti ti-currency-bitcoin me-2"></i>{{ $LANG['coinbase_commerce'] ?? 'Coinbase Business' }}
+								@if(!empty($biller['coinbase_api_secret']))<span class="badge bg-success ms-2">{{ $LANG['configured'] ?? 'Configured' }}</span>@endif
 							</button>
 						</h2>
 						<div id="vpc-coinbase" class="accordion-collapse collapse" aria-labelledby="vph-coinbase">
 							<div class="accordion-body p-0">
 								<table class="table table-vcenter table-wrap mb-0">
-									<tr><th>{{ $LANG['coinbase_api_key'] ?? 'Coinbase API Key' }}</th><td>{{ !empty($biller['coinbase_api_key']) ? '••••' . substr($biller['coinbase_api_key'], -4) : '' }}</td></tr>
+									<tr><th>{{ $LANG['coinbase_api_key'] ?? 'Coinbase API Key ID' }}</th><td>{{ !empty($biller['coinbase_api_key']) ? '••••' . substr($biller['coinbase_api_key'], -4) : '' }}</td></tr>
+									<tr><th>{{ $LANG['coinbase_api_secret'] ?? 'Coinbase API Key Secret' }}</th><td>{{ !empty($biller['coinbase_api_secret']) ? '••••' : '' }}</td></tr>
 									<tr><th>{{ $LANG['coinbase_webhook_secret'] ?? 'Webhook Secret' }}</th><td>{{ !empty($biller['coinbase_webhook_secret']) ? '••••' : '' }}</td></tr>
+									<tr><th>{{ $LANG['coinbase_test_mode'] ?? 'Coinbase Sandbox Mode' }}</th><td>{{ ($biller['coinbase_test_mode'] ?? 1) ? ($LANG['yes'] ?? 'Yes') : ($LANG['no'] ?? 'No') }}</td></tr>
 								</table>
 							</div>
 						</div>
@@ -222,14 +224,18 @@
 					<div class="accordion-item">
 						<h2 class="accordion-header" id="vph-pgw">
 							<button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#vpc-pgw" aria-expanded="false" aria-controls="vpc-pgw">
-								<i class="ti ti-credit-card me-2"></i>{{ $LANG['paymentsgateway_modern'] ?? 'Payments Gateway' }}
-								@if(!empty($biller['paymentsgateway_api_id']))<span class="badge bg-success ms-2">{{ $LANG['configured'] ?? 'Configured' }}</span>@endif
+								<i class="ti ti-credit-card me-2"></i>{{ $LANG['paymentsgateway_modern'] ?? 'Forte' }}
+								@if(!empty($biller['paymentsgateway_secure_key']))<span class="badge bg-success ms-2">{{ $LANG['configured'] ?? 'Configured' }}</span>@endif
 							</button>
 						</h2>
 						<div id="vpc-pgw" class="accordion-collapse collapse" aria-labelledby="vph-pgw">
 							<div class="accordion-body p-0">
 								<table class="table table-vcenter table-wrap mb-0">
-									<tr><th>{{ $LANG['paymentsgateway_api_id'] ?? 'API Login ID' }}</th><td>{{ $biller['paymentsgateway_api_id'] ?? '' }}</td></tr>
+									<tr><th>{{ $LANG['paymentsgateway_api_id'] ?? 'Forte API Access ID' }}</th><td>{{ $biller['paymentsgateway_api_id'] ?? '' }}</td></tr>
+									<tr><th>{{ $LANG['paymentsgateway_secure_key'] ?? 'Forte API Secure Key' }}</th><td>{{ !empty($biller['paymentsgateway_secure_key']) ? '••••' : '' }}</td></tr>
+									<tr><th>{{ $LANG['paymentsgateway_location_id'] ?? 'Forte Location ID' }}</th><td>{{ $biller['paymentsgateway_location_id'] ?? '' }}</td></tr>
+									<tr><th>{{ $LANG['paymentsgateway_webhook_key'] ?? 'Forte Webhook Key' }}</th><td>{{ !empty($biller['paymentsgateway_webhook_key']) ? '••••' : '' }}</td></tr>
+									<tr><th>{{ $LANG['paymentsgateway_test_mode'] ?? 'Forte Sandbox Mode' }}</th><td>{{ ($biller['paymentsgateway_test_mode'] ?? 1) ? ($LANG['yes'] ?? 'Yes') : ($LANG['no'] ?? 'No') }}</td></tr>
 								</table>
 							</div>
 						</div>
@@ -253,7 +259,6 @@
 					<tr><th>{{ $customFieldLabel['biller_cf3'] ?? '' }}</th><td>{{ $biller['custom_field3'] }}</td></tr>
 					<tr><th>{{ $customFieldLabel['biller_cf4'] ?? '' }}</th><td>{{ $biller['custom_field4'] }}</td></tr>
 				</table>
-				@showCustomFields(1, get('id'))
 			</div>
 			<div id="bill-view-taxids" class="tab-pane" role="tabpanel">
 				<table class="table table-vcenter table-wrap">
@@ -340,7 +345,7 @@
 				</div>
 				<div class="mb-3">
 					<label class="form-label">{{ $LANG['enabled'] ?? '' }}</label>
-					{html_options name=enabled options=$enabled selected=$biller['enabled'] class="form-select"}
+					{!! blade_html_options(['name' => 'enabled', 'options' => $enabled, 'selected' => $biller['enabled'], 'class' => "form-select"]) !!}
 				</div>
 			</div>
 			<div id="bill-edit-address" class="tab-pane" role="tabpanel">
@@ -411,8 +416,8 @@
 								<div class="mb-0">
 									<label class="form-label">{{ $LANG['stripe_test_mode'] ?? 'Stripe Test Mode' }}</label>
 									<select name="stripe_test_mode" class="form-select">
-										<option value="1" @if(($biller['stripe_test_mode'] ?? 1) == 1) selected @endif>{{ $LANG['yes'] ?? 'Yes' }} (test)</option>
-										<option value="0" @if(($biller['stripe_test_mode'] ?? 1) == 0) selected @endif>{{ $LANG['no'] ?? 'No' }} (live)</option>
+										<option value="1" @if(($biller['stripe_test_mode'] ?? 1) == 1) selected @endif>{{ $LANG['yes'] ?? 'Yes' }} ({{ $LANG['gateway_test'] ?? '' }})</option>
+										<option value="0" @if(($biller['stripe_test_mode'] ?? 1) == 0) selected @endif>{{ $LANG['no'] ?? 'No' }} ({{ $LANG['gateway_live'] ?? '' }})</option>
 									</select>
 								</div>
 							</div>
@@ -442,8 +447,8 @@
 								<div class="mb-0">
 									<label class="form-label">{{ $LANG['paypal_test_mode'] ?? 'PayPal Sandbox Mode' }}</label>
 									<select name="paypal_test_mode" class="form-select">
-										<option value="1" @if(($biller['paypal_test_mode'] ?? 1) == 1) selected @endif>{{ $LANG['yes'] ?? 'Yes' }} (sandbox)</option>
-										<option value="0" @if(($biller['paypal_test_mode'] ?? 1) == 0) selected @endif>{{ $LANG['no'] ?? 'No' }} (live)</option>
+										<option value="1" @if(($biller['paypal_test_mode'] ?? 1) == 1) selected @endif>{{ $LANG['yes'] ?? 'Yes' }} ({{ $LANG['gateway_sandbox'] ?? '' }})</option>
+										<option value="0" @if(($biller['paypal_test_mode'] ?? 1) == 0) selected @endif>{{ $LANG['no'] ?? 'No' }} ({{ $LANG['gateway_live'] ?? '' }})</option>
 									</select>
 								</div>
 							</div>
@@ -498,8 +503,8 @@
 								<div class="mb-0">
 									<label class="form-label">{{ $LANG['authorizenet_test_mode'] ?? 'Authorize.net Sandbox Mode' }}</label>
 									<select name="authorizenet_test_mode" class="form-select">
-										<option value="1" @if(($biller['authorizenet_test_mode'] ?? 1) == 1) selected @endif>{{ $LANG['yes'] ?? 'Yes' }} (sandbox)</option>
-										<option value="0" @if(($biller['authorizenet_test_mode'] ?? 1) == 0) selected @endif>{{ $LANG['no'] ?? 'No' }} (live)</option>
+										<option value="1" @if(($biller['authorizenet_test_mode'] ?? 1) == 1) selected @endif>{{ $LANG['yes'] ?? 'Yes' }} ({{ $LANG['gateway_sandbox'] ?? '' }})</option>
+										<option value="0" @if(($biller['authorizenet_test_mode'] ?? 1) == 0) selected @endif>{{ $LANG['no'] ?? 'No' }} ({{ $LANG['gateway_live'] ?? '' }})</option>
 									</select>
 								</div>
 							</div>
@@ -528,8 +533,8 @@
 								<div class="mb-0">
 									<label class="form-label">{{ $LANG['eway_test_mode'] ?? 'eWay Sandbox Mode' }}</label>
 									<select name="eway_test_mode" class="form-select">
-										<option value="1" @if(($biller['eway_test_mode'] ?? 1) == 1) selected @endif>{{ $LANG['yes'] ?? 'Yes' }} (sandbox)</option>
-										<option value="0" @if(($biller['eway_test_mode'] ?? 1) == 0) selected @endif>{{ $LANG['no'] ?? 'No' }} (live)</option>
+										<option value="1" @if(($biller['eway_test_mode'] ?? 1) == 1) selected @endif>{{ $LANG['yes'] ?? 'Yes' }} ({{ $LANG['gateway_sandbox'] ?? '' }})</option>
+										<option value="0" @if(($biller['eway_test_mode'] ?? 1) == 0) selected @endif>{{ $LANG['no'] ?? 'No' }} ({{ $LANG['gateway_live'] ?? '' }})</option>
 									</select>
 								</div>
 							</div>
@@ -559,21 +564,33 @@
 					<div class="accordion-item">
 						<h2 class="accordion-header" id="eph-coinbase">
 							<button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#epc-coinbase" aria-expanded="false" aria-controls="epc-coinbase">
-								<i class="ti ti-currency-bitcoin me-2"></i>{{ $LANG['coinbase_commerce'] ?? 'Coinbase Commerce' }}
-								@if(!empty($biller['coinbase_api_key']))<span class="badge bg-success ms-2">{{ $LANG['configured'] ?? 'Configured' }}</span>@endif
+								<i class="ti ti-currency-bitcoin me-2"></i>{{ $LANG['coinbase_commerce'] ?? 'Coinbase Business' }}
+								@if(!empty($biller['coinbase_api_secret']))<span class="badge bg-success ms-2">{{ $LANG['configured'] ?? 'Configured' }}</span>@endif
 							</button>
 						</h2>
 						<div id="epc-coinbase" class="accordion-collapse collapse" aria-labelledby="eph-coinbase">
 							<div class="accordion-body">
 								<div class="mb-3">
-									<label class="form-label">{{ $LANG['coinbase_api_key'] ?? 'Coinbase Commerce API Key' }}</label>
-									<input type="password" name="coinbase_api_key" value="{{ $biller['coinbase_api_key'] ?? '' }}" class="form-control" autocomplete="new-password" />
-									<small class="form-hint">{{ $LANG['coinbase_api_key_hint'] ?? 'From Coinbase Commerce → Settings → API keys' }}</small>
+									<label class="form-label">{{ $LANG['coinbase_api_key'] ?? 'Coinbase API Key ID' }}</label>
+									<input type="text" name="coinbase_api_key" value="{{ $biller['coinbase_api_key'] ?? '' }}" class="form-control" />
+									<small class="form-hint">{{ $LANG['coinbase_api_key_hint'] ?? '' }}</small>
+								</div>
+								<div class="mb-3">
+									<label class="form-label">{{ $LANG['coinbase_api_secret'] ?? 'Coinbase API Key Secret' }}</label>
+									<input type="password" name="coinbase_api_secret" value="{{ $biller['coinbase_api_secret'] ?? '' }}" class="form-control" autocomplete="new-password" />
+									<small class="form-hint">{{ $LANG['coinbase_api_secret_hint'] ?? '' }}</small>
+								</div>
+								<div class="mb-3">
+									<label class="form-label">{{ $LANG['coinbase_webhook_secret'] ?? 'Webhook Secret' }}</label>
+									<input type="password" name="coinbase_webhook_secret" value="{{ $biller['coinbase_webhook_secret'] ?? '' }}" class="form-control" autocomplete="new-password" />
+									<small class="form-hint">{{ $LANG['coinbase_webhook_secret_hint'] ?? '' }}{{ $siUrl ?? '' }}/index.php?module=api&amp;view=coinbase_webhook&amp;biller_id={{ $biller['id'] ?? '' }}&amp;domain_id={{ $biller['domain_id'] ?? '' }}</small>
 								</div>
 								<div class="mb-0">
-									<label class="form-label">{{ $LANG['coinbase_webhook_secret'] ?? 'Webhook Shared Secret' }}</label>
-									<input type="password" name="coinbase_webhook_secret" value="{{ $biller['coinbase_webhook_secret'] ?? '' }}" class="form-control" autocomplete="new-password" />
-									<small class="form-hint">{{ $LANG['coinbase_webhook_secret_hint'] ?? 'From Coinbase Commerce → Settings → Webhook subscriptions. Webhook URL: ' }}{{ $siUrl ?? '' }}/index.php?module=api&amp;view=coinbase_webhook&amp;biller_id={{ $biller['id'] ?? '' }}&amp;domain_id={{ $biller['domain_id'] ?? '' }}</small>
+									<label class="form-label">{{ $LANG['coinbase_test_mode'] ?? 'Coinbase Sandbox Mode' }}</label>
+									<select name="coinbase_test_mode" class="form-select">
+										<option value="1" @if((int) ($biller['coinbase_test_mode'] ?? 1) === 1) selected @endif>{{ $LANG['yes'] ?? 'Yes' }} ({{ $LANG['gateway_sandbox'] ?? '' }})</option>
+										<option value="0" @if((int) ($biller['coinbase_test_mode'] ?? 1) === 0) selected @endif>{{ $LANG['no'] ?? 'No' }} ({{ $LANG['gateway_live'] ?? '' }})</option>
+									</select>
 								</div>
 							</div>
 						</div>
@@ -611,8 +628,8 @@
 								<div class="mb-0">
 									<label class="form-label">{{ $LANG['adyen_test_mode'] ?? 'Adyen Test Mode' }}</label>
 									<select name="adyen_test_mode" class="form-select">
-										<option value="1" @if(($biller['adyen_test_mode'] ?? 1) == 1) selected @endif>{{ $LANG['yes'] ?? 'Yes' }} (test)</option>
-										<option value="0" @if(($biller['adyen_test_mode'] ?? 1) == 0) selected @endif>{{ $LANG['no'] ?? 'No' }} (live)</option>
+										<option value="1" @if(($biller['adyen_test_mode'] ?? 1) == 1) selected @endif>{{ $LANG['yes'] ?? 'Yes' }} ({{ $LANG['gateway_test'] ?? '' }})</option>
+										<option value="0" @if(($biller['adyen_test_mode'] ?? 1) == 0) selected @endif>{{ $LANG['no'] ?? 'No' }} ({{ $LANG['gateway_live'] ?? '' }})</option>
 									</select>
 								</div>
 							</div>
@@ -623,16 +640,36 @@
 					<div class="accordion-item">
 						<h2 class="accordion-header" id="eph-pgw">
 							<button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#epc-pgw" aria-expanded="false" aria-controls="epc-pgw">
-								<i class="ti ti-credit-card me-2"></i>{{ $LANG['paymentsgateway_modern'] ?? 'Payments Gateway' }}
-								@if(!empty($biller['paymentsgateway_api_id']))<span class="badge bg-success ms-2">{{ $LANG['configured'] ?? 'Configured' }}</span>@endif
+								<i class="ti ti-credit-card me-2"></i>{{ $LANG['paymentsgateway_modern'] ?? 'Forte' }}
+								@if(!empty($biller['paymentsgateway_secure_key']))<span class="badge bg-success ms-2">{{ $LANG['configured'] ?? 'Configured' }}</span>@endif
 							</button>
 						</h2>
 						<div id="epc-pgw" class="accordion-collapse collapse" aria-labelledby="eph-pgw">
 							<div class="accordion-body">
-								<div class="mb-0">
-									<label class="form-label">{{ $LANG['paymentsgateway_api_id'] ?? 'API Login ID' }}</label>
+								<div class="mb-3">
+									<label class="form-label">{{ $LANG['paymentsgateway_api_id'] ?? 'Forte API Access ID' }}</label>
 									<input type="text" name="paymentsgateway_api_id" value="{{ $biller['paymentsgateway_api_id'] ?? '' }}" class="form-control" />
-									<small class="form-hint">{{ $LANG['paymentsgateway_api_id_hint'] ?? 'Your PaymentsGateway.net API Login ID. Return URL will be configured automatically.' }}</small>
+									<small class="form-hint">{{ $LANG['paymentsgateway_api_id_hint'] ?? '' }}</small>
+								</div>
+								<div class="mb-3">
+									<label class="form-label">{{ $LANG['paymentsgateway_secure_key'] ?? 'Forte API Secure Key' }}</label>
+									<input type="password" name="paymentsgateway_secure_key" value="{{ $biller['paymentsgateway_secure_key'] ?? '' }}" class="form-control" autocomplete="new-password" />
+								</div>
+								<div class="mb-3">
+									<label class="form-label">{{ $LANG['paymentsgateway_location_id'] ?? 'Forte Location ID' }}</label>
+									<input type="text" name="paymentsgateway_location_id" value="{{ $biller['paymentsgateway_location_id'] ?? '' }}" class="form-control" />
+								</div>
+								<div class="mb-3">
+									<label class="form-label">{{ $LANG['paymentsgateway_webhook_key'] ?? 'Forte Webhook Key' }}</label>
+									<input type="password" name="paymentsgateway_webhook_key" value="{{ $biller['paymentsgateway_webhook_key'] ?? '' }}" class="form-control" autocomplete="new-password" />
+									<small class="form-hint">{{ $LANG['paymentsgateway_webhook_key_hint'] ?? '' }}{{ $siUrl ?? '' }}/index.php?module=api&amp;view=paymentsgateway_webhook&amp;biller_id={{ $biller['id'] ?? '' }}&amp;domain_id={{ $biller['domain_id'] ?? '' }}</small>
+								</div>
+								<div class="mb-0">
+									<label class="form-label">{{ $LANG['paymentsgateway_test_mode'] ?? 'Forte Sandbox Mode' }}</label>
+									<select name="paymentsgateway_test_mode" class="form-select">
+										<option value="1" @if((int) ($biller['paymentsgateway_test_mode'] ?? 1) === 1) selected @endif>{{ $LANG['yes'] ?? 'Yes' }} ({{ $LANG['gateway_sandbox'] ?? '' }})</option>
+										<option value="0" @if((int) ($biller['paymentsgateway_test_mode'] ?? 1) === 0) selected @endif>{{ $LANG['no'] ?? 'No' }} ({{ $LANG['gateway_live'] ?? '' }})</option>
+									</select>
 								</div>
 							</div>
 						</div>
@@ -645,27 +682,27 @@
 				<div class="mb-3">
 					<label class="form-label">{{ $LANG['bank_account_name'] ?? 'Account Name' }}</label>
 					<input type="text" name="bank_account_name" value="{{ $biller['bank_account_name'] ?? '' }}" class="form-control" />
-					<small class="form-hint">{{ $LANG['bank_account_name_hint'] ?? 'Legal name on the account' }} &mdash; Token: <code>{biller.bank_account_name}</code></small>
+					<small class="form-hint">{{ $LANG['bank_account_name_hint'] ?? 'Legal name on the account' }} &mdash; {{ $LANG['token'] ?? '' }}: <code>{biller.bank_account_name}</code></small>
 				</div>
 				<div class="mb-3">
 					<label class="form-label">{{ $LANG['bank_name'] ?? 'Bank Name' }}</label>
 					<input type="text" name="bank_name" value="{{ $biller['bank_name'] ?? '' }}" class="form-control" />
-					<small class="form-hint">{{ $LANG['bank_name_hint'] ?? 'Name of the bank or financial institution' }} &mdash; Token: <code>{biller.bank_name}</code></small>
+					<small class="form-hint">{{ $LANG['bank_name_hint'] ?? 'Name of the bank or financial institution' }} &mdash; {{ $LANG['token'] ?? '' }}: <code>{biller.bank_name}</code></small>
 				</div>
 				<div class="mb-3">
 					<label class="form-label">{{ $LANG['bank_account_number'] ?? 'Account Number / IBAN' }}</label>
 					<input type="text" name="bank_account_number" value="{{ $biller['bank_account_number'] ?? '' }}" class="form-control" />
-					<small class="form-hint">{{ $LANG['bank_account_number_hint'] ?? 'IBAN (EU) or local account number' }} &mdash; Token: <code>{biller.bank_account_number}</code></small>
+					<small class="form-hint">{{ $LANG['bank_account_number_hint'] ?? 'IBAN (EU) or local account number' }} &mdash; {{ $LANG['token'] ?? '' }}: <code>{biller.bank_account_number}</code></small>
 				</div>
 				<div class="mb-3">
 					<label class="form-label">{{ $LANG['bank_routing_sort_code'] ?? 'Routing / Sort Code' }}</label>
 					<input type="text" name="bank_routing_sort_code" value="{{ $biller['bank_routing_sort_code'] ?? '' }}" class="form-control" />
-					<small class="form-hint">{{ $LANG['bank_routing_sort_code_hint'] ?? 'BSB (AU), ABA (US), Sort Code (UK), Transit (CA) — leave blank if using IBAN' }} &mdash; Token: <code>{biller.bank_routing_sort_code}</code></small>
+					<small class="form-hint">{{ $LANG['bank_routing_sort_code_hint'] ?? 'BSB (AU), ABA (US), Sort Code (UK), Transit (CA) — leave blank if using IBAN' }} &mdash; {{ $LANG['token'] ?? '' }}: <code>{biller.bank_routing_sort_code}</code></small>
 				</div>
 				<div class="mb-3">
 					<label class="form-label">{{ $LANG['bank_swift_bic'] ?? 'SWIFT / BIC' }}</label>
 					<input type="text" name="bank_swift_bic" value="{{ $biller['bank_swift_bic'] ?? '' }}" class="form-control" />
-					<small class="form-hint">{{ $LANG['bank_swift_bic_hint'] ?? 'Bank identifier — universal for international transfers' }} &mdash; Token: <code>{biller.bank_swift_bic}</code></small>
+					<small class="form-hint">{{ $LANG['bank_swift_bic_hint'] ?? 'Bank identifier — universal for international transfers' }} &mdash; {{ $LANG['token'] ?? '' }}: <code>{biller.bank_swift_bic}</code></small>
 				</div>
 			</div>
 			<div id="bill-edit-custom" class="tab-pane" role="tabpanel">
@@ -693,7 +730,6 @@
 					</label>
 					<input type="text" name="custom_field4" value="{{ $biller['custom_field4'] ?? '' }}" class="form-control" />
 				</div>
-				@showCustomFields(1, get('id'))
 			</div>
 			<div id="bill-edit-taxids" class="tab-pane" role="tabpanel">
 				<div class="row g-3">
@@ -726,20 +762,20 @@
 		<div id="bill-edit-invoice" class="tab-pane" role="tabpanel">
 			<div class="mb-3">
 				<label class="form-label">{{ $LANG['biller_invoice_prefix'] ?? 'Invoice ID Prefix' }}</label>
-				<input type="text" name="biller_invoice_prefix" value="{{ $biller['biller_invoice_prefix'] ?? '' }}" class="form-control" placeholder="e.g. RNP-" />
-				<div class="form-text">Optional prefix prepended to invoice IDs from this biller (e.g. RNP- → RNP-INV-000345).</div>
+				<input type="text" name="biller_invoice_prefix" value="{{ $biller['biller_invoice_prefix'] ?? '' }}" class="form-control" placeholder="{{ $LANG['eg'] ?? '' }} RNP-" />
+				<div class="form-text">{{ $LANG['biller_prefix_hint'] ?? '' }}</div>
 			</div>
 			<div class="mb-3">
 				<label class="form-label">{{ $LANG['logo_file'] ?? '' }}
 						<a class="cluetip" href="#" rel="index.php?module=documentation&amp;view=view&amp;page=help_insert_biller_text" title="{{ $LANG['logo_file'] ?? '' }}"><i class="ti ti-help"></i></a>
 					</label>
 					@if(!empty($biller['logo']))
-						<img src="index.php?module=billers&amp;view=logo&amp;id={{ $biller['id'] }}" alt="Current logo" class="img-fluid mb-2 d-block" style="max-height:80px">
+						<img src="index.php?module=billers&amp;view=logo&amp;id={{ $biller['id'] }}" alt="{{ $LANG['current_logo'] ?? '' }}" class="img-fluid mb-2 d-block" style="max-height:80px">
 					@endif
 					<input type="hidden" name="existing_logo" value="{{ $biller['logo'] ?? '' }}">
 					<input type="file" name="logo_file" accept="image/png,image/jpeg,image/gif,image/webp" class="form-control mb-2">
-					<small class="form-hint">Max 2MB. PNG, JPG, GIF, or WebP. Upload replaces current logo.</small>
-					{html_options name=logo output=$files values=$files selected=$biller['logo'] class="form-select"}
+					<small class="form-hint">{{ $LANG['logo_hint'] ?? '' }} {{ $LANG['logo_replace_hint'] ?? '' }}</small>
+					{!! blade_html_options(['name' => 'logo', 'output' => $files, 'values' => $files, 'selected' => $biller['logo'], 'class' => "form-select"]) !!}
 				</div>
 				<div class="mb-3">
 					<label class="form-label">{{ $LANG['invoice_footer'] ?? '' }}</label>

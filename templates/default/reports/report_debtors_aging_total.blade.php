@@ -63,7 +63,7 @@
 							<i class="ti ti-clock me-1"></i>{{ $bucket }}
 						</span>
 					</td>
-					<td class="text-secondary">{{ ($curr)|si_currency_display }}{{ !empty($period['currency_code']) ? ' ' . $period['currency_code'] : ($curr ? '' : '-') }}</td>
+					<td class="text-secondary">{{ CurrencySignHelper::forDisplay($curr) }}{{ !empty($period['currency_code']) ? ' ' . $period['currency_code'] : ($curr ? '' : '-') }}</td>
 					<td class="text-end">{!! CurrencySignHelper::format($period['inv_total'] ?? 0, $curr, '', $period['currency_code'] ?? '') !!}</td>
 					<td class="text-end text-secondary">{!! CurrencySignHelper::format($period['inv_paid'] ?? 0, $curr, '', $period['currency_code'] ?? '') !!}</td>
 					<td class="text-end fw-bold {{ $c['text'] }}">{!! CurrencySignHelper::format($period['inv_owing'] ?? 0, $curr, '', $period['currency_code'] ?? '') !!}</td>

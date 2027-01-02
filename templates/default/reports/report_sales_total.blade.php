@@ -75,62 +75,13 @@
 </div>
 
 @if($showChart)
+@include('templates.default.partials.chart_scripts')
 <script>
-(function () {
-	var labels  = @json(array_column($chartData, 'template'));
-	var amounts = @json(array_map(function($r){ return (float)($r['sum_total'] ?? 0); }, $chartData));
-	var counts  = @json(array_map(function($r){ return (int)($r['count'] ?? 0); }, $chartData));
-	var salesLbl = @json($LANG['total_sales'] ?? 'Total Sales');
-	var invLbl   = @json($LANG['invoices'] ?? 'Invoices');
-
-	function cssVar(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim() || ''; }
-
-	function buildOptions() {
-		var isDark    = document.documentElement.getAttribute('data-bs-theme') === 'dark';
-		var success   = cssVar('--tblr-success')      || '#2fb344';
-		var bodyColor = cssVar('--tblr-body-color')   || (isDark ? '#c8d3e1' : '#1d273b');
-		var borderCol = cssVar('--tblr-border-color') || (isDark ? '#3d4555' : '#e6e7e9');
-		return {
-			chart: {
-				type: 'bar', fontFamily: 'inherit', height: 240,
-				toolbar: { show: false }, animations: { enabled: false },
-				background: 'transparent'
-			},
-			series: [{ name: salesLbl, data: amounts }],
-			xaxis: {
-				categories: labels,
-				labels: { style: { colors: bodyColor } },
-				axisBorder: { color: borderCol }, axisTicks: { color: borderCol }
-			},
-			yaxis: {
-				labels: { style: { colors: bodyColor }, formatter: function(v){ return v.toLocaleString(); } }
-			},
-			colors: [success],
-			plotOptions: { bar: { borderRadius: 4, columnWidth: '55%' } },
-			dataLabels: { enabled: false },
-			grid: { borderColor: borderCol, strokeDashArray: 4 },
-			tooltip: {
-				theme: isDark ? 'dark' : 'light',
-				y: { formatter: function(v){ return v.toLocaleString(); } }
-			}
-		};
-	}
-
-	function initChart() {
-		var chart = new ApexCharts(document.getElementById('chart-sales-total'), buildOptions());
-		chart.render();
-		document.documentElement.addEventListener('si-theme-changed', function () {
-			chart.updateOptions(buildOptions(), true, true);
-		});
-	}
-
-	if (typeof ApexCharts !== 'undefined') { initChart(); }
-	else {
-		var s = document.createElement('script');
-		s.src = './templates/default/vendor/apexcharts/apexcharts.min.js';
-		s.onload = initChart;
-		document.head.appendChild(s);
-	}
-})();
+siChart('chart-sales-total', {
+	type: 'bar',
+	height: 240,
+	labels: @json(array_column($chartData, 'template')),
+	series: [{ name: @json($LANG['total_sales'] ?? 'Total Sales'), color: 'success', data: @json(array_map(fn ($r) => (float) ($r['sum_total'] ?? 0), $chartData)) }]
+});
 </script>
 @endif

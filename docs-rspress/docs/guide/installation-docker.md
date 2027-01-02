@@ -246,7 +246,7 @@ The Docker image is built with a **multi-stage Dockerfile**:
 
 1. **Stage 1 (Node.js)**: Installs npm dependencies and copies frontend vendor assets into `templates/default/vendor/`. This stage is throwaway: only the built assets are kept.
 
-2. **Stage 2 (PHP-FPM + Nginx)**: Alpine Linux with PHP 8.2, Nginx, and all required PHP extensions. Copies frontend assets from Stage 1, installs Composer dependencies, and configures Nginx to serve the application.
+2. **Stage 2 (PHP-FPM + Nginx)**: Alpine Linux with PHP 8.4, Nginx, and all required PHP extensions. Copies frontend assets from Stage 1, installs Composer dependencies, and configures Nginx to serve the application.
 
 The final image contains **no Node.js**: only the compiled vendor assets. This keeps the image small and secure.
 

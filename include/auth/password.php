@@ -377,11 +377,3 @@ function auth_detect_schema()
     }
     return 'oldest';
 }
-
-/**
- * @deprecated Use auth_authenticate_staff_user() for the shared login page.
- */
-function auth_authenticate_user($email, $password)
-{
-    return auth_authenticate_staff_user($email, $password);
-}

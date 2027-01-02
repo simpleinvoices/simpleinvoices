@@ -19,7 +19,7 @@
 @endphp
 @include('shared.save_alert', [
 	'success' => ($saved == true),
-	'title' => ($saved == true) ? 'Customer saved' : 'Customer not saved',
+	'title' => ($saved == true) ? ($LANG['saved'] ?? '') : ($LANG['not_saved'] ?? ''),
 	'message' => outhtml(($saved == true) ? ($LANG['save_customer_success'] ?? '') : $customerFailMsg)
 ])
 @if(post('from_wizard') == '1' && $saved)

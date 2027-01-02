@@ -33,7 +33,7 @@ if ($is_uuid) {
     $domain_id = (int)($biller['domain_id'] ?? 1);
     $stream = S3LogoStore::getStream($domain_id, $logo);
     if ($stream !== null && is_resource($stream)) {
-        $mime = S3LogoStore::getMimeType($domain_id, $logo) ?: 'image/png';
+        $mime = S3LogoStore::getMimeType($logo) ?: 'image/png';
         $cacheSeconds = 86400;
         header('Content-Type: ' . $mime);
         header('Cache-Control: public, max-age=' . $cacheSeconds);
@@ -46,14 +46,7 @@ if ($is_uuid) {
 
 $localPath = './templates/invoices/logos/' . basename($logo);
 if (file_exists($localPath)) {
-    $ext = strtolower(pathinfo($localPath, PATHINFO_EXTENSION));
-    $mimeMap = [
-        'png'  => 'image/png',
-        'jpg'  => 'image/jpeg',
-        'jpeg' => 'image/jpeg',
-        'gif'  => 'image/gif',
-    ];
-    $mime = $mimeMap[$ext] ?? 'image/png';
+    $mime = S3LogoStore::getMimeType($localPath) ?: 'image/png';
     $cacheSeconds = 86400;
     header('Content-Type: ' . $mime);
     header('Cache-Control: public, max-age=' . $cacheSeconds);

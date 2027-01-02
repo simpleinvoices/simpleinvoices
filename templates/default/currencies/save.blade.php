@@ -9,7 +9,7 @@
 @if(isset($saved) && $saved !== null)
 @include('shared.save_alert', [
 	'success' => ($saved == true),
-	'title' => ($saved == true) ? 'Currency saved' : 'Currency not saved',
+	'title' => ($saved == true) ? ($LANG['saved'] ?? '') : ($LANG['not_saved'] ?? ''),
 	'message' => outhtml(($saved == true) ? 'Currency has been saved successfully.' : 'Failed to save currency. Please check all required fields.')
 ])
 @if($saved == true && isset($redirect))

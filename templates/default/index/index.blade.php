@@ -182,17 +182,6 @@
                             <form method="post" action="index.php?module=billers&amp;view=add">
                                 <input type="hidden" name="op"          value="insert_biller">
                                 <input type="hidden" name="from_wizard" value="1">
-                                <input type="hidden" name="street_address2"        value="">
-                                <input type="hidden" name="mobile_phone"           value="">
-                                <input type="hidden" name="fax"                    value="">
-                                <input type="hidden" name="logo"                   value="">
-                                <input type="hidden" name="footer"                 value="">
-                                <input type="hidden" name="paymentsgateway_api_id" value="">
-                                <input type="hidden" name="notes"                  value="">
-                                <input type="hidden" name="custom_field1"          value="">
-                                <input type="hidden" name="custom_field2"          value="">
-                                <input type="hidden" name="custom_field3"          value="">
-                                <input type="hidden" name="custom_field4"          value="">
                                 <input type="hidden" name="enabled"                value="1">
 
                                 <input type="hidden" name="tax_id_label_2"         value="{{ $wizard_default_tax_id_label_2 ?? '' }}">
@@ -514,9 +503,9 @@
                         ['label' => 'Mollie', 'provider' => 'ideal'],
                         ['label' => 'Authorize.net', 'provider' => 'authorize'],
                         ['label' => ($LANG['eway_rapid'] ?? 'eWay Rapid'), 'provider' => 'eway'],
-                        ['label' => ($LANG['paymentsgateway_modern'] ?? 'Payments Gateway'), 'provider' => 'sage'],
+                        ['label' => ($LANG['paymentsgateway_modern'] ?? 'Forte'), 'provider' => 'sage'],
                         ['label' => 'Ko-fi', 'provider' => 'cash-app'],
-                        ['label' => ($LANG['coinbase_commerce'] ?? 'Coinbase Commerce'), 'provider' => 'bitcoin'],
+                        ['label' => ($LANG['coinbase_commerce'] ?? 'Coinbase Business'), 'provider' => 'bitcoin'],
                         ['label' => 'Adyen', 'provider' => 'adyen'],
                     ];
                 @endphp
@@ -907,7 +896,7 @@
                     @if(!empty($dash_all_invoices_paid))
                         <div class="card-header py-2 px-3 flex-shrink-0">
                             <div class="d-flex align-items-center flex-wrap gap-2">
-                                <span class="text-uppercase text-secondary fw-semibold" style="font-size:.65rem;letter-spacing:.08em">Invoices Paid</span>
+                                <span class="text-uppercase text-secondary fw-semibold" style="font-size:.65rem;letter-spacing:.08em">{{ $LANG['invoices_paid'] ?? '' }}</span>
                                 <span class="badge bg-success-lt text-success border border-success border-opacity-25" title="{{ $LANG['paid'] ?? 'Paid' }}">
                                     <i class="ti ti-check"></i>
                                 </span>
@@ -920,7 +909,7 @@
                     @else
                         <div class="card-body py-2 px-3 d-flex flex-column flex-grow-1 justify-content-center">
                             <div class="d-flex align-items-center mb-1 flex-shrink-0">
-                                <span class="text-uppercase text-secondary fw-semibold" style="font-size:.65rem;letter-spacing:.08em">Invoices Paid</span>
+                                <span class="text-uppercase text-secondary fw-semibold" style="font-size:.65rem;letter-spacing:.08em">{{ $LANG['invoices_paid'] ?? '' }}</span>
                                 <a href="index.php?module=reports&amp;view=report_debtors_by_aging" class="ms-auto text-secondary lh-1" title="{{ $LANG['run_report'] ?? 'Run report' }}">
                                     <i class="ti ti-window-maximize" style="font-size:.9rem"></i>
                                 </a>
@@ -928,7 +917,7 @@
                     @endif
                         <div class="h1 mb-1">{{ $dash_paid_pct ?? 0 }}%</div>
                         <div class="text-secondary small mb-2">
-                            {{ $dash_paid_inv_count ?? 0 }} of {{ $dash_total_inv_count ?? 0 }} invoices fully paid
+                            {{ strtr($LANG['invoices_fully_paid'] ?? '', ['{paid}' => $dash_paid_inv_count ?? 0, '{total}' => $dash_total_inv_count ?? 0]) }}
                         </div>
                         <div class="progress flex-shrink-0" style="height:6px">
                             <div class="progress-bar bg-primary" role="progressbar"
@@ -942,7 +931,7 @@
                 <div class="card overflow-hidden h-100 d-flex flex-column">
                     <div class="card-body py-2 px-3 pb-1 flex-shrink-0">
                         <div class="d-flex align-items-center mb-1">
-                            <span class="text-uppercase text-secondary fw-semibold" style="font-size:.65rem;letter-spacing:.08em">Invoice Revenue</span>
+                            <span class="text-uppercase text-secondary fw-semibold" style="font-size:.65rem;letter-spacing:.08em">{{ $LANG['invoice_revenue'] ?? '' }}</span>
                             <a href="index.php?module=reports&amp;view=report_sales_total" class="ms-auto text-secondary lh-1" title="{{ $LANG['run_report'] ?? 'Run report' }}">
                                 <i class="ti ti-window-maximize" style="font-size:.9rem"></i>
                             </a>
@@ -1149,7 +1138,7 @@
         <div class="card overflow-hidden">
             <div class="card-body py-2 px-3 pb-1">
                 <div class="d-flex align-items-center mb-1">
-                    <span class="text-uppercase text-secondary fw-semibold" style="font-size:.65rem;letter-spacing:.08em">Payments</span>
+                    <span class="text-uppercase text-secondary fw-semibold" style="font-size:.65rem;letter-spacing:.08em">{{ $LANG['payments'] ?? '' }}</span>
                     <a href="index.php?module=reports&amp;view=report_sales_by_periods" class="ms-auto text-secondary lh-1" title="{{ $LANG['run_report'] ?? 'Run report' }}">
                         <i class="ti ti-window-maximize" style="font-size:.9rem"></i>
                     </a>
@@ -1165,12 +1154,12 @@
         <div class="card overflow-hidden">
             <div class="card-body py-2 px-3 pb-1">
                 <div class="d-flex align-items-center mb-1">
-                    <span class="text-uppercase text-secondary fw-semibold" style="font-size:.65rem;letter-spacing:.08em">Invoice &amp; Payment Volume</span>
+                    <span class="text-uppercase text-secondary fw-semibold" style="font-size:.65rem;letter-spacing:.08em">{{ $LANG['invoice_payment_volume'] ?? '' }}</span>
                     <a href="index.php?module=reports&amp;view=report_sales_by_periods" class="ms-auto text-secondary lh-1" title="{{ $LANG['run_report'] ?? 'Run report' }}">
                         <i class="ti ti-window-maximize" style="font-size:.9rem"></i>
                     </a>
                 </div>
-                <div class="h2 mb-0">{{ number_format($dash_total_inv_volume ?? 0) }} <span class="fs-6 fw-normal text-secondary">inv &middot; {{ number_format($dash_total_pmt_volume ?? 0) }} pmt</span></div>
+                <div class="h2 mb-0">{{ number_format($dash_total_inv_volume ?? 0) }} <span class="fs-6 fw-normal text-secondary">{{ $LANG['invoices_short'] ?? '' }} &middot; {{ number_format($dash_total_pmt_volume ?? 0) }} {{ $LANG['payments_short'] ?? '' }}</span></div>
             </div>
             <div id="sparkline-volume" style="height:40px"></div>
         </div>
@@ -1239,7 +1228,7 @@
     </div>
 </div>
 
-<script src="{{ $siUrl }}/templates/default/vendor/apexcharts/apexcharts.min.js"></script>
+@include('templates.default.partials.chart_scripts')
 <script>
 (function () {
     var labels         = @json($chart_labels ?? []);
@@ -1264,117 +1253,44 @@
     var currKeys       = Object.keys(last12ByCurr);
     var multiCurr      = currKeys.length > 1;
 
-    // Two-tone pairs per currency: invoices/payments share a hue, different currencies get different hues
-    var currPalettes = [
-        ['#45aaf2', '#2fb344'],
-        ['#f59f00', '#fd7e14'],
-        ['#7048e8', '#ae3ec9'],
-        ['#e03131', '#d6336c'],
-        ['#0ca678', '#099268'],
-    ];
-
-    function cssVar(name) {
-        return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    function money(sign) {
+        return function (v) { return siFmtCurr(v, sign, dashCurrPos); };
     }
 
-    function buildOptions(period) {
-        var isDark    = document.documentElement.getAttribute('data-bs-theme') === 'dark';
-        var primary   = cssVar('--tblr-primary')      || '#45aaf2';
-        var success   = cssVar('--tblr-success')      || '#2fb344';
-        var bodyColor = cssVar('--tblr-body-color')   || '#1d273b';
-        var borderCol = cssVar('--tblr-border-color') || '#e6e7e9';
-        var catLabels = period === 'last12' ? (last12.labels || []) : labels;
-        var series = [], seriesSigns = [], colors = [];
+    /** One pair of lines or bars (invoices and payments) for each currency. */
+    function pairs(list) {
+        var series = [];
+        list.forEach(function (c) {
+            var suffix = multiCurr && c.code ? ' (' + c.code + ')' : '';
+            series.push({ name: invoiceLabel + suffix, data: c.invoices || [], color: multiCurr ? undefined : 'primary', format: money(c.sign) });
+            series.push({ name: paymentLabel + suffix, data: c.payments || [], color: multiCurr ? undefined : 'success', format: money(c.sign) });
+        });
+        return series;
+    }
 
-        if (multiCurr) {
-            currKeys.forEach(function (k, ci) {
-                var meta   = last12ByCurr[k] || {};
-                var sign   = meta.decoded_sign || '';
-                var code   = meta.code || '';
-                var suffix = code ? ' (' + code + ')' : '';
-                var pair   = currPalettes[ci % currPalettes.length];
-                var invData, payData;
-                if (period === 'last12') {
-                    invData = meta.invoices || [];
-                    payData = meta.payments || [];
-                } else {
-                    var pack = ((datasetsByCurr[k] || {})[period]) || ((datasetsByCurr[k] || {})[String(period)]) || {};
-                    invData = pack.invoices || [];
-                    payData = pack.payments || [];
-                }
-                series.push({ name: invoiceLabel + suffix, data: invData });
-                seriesSigns.push(sign);
-                colors.push(pair[0]);
-                series.push({ name: paymentLabel + suffix, data: payData });
-                seriesSigns.push(sign);
-                colors.push(pair[1]);
-            });
-        } else {
-            var invData, payData;
-            if (period === 'last12') {
-                invData = last12.invoices || [];
-                payData = last12.payments || [];
-            } else {
-                var pack = datasets[period] || datasets[String(period)] || {};
-                invData = pack.invoices || [];
-                payData = pack.payments || [];
-            }
-            series = [{ name: invoiceLabel, data: invData }, { name: paymentLabel, data: payData }];
-            seriesSigns = [dashCurrSign, dashCurrSign];
-            colors = [primary, success];
+    function monthly(period) {
+        var recent = period === 'last12';
+        var list = multiCurr ? currKeys.map(function (k) {
+            var meta = last12ByCurr[k] || {};
+            var data = recent ? meta : ((datasetsByCurr[k] || {})[period] || {});
+            return { sign: meta.decoded_sign, code: meta.code, invoices: data.invoices, payments: data.payments };
+        }) : [Object.assign({ sign: dashCurrSign }, recent ? last12 : datasets[period])];
+        return { type: 'area', height: 200, labels: recent ? (last12.labels || []) : labels, series: pairs(list) };
+    }
+
+    function yearly() {
+        function column(years, name) {
+            return annualYears.map(function (y) { return (years[y] || {})[name] || 0; });
         }
-
-        return {
-            chart: {
-                type: 'area',
-                fontFamily: 'inherit',
-                height: 200,
-                toolbar: { show: false },
-                animations: { enabled: false },
-                background: 'transparent'
-            },
-            series: series,
-            xaxis: {
-                categories: catLabels,
-                labels: { style: { colors: bodyColor } },
-                axisBorder: { color: borderCol },
-                axisTicks: { color: borderCol }
-            },
-            yaxis: {
-                labels: {
-                    style: { colors: bodyColor },
-                    formatter: function (v) { return siFmtCurr(v, seriesSigns[0] || dashCurrSign, dashCurrPos); }
-                }
-            },
-            colors: colors,
-            stroke: { width: 2, curve: 'smooth' },
-            fill: {
-                type: 'gradient',
-                gradient: { opacityFrom: 0.15, opacityTo: 0.01 }
-            },
-            legend: {
-                show: true,
-                position: 'bottom',
-                labels: { colors: bodyColor }
-            },
-            dataLabels: { enabled: false },
-            grid: { borderColor: borderCol, strokeDashArray: 4 },
-            tooltip: {
-                theme: isDark ? 'dark' : 'light',
-                y: {
-                    formatter: function (v, opts) {
-                        var sign = seriesSigns[opts && opts.seriesIndex] !== undefined
-                            ? seriesSigns[opts.seriesIndex] : dashCurrSign;
-                        return siFmtCurr(v, sign, dashCurrPos);
-                    }
-                }
-            }
-        };
+        var list = multiCurr ? Object.keys(annualByCurr).map(function (k) {
+            var entry = annualByCurr[k] || {}, meta = entry.meta || {}, years = entry.years || {};
+            return { sign: meta.decoded_sign, code: meta.code, invoices: column(years, 'invoices'), payments: column(years, 'payments') };
+        }) : [{ sign: dashCurrSign, invoices: column(annualTotals, 'invoices'), payments: column(annualTotals, 'payments') }];
+        return { type: 'bar', height: 200, labels: annualYears, series: pairs(list) };
     }
 
     var currentPeriod = 'last12';
-    var chart = new ApexCharts(document.getElementById('chart-dashboard'), buildOptions(currentPeriod));
-    chart.render();
+    var chart = siChart('chart-dashboard', monthly(currentPeriod));
 
     document.querySelectorAll('#chart-year-selector .dropdown-item').forEach(function (item) {
         item.addEventListener('click', function (e) {
@@ -1387,252 +1303,37 @@
                 currentPeriod = parseInt(this.dataset.year, 10);
                 if (btn) btn.textContent = String(this.dataset.year);
             }
-            chart.updateOptions(buildOptions(currentPeriod), true, true);
+            chart.update(monthly(currentPeriod));
             document.querySelectorAll('#chart-year-selector .dropdown-item').forEach(function (el) {
                 el.classList.toggle('active', el === item);
             });
         });
     });
 
-    document.documentElement.addEventListener('si-theme-changed', function () {
-        chart.updateOptions(buildOptions(currentPeriod), true, true);
-        annualChart.updateOptions(buildAnnualOptions(), true, true);
-        if (agingChart) {
-            agingChart.updateOptions(buildAgingOptions(), true, true);
-        }
+    siChart('chart-annual', yearly());
+
+    // Missing when nothing is owed: a message is shown instead.
+    var aging = @json($aging_chart ?? []);
+    siChart('chart-aging', {
+        type: 'donut',
+        height: 260,
+        total: @json($LANG['total'] ?? 'Total'),
+        labels: aging.map(function (b) { return b.label; }),
+        colors: ['good', 'warning', 'serious', 'critical', 'worst'],
+        format: money(dashCurrSign),
+        series: [{ name: @json($LANG['total'] ?? 'Total'), data: aging.map(function (b) { return b.amount; }) }]
     });
 
-    // Annual bar chart
-    function buildAnnualOptions() {
-        var isDark    = document.documentElement.getAttribute('data-bs-theme') === 'dark';
-        var primary   = cssVar('--tblr-primary')      || '#45aaf2';
-        var success   = cssVar('--tblr-success')      || '#2fb344';
-        var bodyColor = cssVar('--tblr-body-color')   || '#1d273b';
-        var borderCol = cssVar('--tblr-border-color') || '#e6e7e9';
-        var series = [], seriesSigns = [], colors = [];
-
-        if (multiCurr) {
-            Object.keys(annualByCurr).forEach(function (k, ci) {
-                var entry  = annualByCurr[k] || {};
-                var meta   = entry.meta || {};
-                var years  = entry.years || {};
-                var sign   = meta.decoded_sign || '';
-                var code   = meta.code || '';
-                var suffix = code ? ' (' + code + ')' : '';
-                var pair   = currPalettes[ci % currPalettes.length];
-                series.push({ name: invoiceLabel + suffix, data: annualYears.map(function (y) { return (years[y] || {}).invoices || 0; }) });
-                seriesSigns.push(sign);
-                colors.push(pair[0]);
-                series.push({ name: paymentLabel + suffix, data: annualYears.map(function (y) { return (years[y] || {}).payments || 0; }) });
-                seriesSigns.push(sign);
-                colors.push(pair[1]);
-            });
-        } else {
-            series = [
-                { name: invoiceLabel, data: annualYears.map(function (y) { return (annualTotals[y] || {}).invoices || 0; }) },
-                { name: paymentLabel, data: annualYears.map(function (y) { return (annualTotals[y] || {}).payments || 0; }) }
-            ];
-            seriesSigns = [dashCurrSign, dashCurrSign];
-            colors = [primary, success];
-        }
-
-        return {
-            chart: {
-                type: 'bar',
-                fontFamily: 'inherit',
-                height: 200,
-                toolbar: { show: false },
-                animations: { enabled: false },
-                background: 'transparent'
-            },
-            series: series,
-            xaxis: {
-                categories: annualYears,
-                labels: { style: { colors: bodyColor } },
-                axisBorder: { color: borderCol },
-                axisTicks: { color: borderCol }
-            },
-            yaxis: {
-                labels: {
-                    style: { colors: bodyColor },
-                    formatter: function (v) { return siFmtCurr(v, seriesSigns[0] || dashCurrSign, dashCurrPos); }
-                }
-            },
-            colors: colors,
-            plotOptions: {
-                bar: { columnWidth: '60%', borderRadius: 3 }
-            },
-            legend: {
-                show: true,
-                position: 'bottom',
-                labels: { colors: bodyColor }
-            },
-            dataLabels: { enabled: false },
-            grid: { borderColor: borderCol, strokeDashArray: 4 },
-            tooltip: {
-                theme: isDark ? 'dark' : 'light',
-                y: {
-                    formatter: function (v, opts) {
-                        var sign = seriesSigns[opts && opts.seriesIndex] !== undefined
-                            ? seriesSigns[opts.seriesIndex] : dashCurrSign;
-                        return siFmtCurr(v, sign, dashCurrPos);
-                    }
-                }
-            }
-        };
+    // Small charts on the cards
+    function spark(id, type, series) {
+        siChart(id, { type: type, spark: true, height: 40, labels: series[0].data.map(function (_, i) { return i; }), series: series });
     }
-
-    var annualChart = new ApexCharts(document.getElementById('chart-annual'), buildAnnualOptions());
-    annualChart.render();
-
-    // Debtor aging radial chart (skipped when all invoices paid and nothing owing - static success UI instead)
-    var agingData = @json($aging_chart ?? []);
-    var dashAgingAllClear = @json(!empty($dash_aging_all_clear));
-
-    function buildAgingOptions() {
-        var isDark    = document.documentElement.getAttribute('data-bs-theme') === 'dark';
-        var bodyColor = cssVar('--tblr-body-color')   || '#1d273b';
-        var borderCol = cssVar('--tblr-border-color') || '#e6e7e9';
-
-        var series  = agingData.map(function (b) { return b.percent; });
-        var labels  = agingData.map(function (b) { return b.label; });
-        var amounts = agingData.map(function (b) { return b.amount; });
-
-        return {
-            chart: {
-                type: 'radialBar',
-                fontFamily: 'inherit',
-                height: 200,
-                toolbar: { show: false },
-                animations: { enabled: false },
-                background: 'transparent'
-            },
-            series: series,
-            labels: labels,
-            colors: ['#2fb344', '#f59f00', '#f76707', '#e67700', '#e03131'],
-            plotOptions: {
-                radialBar: {
-                    offsetY: 0,
-                    startAngle: 0,
-                    endAngle: 270,
-                    hollow: { margin: 5, size: '30%' },
-                    track: { background: isDark ? '#2d3748' : '#f0f0f0' },
-                    dataLabels: {
-                        name: { fontSize: '11px', color: bodyColor },
-                        value: {
-                            fontSize: '12px',
-                            color: bodyColor,
-                            formatter: function (val, opts) {
-                                var idx = opts && opts.seriesIndex != null ? opts.seriesIndex : 0;
-                                return amounts[idx] !== undefined ? siFmtCurr(amounts[idx], dashCurrSign, dashCurrPos) : val + '%';
-                            }
-                        },
-                        total: {
-                            show: true,
-                            label: 'Total',
-                            color: bodyColor,
-                            formatter: function () {
-                                var t = agingData.reduce(function (s, b) { return s + b.amount; }, 0);
-                                return siFmtCurr(t, dashCurrSign, dashCurrPos);
-                            }
-                        }
-                    }
-                }
-            },
-            legend: { show: false },
-            tooltip: {
-                theme: isDark ? 'dark' : 'light',
-                y: {
-                    formatter: function (val, opts) {
-                        var idx = opts && opts.seriesIndex != null ? opts.seriesIndex : 0;
-                        return amounts[idx] !== undefined ? siFmtCurr(amounts[idx], dashCurrSign, dashCurrPos) : val + '%';
-                    }
-                }
-            }
-        };
-    }
-
-    var agingChart = null;
-    if (!dashAgingAllClear) {
-        var agingEl = document.getElementById('chart-aging');
-        if (agingEl) {
-            agingChart = new ApexCharts(agingEl, buildAgingOptions());
-            agingChart.render();
-        }
-    }
-
-    // ── Stat card sparklines ─────────────────────────────────────────────────
-    var sparkInvAmounts  = @json($alltime_inv_monthly ?? []);
-    var sparkPmtAmounts  = @json($alltime_pmt_monthly ?? []);
-    var sparkInvCounts   = @json($alltime_inv_counts  ?? []);
-    var sparkPmtCounts   = @json($alltime_pmt_counts  ?? []);
-
-    function buildAreaSparkOptions(color) {
-        var isDark = document.documentElement.getAttribute('data-bs-theme') === 'dark';
-        return {
-            chart: {
-                type: 'area',
-                height: 60,
-                toolbar: { show: false },
-                animations: { enabled: false },
-                background: 'transparent',
-                sparkline: { enabled: true }
-            },
-            stroke: { width: 2, curve: 'smooth' },
-            fill: { type: 'solid', opacity: 0.2 },
-            colors: [color],
-            dataLabels: { enabled: false },
-            tooltip: { theme: isDark ? 'dark' : 'light', x: { show: false } }
-        };
-    }
-
-    function buildBarSparkOptions() {
-        var isDark = document.documentElement.getAttribute('data-bs-theme') === 'dark';
-        return {
-            chart: {
-                type: 'bar',
-                sparkline: { enabled: true },
-                height: 50,
-                animations: { enabled: false },
-                background: 'transparent'
-            },
-            colors: ['#45aaf2', '#2fb344'],
-            stroke:      { width: 0 },
-            fill:        { type: 'solid' },
-            plotOptions: { bar: { columnWidth: '85%', borderRadius: 1 } },
-            dataLabels:  { enabled: false },
-            tooltip: { theme: isDark ? 'dark' : 'light', x: { show: false } }
-        };
-    }
-
-    var spInv = new ApexCharts(document.getElementById('sparkline-invoices'),
-        Object.assign(buildAreaSparkOptions('#45aaf2'), {
-            series: [{ name: invoiceLabel, data: sparkInvAmounts }]
-        }));
-    spInv.render();
-
-    var spPmt = new ApexCharts(document.getElementById('sparkline-payments'),
-        Object.assign(buildAreaSparkOptions('#2fb344'), {
-            series: [{ name: paymentLabel, data: sparkPmtAmounts }]
-        }));
-    spPmt.render();
-
-    var spVol = new ApexCharts(document.getElementById('sparkline-volume'),
-        Object.assign(buildBarSparkOptions(), {
-            series: [
-                { name: invoiceLabel, data: sparkInvCounts },
-                { name: paymentLabel, data: sparkPmtCounts }
-            ]
-        }));
-    spVol.render();
-
-    document.documentElement.addEventListener('si-theme-changed', function () {
-        var t = { tooltip: { theme: document.documentElement.getAttribute('data-bs-theme') === 'dark' ? 'dark' : 'light' } };
-        spInv.updateOptions(t);
-        spPmt.updateOptions(t);
-        spVol.updateOptions(t);
-    });
-
+    spark('sparkline-invoices', 'area', [{ name: invoiceLabel, color: 'primary', data: @json($alltime_inv_monthly ?? []), format: money(dashCurrSign) }]);
+    spark('sparkline-payments', 'area', [{ name: paymentLabel, color: 'success', data: @json($alltime_pmt_monthly ?? []), format: money(dashCurrSign) }]);
+    spark('sparkline-volume', 'bar', [
+        { name: invoiceLabel, color: 'primary', data: @json($alltime_inv_counts ?? []) },
+        { name: paymentLabel, color: 'success', data: @json($alltime_pmt_counts ?? []) }
+    ]);
 })();
 </script>
 @endif

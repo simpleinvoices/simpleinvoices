@@ -19,7 +19,7 @@
 <div class="card">
 	<div class="card-body">
 		<div class="mb-3">
-			<label class="form-label">Payment type description
+			<label class="form-label">{{ $LANG['payment_type_description'] ?? '' }}
 			<a class="cluetip" href="#" rel="index.php?module=documentation&amp;view=view&amp;page=help_required_field" title="{{ $LANG['required_field'] ?? '' }}">
 				<i class="ti ti-asterisk text-danger"></i>
 			</a>

@@ -25,7 +25,7 @@ class MollieGateway extends AbstractGateway {
         $params = [
             'amount'      => [
                 'currency' => strtoupper($currencyCode),
-                'value'    => number_format($amount, 2, '.', ''),
+                'value'    => self::formatAmount($amount, $currencyCode),
             ],
             'description' => $description ?: 'Invoice ' . $invoiceRef,
             'redirectUrl' => $successUrl,

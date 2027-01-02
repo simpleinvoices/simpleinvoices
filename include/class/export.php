@@ -2,6 +2,13 @@
 
 class export
 {
+    private const OFFICE_TYPES = [
+        'xlsx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        'ods'  => 'application/vnd.oasis.opendocument.spreadsheet',
+        'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'odt'  => 'application/vnd.oasis.opendocument.text',
+    ];
+
     public $format;
     public $file_type;
     public $file_location;
@@ -41,14 +48,10 @@ class export
                 if ($file_type === 'xls')  $file_type = 'xlsx';
                 if ($file_type === 'doc')  $file_type = 'docx';
 
-                if ($file_type === 'xlsx') {
-                    $this->exportXlsx($data);
-                } elseif ($file_type === 'docx') {
-                    $this->exportDocx($data);
-                } elseif ($file_type === 'ods') {
-                    $this->exportOds($data);
-                } elseif ($file_type === 'odt') {
-                    $this->exportOdt($data);
+                if (in_array($file_type, ['xlsx', 'ods'], true)) {
+                    $this->exportSpreadsheet($data, $file_type);
+                } elseif (in_array($file_type, ['docx', 'odt'], true)) {
+                    $this->exportDocument($data, $file_type);
                 } else {
                     // Fallback for any other file type: stream HTML as octet-stream
                     $invoice    = getInvoice($this->id, $this->domain_id);
@@ -78,7 +81,7 @@ class export
      * Clears output buffers, disables zlib compression, and sets Content-Length so clients
      * do not treat HTML warnings or partial gzip as part of the file.
      */
-    private function sendOfficeOpenXmlDownloadAndExit(string $path, string $mimeType, string $downloadName): void
+    private function sendOfficeFileAndExit(string $path, string $mimeType, string $downloadName): void
     {
         if (!is_readable($path)) {
             @unlink($path);
@@ -120,19 +123,33 @@ class export
         exit(0);
     }
 
-    /** XLSX from the same rendered HTML as print/PDF/DOCX (PhpSpreadsheet Reader\Html). */
-    private function exportXlsx($html = null): void
+    /** Save an Office file and send it as a download. */
+    private function download($writer, string $extension): void
     {
-        require_once('./vendor/autoload.php');
+        $tmp = tempnam(sys_get_temp_dir(), 'si_export_');
+        if ($tmp === false) {
+            throw new \RuntimeException('The export needs a folder for temporary files.');
+        }
+        try {
+            $writer->save($tmp);
+        } catch (\Throwable $e) {
+            @unlink($tmp);
+            throw $e;
+        }
+        $this->sendOfficeFileAndExit($tmp, self::OFFICE_TYPES[$extension], basename(($this->file_name ?: $this->module . $this->id) . '.' . $extension));
+    }
 
-        $htmlStr = is_string($html) ? trim($html) : '';
-        if ($htmlStr === '') {
-            throw new \RuntimeException('XLSX export requires rendered HTML.');
+    /** XLSX or ODS from the same HTML as the print view. */
+    private function exportSpreadsheet($html, string $extension): void
+    {
+        $html = is_string($html) ? trim($html) : '';
+        if ($html === '') {
+            throw new \RuntimeException('A spreadsheet export requires rendered HTML.');
         }
 
         $reader = new \PhpOffice\PhpSpreadsheet\Reader\Html();
         $reader->setAllowExternalImages(true);
-        $spreadsheet = $reader->loadFromString($htmlStr);
+        $spreadsheet = $reader->loadFromString($html);
 
         try {
             $spreadsheet->getActiveSheet()->setTitle(
@@ -142,33 +159,7 @@ class export
             // Keep the title from the HTML if rename fails (length / invalid characters).
         }
 
-        $filename = basename(($this->file_name ?: $this->module . $this->id) . '.xlsx');
-        $tmp      = @tempnam(sys_get_temp_dir(), 'sixls_');
-        if ($tmp === false) {
-            while (ob_get_level() > 0) {
-                ob_end_clean();
-            }
-            @ini_set('zlib.output_compression', '0');
-            header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-            header('Content-Disposition: attachment; filename="' . str_replace(['\\', '"'], ['\\\\', '\\"'], $filename) . '"');
-            header('Cache-Control: private, must-revalidate');
-            $writer = new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($spreadsheet);
-            $writer->save('php://output');
-            exit(0);
-        }
-
-        $writer = new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($spreadsheet);
-        try {
-            $writer->save($tmp);
-        } catch (\Throwable $e) {
-            @unlink($tmp);
-            throw $e;
-        }
-        $this->sendOfficeOpenXmlDownloadAndExit(
-            $tmp,
-            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-            $filename
-        );
+        $this->download(\PhpOffice\PhpSpreadsheet\IOFactory::createWriter($spreadsheet, ucfirst($extension)), $extension);
     }
 
     /**
@@ -262,11 +253,9 @@ class export
         return $inner !== '' ? $inner : $fragment;
     }
 
-    // Export invoice/payment as a real DOCX via PhpWord HTML import
-    private function exportDocx($html)
+    /** DOCX or ODT from the same HTML as the print view. */
+    private function exportDocument($html, string $extension): void
     {
-        require_once('./vendor/autoload.php');
-
         // LibreOffice 24+ rejects document.xml if text runs use writeRaw() with &, <, etc.; escaping fixes that.
         \PhpOffice\PhpWord\Settings::setOutputEscapingEnabled(true);
         if (class_exists(\ZipArchive::class)) {
@@ -299,148 +288,7 @@ class export
             $phpWord  = $buildDoc($stripped !== '' ? $stripped : '<p></p>');
         }
 
-        $filename = basename(($this->file_name ?: $this->module . $this->id) . '.docx');
-        $tmp      = @tempnam(sys_get_temp_dir(), 'sidoc_');
-        $writer   = \PhpOffice\PhpWord\IOFactory::createWriter($phpWord, 'Word2007');
-
-        if ($tmp === false) {
-            while (ob_get_level() > 0) {
-                ob_end_clean();
-            }
-            @ini_set('zlib.output_compression', '0');
-            header('Content-Type: application/vnd.openxmlformats-officedocument.wordprocessingml.document');
-            header('Content-Disposition: attachment; filename="' . str_replace(['\\', '"'], ['\\\\', '\\"'], $filename) . '"');
-            header('Cache-Control: private, must-revalidate');
-            $writer->save('php://output');
-            exit(0);
-        }
-
-        try {
-            $writer->save($tmp);
-        } catch (\Throwable $e) {
-            @unlink($tmp);
-            throw $e;
-        }
-        $this->sendOfficeOpenXmlDownloadAndExit(
-            $tmp,
-            'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-            $filename
-        );
-    }
-
-    /** ODS from the same rendered HTML via PhpSpreadsheet Reader\Html → Writer\Ods. */
-    private function exportOds($html = null): void
-    {
-        require_once('./vendor/autoload.php');
-
-        $htmlStr = is_string($html) ? trim($html) : '';
-        if ($htmlStr === '') {
-            throw new \RuntimeException('ODS export requires rendered HTML.');
-        }
-
-        $reader = new \PhpOffice\PhpSpreadsheet\Reader\Html();
-        $reader->setAllowExternalImages(true);
-        $spreadsheet = $reader->loadFromString($htmlStr);
-
-        try {
-            $spreadsheet->getActiveSheet()->setTitle(
-                $this->module === 'payment' ? 'Payment' : ($this->module === 'statement' ? 'Statement' : 'Invoice')
-            );
-        } catch (\Throwable $e) {
-            // Keep default title if rename fails (length / invalid characters).
-        }
-
-        $filename = basename(($this->file_name ?: $this->module . $this->id) . '.ods');
-        $tmp      = @tempnam(sys_get_temp_dir(), 'siods_');
-        if ($tmp === false) {
-            while (ob_get_level() > 0) {
-                ob_end_clean();
-            }
-            @ini_set('zlib.output_compression', '0');
-            header('Content-Type: application/vnd.oasis.opendocument.spreadsheet');
-            header('Content-Disposition: attachment; filename="' . str_replace(['\\', '"'], ['\\\\', '\\"'], $filename) . '"');
-            header('Cache-Control: private, must-revalidate');
-            $writer = new \PhpOffice\PhpSpreadsheet\Writer\Ods($spreadsheet);
-            $writer->save('php://output');
-            exit(0);
-        }
-
-        $writer = new \PhpOffice\PhpSpreadsheet\Writer\Ods($spreadsheet);
-        try {
-            $writer->save($tmp);
-        } catch (\Throwable $e) {
-            @unlink($tmp);
-            throw $e;
-        }
-        $this->sendOfficeOpenXmlDownloadAndExit(
-            $tmp,
-            'application/vnd.oasis.opendocument.spreadsheet',
-            $filename
-        );
-    }
-
-    /** ODT from the same rendered HTML via PhpWord Html::addHtml → Writer\ODText. */
-    private function exportOdt($html): void
-    {
-        require_once('./vendor/autoload.php');
-
-        \PhpOffice\PhpWord\Settings::setOutputEscapingEnabled(true);
-        if (class_exists(\ZipArchive::class)) {
-            \PhpOffice\PhpWord\Settings::setZipClass(\PhpOffice\PhpWord\Settings::ZIPARCHIVE);
-        }
-
-        $fragment = $this->htmlFragmentSanitizeForPhpWord(
-            $this->stripIllegalXmlControlChars($this->htmlFragmentForPhpWord($html))
-        );
-
-        $buildDoc = static function (string $frag) {
-            $phpWord = new \PhpOffice\PhpWord\PhpWord();
-            $phpWord->getSettings()->setUpdateFields(true);
-            $section = $phpWord->addSection([
-                'marginTop'    => 720,
-                'marginBottom' => 720,
-                'marginLeft'   => 900,
-                'marginRight'  => 900,
-            ]);
-            \PhpOffice\PhpWord\Shared\Html::addHtml($section, $frag, false, false);
-
-            return $phpWord;
-        };
-
-        try {
-            $phpWord = $buildDoc($fragment);
-        } catch (\Throwable $e) {
-            $stripped = preg_replace('/<img\b[^>]*\/?>/i', '', $fragment);
-            $phpWord  = $buildDoc($stripped !== '' ? $stripped : '<p></p>');
-        }
-
-        $filename = basename(($this->file_name ?: $this->module . $this->id) . '.odt');
-        $tmp      = @tempnam(sys_get_temp_dir(), 'siodt_');
-        $writer   = \PhpOffice\PhpWord\IOFactory::createWriter($phpWord, 'ODText');
-
-        if ($tmp === false) {
-            while (ob_get_level() > 0) {
-                ob_end_clean();
-            }
-            @ini_set('zlib.output_compression', '0');
-            header('Content-Type: application/vnd.oasis.opendocument.text');
-            header('Content-Disposition: attachment; filename="' . str_replace(['\\', '"'], ['\\\\', '\\"'], $filename) . '"');
-            header('Cache-Control: private, must-revalidate');
-            $writer->save('php://output');
-            exit(0);
-        }
-
-        try {
-            $writer->save($tmp);
-        } catch (\Throwable $e) {
-            @unlink($tmp);
-            throw $e;
-        }
-        $this->sendOfficeOpenXmlDownloadAndExit(
-            $tmp,
-            'application/vnd.oasis.opendocument.text',
-            $filename
-        );
+        $this->download(\PhpOffice\PhpWord\IOFactory::createWriter($phpWord, $extension === 'odt' ? 'ODText' : 'Word2007'), $extension);
     }
 
     function getData()

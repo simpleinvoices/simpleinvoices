@@ -1,3 +1,5 @@
+> For AI agents: the complete documentation index is available at /docs/llms.txt, the full documentation bundle is available at /docs/llms-full.txt.
+
 # Tax Rates
 
 Tax rates define the taxes that can be applied to invoice line items.
@@ -10,7 +12,7 @@ Tax rates define the taxes that can be applied to invoice line items.
 ## Creating a Tax Rate
 
 | Field | Description |
-|-------|-------------|
+| - | - |
 | **Tax Description** | Display name (e.g., "VAT", "GST", "Sales Tax") |
 | **Tax Percentage** | The tax rate as a percentage (e.g., 20 for 20%) |
 | **Default** | Set as the default tax rate for new invoices |
@@ -18,22 +20,22 @@ Tax rates define the taxes that can be applied to invoice line items.
 
 ## How Taxes Work
 
-- **Per Line Item** — Each line item on an invoice can have its own tax rate
-- **Tax Calculation** — Tax is calculated as: `(quantity × unit price) × tax rate`
-- **Tax Display** — Tax amounts appear in the invoice totals section
-- **Multiple Tax Rates** — Configure as many rates as needed for your jurisdiction
+- **Per Line Item**: Each line item on an invoice can have its own tax rate
+- **Tax Calculation**: Tax is calculated as: `(quantity × unit price) × tax rate`
+- **Tax Display**: Tax amounts appear in the invoice totals section
+- **Multiple Tax Rates**: Configure as many rates as needed for your jurisdiction
 
 ## Tax Rate Sign
 
 The tax rate sign determines how the tax amount is displayed:
 
-- **Positive** — Tax is added to the subtotal (standard for most taxes)
-- **Negative** — Tax is subtracted (rare, used for credits or reverse-charge scenarios)
+- **Positive**: Tax is added to the subtotal (standard for most taxes)
+- **Negative**: Tax is subtracted (rare, used for credits or reverse-charge scenarios)
 
 ## Common Tax Configurations
 
 | Jurisdiction | Tax Name | Typical Rate |
-|-------------|----------|--------------|
+| - | - | - |
 | European Union | VAT | 17-27% |
 | United Kingdom | VAT | 20% |
 | Australia | GST | 10% |

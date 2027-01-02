@@ -25,7 +25,7 @@ echo <<<EOD
 	<div>
 	<form action="index.php?module=customers&view=search" method="post">
 	<input type="text" name="name" />
-	<input type="submit" value="Search">
+	<input type="submit" value="{$LANG['grid_search']}">
 	</form>
 EOD;
 
@@ -44,8 +44,8 @@ foreach ($customers as $customer) {
 		
 		<tr>
 			<td>{$name}&nbsp;&nbsp;</td>
-			<td><a href="index.php?module=invoices&amp;view=itemised&amp;customer_id={$id}">Itemised</a> |</td> 
-			<td><a href="index.php?module=invoices&amp;view=total&amp;customer_id={$id}">&nbsp;Total</a></td> 
+			<td><a href="index.php?module=invoices&amp;view=itemised&amp;customer_id={$id}">{$LANG['itemised_style']}</a> |</td> 
+			<td><a href="index.php?module=invoices&amp;view=total&amp;customer_id={$id}">&nbsp;{$LANG['total_style']}</a></td> 
 		</tr>
 EOD;
 }

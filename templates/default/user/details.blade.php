@@ -16,7 +16,7 @@
 			</tr>
 			<tr>
 				<th>{{ $LANG['role'] ?? '' }}</th>
-				<td>{{ $user['role_name'] ?? '' }}</td>
+				<td>{{ $LANG['role_' . ($user['role_name'] ?? '')] ?? $user['role_name'] ?? '' }}</td>
 			</tr>
 			<tr>
 				<th>{{ $LANG['password'] ?? '' }}</th>
@@ -67,7 +67,7 @@
 			</label>
 			<select name="role" class="form-select">
 				@foreach(($roles ?? []) as $role)
-					<option @if($role['id'] == $user['role_id']) selected @endif value="{{ $role['id'] ?? '' }}">{{ $role['name'] ?? '' }}</option>
+					<option @if($role['id'] == $user['role_id']) selected @endif value="{{ $role['id'] ?? '' }}">{{ $LANG['role_' . ($role['name'] ?? '')] ?? $role['name'] ?? '' }}</option>
 				@endforeach
 			</select>
 		</div>
@@ -79,12 +79,12 @@
 			</label>
 			<input type="password" name="password_field" value="" autocomplete="new-password" class="form-control"
 			       minlength="4" />
-			<div class="invalid-feedback">New password must be at least 4 characters when set.</div>
+			<div class="invalid-feedback">{{ $LANG['new_password_min'] ?? '' }}</div>
 		</div>
 		@include('user.preferred_language_field', ['userPreferredValue' => $userPreferredValue ?? ''])
 		<div class="mb-3">
 			<label class="form-label">{{ $LANG['enabled'] ?? '' }}</label>
-			{html_options name=enabled options=$enabled selected=$user['enabled'] class="form-select"}
+			{!! blade_html_options(['name' => 'enabled', 'options' => $enabled, 'selected' => $user['enabled'], 'class' => "form-select"]) !!}
 		</div>
 	</div>
 	<div class="card-footer">

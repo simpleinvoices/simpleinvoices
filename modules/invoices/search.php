@@ -30,22 +30,22 @@ $bladeView->display("templates/default/main.blade.php");
 
 echo <<<EOD
 <div style="text-align:left;">
-<b>Search Invoice</b><br />
+<b>{$LANG['search_invoices']}</b><br />
 <br />
-<b>Search by biller and customer name</b><br />
+<b>{$LANG['search_by_names']}</b><br />
 <form action="index.php?module=invoices&view=search" method="post">
 <table width="18%"  border="0">
   <tr>
-    <td width="6%"><div align="right">Biller: </div></td>
+    <td width="6%"><div align="right">{$LANG['biller']}: </div></td>
     <td width="94%"><input type="text" name="biller"></td>
   </tr>
   <tr>
-    <td><div align="right">Customer:</div></td>
+    <td><div align="right">{$LANG['customer']}:</div></td>
     <td><input type="text" name="customer"></td>
   </tr>
   <tr>
     <td><div align="right">
-      <input type="submit" value="Search">
+      <input type="submit" value="{$LANG['grid_search']}">
     </div></td>
     <td>&nbsp;</td>
   </tr>
@@ -56,11 +56,11 @@ echo <<<EOD
 <br />
 
 
-<b>Search by date</b>
+<b>{$LANG['search_by_date']}</b>
 <form action="index.php?module=invoices&view=search" method="post">
-<input type="text" class="date-picker" name="startdate" id="date1" value='$startdate' /><br /><br />
-<input type="text" class="date-picker" name="enddate" id="date2" value='$enddate' /><br /><br />
-<input type="submit" value="Search">
+<input type="date" name="startdate" id="date1" value='$startdate' /><br /><br />
+<input type="date" name="enddate" id="date2" value='$enddate' /><br /><br />
+<input type="submit" value="{$LANG['grid_search']}">
 </form>
 <br />
 
@@ -85,9 +85,9 @@ if ($where !== '') {
 	$sth = dbQuery("SELECT iv.id, iv.denorm_index_name, iv.date, iv.denorm_biller_name, iv.denorm_customer_name, ty.inv_ty_description
 		FROM ".TB_PREFIX."invoices iv LEFT JOIN ".TB_PREFIX."invoice_type ty ON (ty.inv_ty_id = iv.type_id)
 		WHERE iv.domain_id = :domain_id $where ORDER BY iv.id DESC LIMIT 500", ':domain_id', $auth_session->domain_id, ...$binds);
-	echo "<b>Result</b>";
+	echo "<b>{$LANG['results']}</b>";
 	echo "<table border=1 cellpadding=2 cellspacing=2>";
-	echo "<tr><td>&nbsp;Invoice Number&nbsp;</td><td>&nbsp;Date</td><td>&nbsp;Biller</td><td>&nbsp;Customer</td><td>&nbsp;Type</td></tr>";
+	echo "<tr><td>&nbsp;{$LANG['invoice_number']}&nbsp;</td><td>&nbsp;{$LANG['date']}</td><td>&nbsp;{$LANG['biller']}</td><td>&nbsp;{$LANG['customer']}</td><td>&nbsp;{$LANG['type']}</td></tr>";
 	while ($res = $sth->fetch(PDO::FETCH_ASSOC)) {
 		$res = array_map('htmlsafe', $res);
 		echo "<tr>";

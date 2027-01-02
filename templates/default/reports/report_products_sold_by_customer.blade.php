@@ -129,69 +129,14 @@
 </div>
 
 @if($showChart)
+@include('templates.default.partials.chart_scripts')
 <script>
-(function () {
-	var series    = @json($chart_series);
-	var labels    = @json($chart_labels);
-	var qtyLbl    = @json($LANG['quantity'] ?? 'Qty');
-	var chartH    = {{ $chartHeight }};
-	var palette   = [
-		'#17a2b8','#2fb344','#f59f00','#4263eb','#f76707',
-		'#ae3ec9','#0ca678','#e03131','#fd7e14','#20c997',
-		'#45aaf2','#7048e8','#e83e8c','#6c757d','#343a40'
-	];
-
-	function cssVar(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim() || ''; }
-
-	function buildOptions() {
-		var isDark    = document.documentElement.getAttribute('data-bs-theme') === 'dark';
-		var bodyColor = cssVar('--tblr-body-color')   || (isDark ? '#c8d3e1' : '#1d273b');
-		var borderCol = cssVar('--tblr-border-color') || (isDark ? '#3d4555' : '#e6e7e9');
-		return {
-			chart: {
-				type: 'bar', fontFamily: 'inherit', height: chartH,
-				toolbar: { show: false }, animations: { enabled: false },
-				background: 'transparent', stacked: true
-			},
-			series: series,
-			xaxis: {
-				labels: { style: { colors: bodyColor }, formatter: function(v){ return v.toLocaleString(); } },
-				axisBorder: { color: borderCol }, axisTicks: { color: borderCol }
-			},
-			yaxis: {
-				categories: labels,
-				labels: { style: { colors: bodyColor } }
-			},
-			colors: palette,
-			plotOptions: { bar: { horizontal: true, borderRadius: 3, barHeight: '65%' } },
-			dataLabels: { enabled: false },
-			legend: {
-				position: 'bottom',
-				labels: { colors: bodyColor },
-				itemMargin: { horizontal: 6, vertical: 2 }
-			},
-			grid: { borderColor: borderCol, strokeDashArray: 4 },
-			tooltip: {
-				theme: isDark ? 'dark' : 'light',
-				y: { formatter: function(v){ return v.toLocaleString(); } }
-			}
-		};
-	}
-
-	function initChart() {
-		var chart = new ApexCharts(document.getElementById('chart-products-by-customer'), buildOptions());
-		chart.render();
-		document.documentElement.addEventListener('si-theme-changed', function () {
-			chart.updateOptions(buildOptions(), true, true);
-		});
-	}
-
-	if (typeof ApexCharts !== 'undefined') { initChart(); }
-	else {
-		var s = document.createElement('script');
-		s.src = './templates/default/vendor/apexcharts/apexcharts.min.js';
-		s.onload = initChart; document.head.appendChild(s);
-	}
-})();
+siChart('chart-products-by-customer', {
+	type: 'hbar',
+	stacked: true,
+	height: {{ $chartHeight }},
+	labels: @json($chart_labels),
+	series: @json($chart_series)
+});
 </script>
 @endif

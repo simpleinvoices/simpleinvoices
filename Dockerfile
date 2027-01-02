@@ -12,7 +12,7 @@ RUN cd docs-rspress && npm install && npm run build
 COPY docs/ ./docs/
 
 # Stage 2: PHP-FPM + Nginx (Alpine-based, no official php-apache-alpine)
-FROM php:8.2-fpm-alpine
+FROM php:8.4-fpm-alpine
 
 # Build deps for PHP extensions (removed after install)
 RUN apk add --no-cache --virtual .build-deps \

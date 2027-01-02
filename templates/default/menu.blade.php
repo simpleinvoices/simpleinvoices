@@ -2,7 +2,7 @@
 @php
     $appName = $config->app?->name ?? ($LANG['simple_invoices'] ?? '');
     $appWebsite = $config->app?->website ?? 'https://simpleinvoices.org';
-    $appWebsiteLabel = $config->app?->website_label ?? ($LANG['website'] ?? '');
+    $appWebsiteLabel = appLabel('website_label');
     $authEnabled = ((int) ($config->authentication->enabled ?? 0)) === 1;
     $currentUserEmail = $authEnabled ? ($_SESSION['SI_Auth']['email'] ?? '') : '';
     $currentUserName  = $authEnabled ? (($_SESSION['SI_Auth']['name'] ?? '') ?: $currentUserEmail) : '';
@@ -104,13 +104,13 @@
                     <li class="nav-item @if(($module ?? '') == 'customers') active @endif">
                         <a class="nav-link" href="index.php?module=customers&view=details&action=view&id={{ urlencode($currentUserUserId) }}">
                             <span class="nav-link-icon d-md-none d-lg-inline-block"><i class="ti ti-user-circle"></i></span>
-                            <span class="nav-link-title">My Account</span>
+                            <span class="nav-link-title">{{ $LANG['my_account'] ?? '' }}</span>
                         </a>
                     </li>
                     <li class="nav-item @if(($module ?? '') == 'invoices') active @endif">
                         <a class="nav-link" href="index.php?module=invoices&view=manage">
                             <span class="nav-link-icon d-md-none d-lg-inline-block"><i class="ti ti-file-invoice"></i></span>
-                            <span class="nav-link-title">My Invoices</span>
+                            <span class="nav-link-title">{{ $LANG['my_invoices'] ?? '' }}</span>
                         </a>
                     </li>
                     </ul>
@@ -220,26 +220,26 @@
                     <li class="nav-item dropdown @if(($module ?? '') == 'domain_admin') active @endif">
                         <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown" data-bs-auto-close="outside" role="button" aria-expanded="false">
                             <span class="nav-link-icon d-md-none d-lg-inline-block"><i class="ti ti-users-group"></i></span>
-                            <span class="nav-link-title">Domain Admin</span>
+                            <span class="nav-link-title">{{ $LANG['domain_admin'] ?? '' }}</span>
                         </a>
                         <div class="dropdown-menu dropdown-menu-lg-end">
                             <a class="dropdown-item @if(($module ?? '') == 'domain_admin' && ($view ?? '') == 'index') active @endif"
                                href="index.php?module=domain_admin&view=index">
-                                <i class="ti ti-layout-dashboard me-2 text-secondary"></i>Dashboard
+                                <i class="ti ti-layout-dashboard me-2 text-secondary"></i>{{ $LANG['dashboard'] ?? '' }}
                             </a>
                             <div class="dropdown-divider"></div>
                             <a class="dropdown-item @if(($module ?? '') == 'domain_admin' && ($view ?? '') == 'all_users') active @endif"
                                href="index.php?module=domain_admin&view=all_users">
-                                <i class="ti ti-users-group me-2 text-secondary"></i>All Users
+                                <i class="ti ti-users-group me-2 text-secondary"></i>{{ $LANG['all_users'] ?? '' }}
                             </a>
                             <div class="dropdown-divider"></div>
                             <a class="dropdown-item @if(($module ?? '') == 'domain_admin' && ($view ?? '') == 'users') active @endif"
                                href="index.php?module=domain_admin&view=users">
-                                <i class="ti ti-users me-2 text-secondary"></i>Login Accounts
+                                <i class="ti ti-users me-2 text-secondary"></i>{{ $LANG['login_accounts'] ?? '' }}
                             </a>
                             <a class="dropdown-item @if(($module ?? '') == 'domain_admin' && ($view ?? '') == 'user_add') active @endif"
                                href="index.php?module=domain_admin&view=user_add">
-                                <i class="ti ti-user-plus me-2 text-secondary"></i>Add Login Account
+                                <i class="ti ti-user-plus me-2 text-secondary"></i>{{ $LANG['add_login_account'] ?? '' }}
                             </a>
                         </div>
                     </li>
@@ -250,12 +250,12 @@
                     <li class="nav-item dropdown @if(($module ?? '') == 'admin') active @endif">
                         <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown" data-bs-auto-close="outside" role="button" aria-expanded="false">
                             <span class="nav-link-icon d-md-none d-lg-inline-block"><i class="ti ti-shield-lock"></i></span>
-                            <span class="nav-link-title">Admin</span>
+                            <span class="nav-link-title">{{ $LANG['admin_menu_fallback'] ?? '' }}</span>
                         </a>
                         <div class="dropdown-menu dropdown-menu-lg-end">
                             <a class="dropdown-item @if(($module ?? '') == 'admin' && ($view ?? '') == 'index') active @endif"
                                href="index.php?module=admin&view=index">
-                                <i class="ti ti-layout-dashboard me-2 text-secondary"></i>Admin Dashboard
+                                <i class="ti ti-layout-dashboard me-2 text-secondary"></i>{{ $LANG['admin_dashboard'] ?? '' }}
                             </a>
                             <a class="dropdown-item @if(($module ?? '') == 'admin' && ($view ?? '') == 'app_settings') active @endif"
                                href="index.php?module=admin&view=app_settings">
@@ -264,16 +264,16 @@
                             <div class="dropdown-divider"></div>
                             <a class="dropdown-item @if(($module ?? '') == 'admin' && in_array($view ?? '', ['domains','domain_add','domain_edit'])) active @endif"
                                href="index.php?module=admin&view=domains">
-                                <i class="ti ti-building me-2 text-secondary"></i>Manage Domains
+                                <i class="ti ti-building me-2 text-secondary"></i>{{ $LANG['manage_domains'] ?? '' }}
                             </a>
                             <a class="dropdown-item @if(($module ?? '') == 'admin' && ($view ?? '') == 'domain_admin_users') active @endif"
                                href="index.php?module=admin&view=domain_admin_users">
-                                <i class="ti ti-shield-lock me-2 text-secondary"></i>Domain Admin Users
+                                <i class="ti ti-shield-lock me-2 text-secondary"></i>{{ $LANG['domain_admin_users'] ?? '' }}
                             </a>
                             <div class="dropdown-divider"></div>
                             <a class="dropdown-item @if(($module ?? '') == 'user') active @endif"
                                href="index.php?module=user&view=manage">
-                                <i class="ti ti-users me-2 text-secondary"></i>Manage Users
+                                <i class="ti ti-users me-2 text-secondary"></i>{{ $LANG['manage_accounts'] ?? '' }}
                             </a>
                         </div>
                     </li>
@@ -332,112 +332,11 @@
 
 {{-- Page wrapper with header + body --}}
 <div class="page-wrapper">
-    @php
-        $tmp_lang_module = $LANG['title_module_'.$module] ?? $LANG[$module] ?? ucfirst($module ?? '');
-        $tmp_lang_view = $LANG['title_view_'.$view] ?? $LANG[$view] ?? ucfirst($view ?? '');
-        $page_title_lang_keys = [
-            'index_index' => 'title_view_index',
-            'reports_index' => 'all_reports',
-            'reports_report_invoice_profit' => 'profit_per_invoice',
-            'reports_report_sales_total' => 'total_sales',
-            'reports_report_sales_by_periods' => 'monthly_sales_per_year',
-            'reports_report_sales_customers_total' => 'sales_by_customers',
-            'reports_report_tax_total' => 'total_taxes',
-            'reports_report_biller_total' => 'biller_sales',
-            'reports_report_biller_by_customer' => 'biller_sales_by_customer_totals',
-            'reports_report_products_sold_total' => 'product_sales',
-            'reports_report_products_sold_by_customer' => 'products_by_customer',
-            'reports_report_debtors_by_amount' => 'debtors_by_amount_owed',
-            'reports_report_debtors_by_aging' => 'debtors_by_aging_periods',
-            'reports_report_debtors_owing_by_customer' => 'total_owed_per_customer',
-            'reports_report_debtors_aging_total' => 'total_by_aging_periods',
-            'reports_database_log' => 'database_log',
-            'invoices_manage' => 'manage_invoices',
-            'invoices_itemised' => 'new_invoice_itemised',
-            'invoices_total' => 'new_invoice_total',
-            'invoices_details' => 'invoice',
-            'invoices_add_invoice_item' => 'add_invoice_item',
-            'invoices_manage_js' => 'manage_invoices',
-            'cron_manage' => 'recurrence',
-            'cron_add' => 'new_recurrence',
-            'cron_edit' => 'recurrence',
-            'payments_manage' => 'manage_payments',
-            'payments_process' => 'process_payment',
-            'payments_eway' => 'process_payment_via_eway',
-            'customers_manage' => 'manage_customers',
-            'customers_add' => 'customer_add',
-            'customers_details' => 'customer_details',
-            'billers_manage' => 'manage_billers',
-            'billers_add' => 'add_new_biller',
-            'billers_details' => 'biller_details',
-            'products_manage' => 'manage_products',
-            'products_add' => 'add_new_product',
-            'products_details' => 'product_edit',
-            'user_manage' => 'users',
-            'user_details' => 'details',
-            'inventory_manage' => 'inventory',
-            'inventory_add' => 'new_inventory_movement',
-            'inventory_edit' => 'inventory',
-            'product_attribute_manage' => 'manage_product_attributes',
-            'product_attribute_add' => 'add_product_attribute',
-            'product_attribute_details' => 'product_attribute',
-            'product_value_manage' => 'manage_product_values',
-            'product_value_add' => 'add_product_value',
-            'product_value_details' => 'product_value',
-            'system_defaults_manage' => 'system_preferences',
-            'system_defaults_edit' => 'system_preferences',
-            'custom_fields_manage' => 'manage_custom_fields',
-            'custom_fields_details' => 'custom_field',
-            'tax_rates_manage' => 'manage_tax_rates',
-            'tax_rates_add' => 'add_tax_rate',
-            'tax_rates_details' => 'tax_rate_details',
-            'preferences_manage' => 'manage_invoice_preferences',
-            'preferences_add' => 'add_new_preference',
-            'preferences_details' => 'invoice_preferences',
-            'payment_types_manage' => 'manage_payment_types',
-            'payment_types_add' => 'add_payment_type',
-            'payment_types_details' => 'payment_type_details',
-            'payment_terms_manage' => 'manage_payment_terms',
-            'payment_terms_add' => 'add_payment_term',
-            'payment_terms_details' => 'payment_term_details',
-            'payment_terms_save' => 'manage_payment_terms',
-            'currencies_manage' => 'currencies',
-            'currencies_add' => 'currencies',
-            'currencies_details' => 'currencies',
-            'currencies_save' => 'currencies',
-            'options_index' => 'options',
-            'options_backup_database' => 'backup_database',
-            'options_invoice_denorm' => 'invoice_denorm_title',
-            'statement_index' => 'statement_of_invoices',
-            'statement_email' => 'email_statement_as_pdf',
-        ];
-        $page_title_key = ($module ?? '') . '_' . ($view ?? '');
-        $page_title = isset($page_title_lang_keys[$page_title_key]) && isset($LANG[$page_title_lang_keys[$page_title_key]])
-            ? $LANG[$page_title_lang_keys[$page_title_key]]
-            : ($tmp_lang_view . ' ' . $tmp_lang_module);
-        // Override titles for admin and domain_admin modules
-        $admin_titles = [
-            'admin_index'               => 'Admin Dashboard',
-            'admin_app_settings'        => 'App appearance',
-            'admin_domains'             => 'Manage Domains',
-            'admin_domain_add'          => 'Add Domain',
-            'admin_domain_edit'         => 'Edit Domain',
-            'admin_domain_admin_users'  => 'Domain Admin Users',
-            'domain_admin_index'        => 'Domain Admin Dashboard',
-            'domain_admin_all_users'    => 'All Domain Users',
-            'domain_admin_users'        => 'Login Accounts',
-            'domain_admin_user_add'     => 'Add Login Account',
-            'domain_admin_user_edit'    => 'Edit Login Account',
-        ];
-        if (isset($admin_titles[$page_title_key])) {
-            $page_title = $admin_titles[$page_title_key];
-        }
-    @endphp
     <div class="page-header d-print-none">
         <div class="container-xl">
             <div class="row g-2 align-items-center">
                 <div class="col">
-                    <h2 class="page-title{{ (($module ?? '') == 'index' && ($view ?? '') == 'index') ? ' d-none d-sm-block' : '' }}">{{ $page_title }}</h2>
+                    <h2 class="page-title{{ (($module ?? '') == 'index' && ($view ?? '') == 'index') ? ' d-none d-sm-block' : '' }}">{{ pageTitle($module ?? '', $view ?? '') }}</h2>
                 </div>
                 <div class="col-auto ms-auto d-print-none">
                     <div class="btn-list">
@@ -519,35 +418,35 @@
                         </a>
                     @elseif(($module ?? '') == 'admin' && ($view ?? '') == 'index')
                         <a href="index.php?module=admin&view=domains" class="btn btn-outline-secondary">
-                            <i class="ti ti-building me-1"></i>Manage Domains
+                            <i class="ti ti-building me-1"></i>{{ $LANG['manage_domains'] ?? '' }}
                         </a>
                     @elseif(($module ?? '') == 'admin' && ($view ?? '') == 'domains')
                         <a href="index.php?module=admin&view=domain_add" class="btn btn-primary">
-                            <i class="ti ti-plus me-1"></i>Add Domain
+                            <i class="ti ti-plus me-1"></i>{{ $LANG['add_domain'] ?? '' }}
                         </a>
                     @elseif(($module ?? '') == 'admin' && in_array($view ?? '', ['domain_add', 'domain_edit']))
                         <a href="index.php?module=admin&view=domains" class="btn btn-outline-secondary">
-                            <i class="ti ti-arrow-left me-1"></i>All Domains
+                            <i class="ti ti-arrow-left me-1"></i>{{ $LANG['all_domains'] ?? '' }}
                         </a>
                     @elseif(($module ?? '') == 'admin' && ($view ?? '') == 'domain_admin_users')
                         <a href="index.php?module=admin&view=index" class="btn btn-outline-secondary">
-                            <i class="ti ti-arrow-left me-1"></i>Admin Dashboard
+                            <i class="ti ti-arrow-left me-1"></i>{{ $LANG['admin_dashboard'] ?? '' }}
                         </a>
                     @elseif(($module ?? '') == 'domain_admin' && ($view ?? '') == 'index')
                         <a href="index.php?module=domain_admin&view=all_users" class="btn btn-outline-secondary">
-                            <i class="ti ti-users-group me-1"></i>All Users
+                            <i class="ti ti-users-group me-1"></i>{{ $LANG['all_users'] ?? '' }}
                         </a>
                     @elseif(($module ?? '') == 'domain_admin' && ($view ?? '') == 'all_users')
                         <a href="index.php?module=domain_admin&view=user_add" class="btn btn-primary">
-                            <i class="ti ti-plus me-1"></i>Add Login Account
+                            <i class="ti ti-plus me-1"></i>{{ $LANG['add_login_account'] ?? '' }}
                         </a>
                     @elseif(($module ?? '') == 'domain_admin' && ($view ?? '') == 'users')
                         <a href="index.php?module=domain_admin&view=user_add" class="btn btn-primary">
-                            <i class="ti ti-plus me-1"></i>Add Login Account
+                            <i class="ti ti-plus me-1"></i>{{ $LANG['add_login_account'] ?? '' }}
                         </a>
                     @elseif(($module ?? '') == 'domain_admin' && in_array($view ?? '', ['user_add', 'user_edit']))
                         <a href="index.php?module=domain_admin&view=users" class="btn btn-outline-secondary">
-                            <i class="ti ti-arrow-left me-1"></i>All Accounts
+                            <i class="ti ti-arrow-left me-1"></i>{{ $LANG['all_accounts'] ?? '' }}
                         </a>
                     @elseif(($module ?? '') == 'invoices' && ($view ?? '') == 'quick_view')
                         <a href="index.php?module=invoices&view=manage" class="btn btn-outline-secondary">

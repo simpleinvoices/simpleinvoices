@@ -71,22 +71,10 @@ class AuthorizeNetGateway extends AbstractGateway {
             ],
         ];
 
-        $ch = curl_init($this->apiUrl());
-        curl_setopt_array($ch, [
-            CURLOPT_POST           => true,
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_HTTPHEADER     => ['Content-Type: application/json'],
-            CURLOPT_POSTFIELDS     => json_encode($request),
-        ]);
-        $result = curl_exec($ch);
-        curl_close($ch);
-
-        // Strip UTF-8 BOM that Authorize.net sometimes prepends
-        $result = ltrim($result, "\xEF\xBB\xBF");
-        $data = json_decode($result, true);
+        $data = $this->request('POST', $this->apiUrl(), $request);
 
         if (empty($data['token'])) {
-            throw new RuntimeException('Authorize.net token request failed: ' . $result);
+            throw new RuntimeException('Authorize.net token request failed: ' . json_encode($data));
         }
         return $data['token'];
     }

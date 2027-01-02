@@ -3,9 +3,9 @@
     <div class="alert alert-success mb-3">
         <i class="ti ti-check me-1"></i>
         @if($userSavedOp === 'insert_user')
-            User was added successfully.
+            {{ $LANG['user_added'] ?? '' }}
         @else
-            User was updated successfully.
+            {{ $LANG['user_updated'] ?? '' }}
         @endif
     </div>
 @endif
@@ -14,13 +14,13 @@
         <div class="card-body">
             <div class="empty">
                 <div class="empty-icon"><i class="ti ti-shield-lock" style="font-size:3rem;"></i></div>
-                <p class="empty-title">No domain admin accounts found</p>
+                <p class="empty-title">{{ $LANG['no_domain_admins'] ?? '' }}</p>
                 <p class="empty-subtitle text-secondary">
-                    Domain admin accounts are created when a new domain is added.
+                    {{ $LANG['no_domain_admins_hint'] ?? '' }}
                 </p>
                 <div class="empty-action">
                     <a href="index.php?module=admin&view=domain_add" class="btn btn-primary">
-                        <i class="ti ti-plus me-1"></i>Add Domain
+                        <i class="ti ti-plus me-1"></i>{{ $LANG['add_domain'] ?? '' }}
                     </a>
                 </div>
             </div>
@@ -30,10 +30,10 @@
             <table class="table table-vcenter card-table">
                 <thead>
                     <tr>
-                        <th>Domain</th>
-                        <th>Name</th>
-                        <th>Email</th>
-                        <th>Status</th>
+                        <th>{{ $LANG['domain'] ?? '' }}</th>
+                        <th>{{ $LANG['name'] ?? '' }}</th>
+                        <th>{{ $LANG['email'] ?? '' }}</th>
+                        <th>{{ $LANG['status'] ?? '' }}</th>
                         <th class="w-1"></th>
                     </tr>
                 </thead>
@@ -49,15 +49,15 @@
                         <td class="text-secondary">{{ $u['email'] }}</td>
                         <td>
                             @if($u['enabled'])
-                                <span class="badge bg-success-lt">Enabled</span>
+                                <span class="badge bg-success-lt">{{ $LANG['enabled'] ?? '' }}</span>
                             @else
-                                <span class="badge bg-danger-lt">Disabled</span>
+                                <span class="badge bg-danger-lt">{{ $LANG['disabled'] ?? '' }}</span>
                             @endif
                         </td>
                         <td>
                             <a href="index.php?module=user&view=details&amp;action=edit&amp;id={{ urlencode($u['id']) }}&amp;return_module=admin&amp;return_view=domain_admin_users"
                                class="btn btn-sm btn-outline-secondary">
-                                <i class="ti ti-edit me-1"></i>Edit
+                                <i class="ti ti-edit me-1"></i>{{ $LANG['edit'] ?? '' }}
                             </a>
                         </td>
                     </tr>

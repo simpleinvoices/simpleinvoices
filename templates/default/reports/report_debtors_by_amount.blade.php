@@ -74,61 +74,13 @@
 </div>
 
 @if($showChart)
+@include('templates.default.partials.chart_scripts')
 <script>
-(function () {
-	var chartRows = @json(array_map(function($r){
-		return [
-			($r['index_name'] ?? $r['index_id'] ?? ''),
-			(float)($r['inv_owing'] ?? 0)
-		];
-	}, $chart_data));
-	var labels  = chartRows.map(function(r){ return r[0]; });
-	var amounts = chartRows.map(function(r){ return r[1]; });
-	var owingLbl = @json($LANG['owing'] ?? 'Owing');
-	var chartH   = {{ $chartHeight }};
-
-	function cssVar(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim() || ''; }
-
-	function buildOptions() {
-		var isDark    = document.documentElement.getAttribute('data-bs-theme') === 'dark';
-		var danger    = cssVar('--tblr-danger')        || '#e03131';
-		var bodyColor = cssVar('--tblr-body-color')    || (isDark ? '#c8d3e1' : '#1d273b');
-		var borderCol = cssVar('--tblr-border-color')  || (isDark ? '#3d4555' : '#e6e7e9');
-		return {
-			chart: {
-				type: 'bar', fontFamily: 'inherit', height: chartH,
-				toolbar: { show: false }, animations: { enabled: false },
-				background: 'transparent'
-			},
-			series: [{ name: owingLbl, data: amounts }],
-			xaxis: {
-				categories: labels,
-				labels: { style: { colors: bodyColor } },
-				axisBorder: { color: borderCol }, axisTicks: { color: borderCol }
-			},
-			yaxis: { labels: { style: { colors: bodyColor }, formatter: function(v){ return v.toLocaleString(); } } },
-			colors: [danger],
-			plotOptions: { bar: { horizontal: true, borderRadius: 4, barHeight: '65%' } },
-			dataLabels: { enabled: false },
-			grid: { borderColor: borderCol, strokeDashArray: 4 },
-			tooltip: { theme: isDark ? 'dark' : 'light', y: { formatter: function(v){ return v.toLocaleString(); } } }
-		};
-	}
-
-	function initChart() {
-		var chart = new ApexCharts(document.getElementById('chart-debtors-amount'), buildOptions());
-		chart.render();
-		document.documentElement.addEventListener('si-theme-changed', function () {
-			chart.updateOptions(buildOptions(), true, true);
-		});
-	}
-
-	if (typeof ApexCharts !== 'undefined') { initChart(); }
-	else {
-		var s = document.createElement('script');
-		s.src = './templates/default/vendor/apexcharts/apexcharts.min.js';
-		s.onload = initChart; document.head.appendChild(s);
-	}
-})();
+siChart('chart-debtors-amount', {
+	type: 'hbar',
+	height: {{ $chartHeight }},
+	labels: @json(array_map(fn ($r) => $r['index_name'] ?? $r['index_id'] ?? '', $chart_data)),
+	series: [{ name: @json($LANG['owing'] ?? 'Owing'), color: 'danger', data: @json(array_map(fn ($r) => (float) ($r['inv_owing'] ?? 0), $chart_data)) }]
+});
 </script>
 @endif

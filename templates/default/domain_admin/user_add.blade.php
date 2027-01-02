@@ -4,10 +4,10 @@
 @if($saved ?? false)
 <meta http-equiv="refresh" content="2;URL=index.php?module=domain_admin&amp;view=users" />
 <div class="alert alert-success">
-    <i class="ti ti-check me-1"></i>Account created successfully.
+    <i class="ti ti-check me-1"></i>{{ $LANG['account_created'] ?? '' }}
 </div>
 <a href="index.php?module=domain_admin&view=users" class="btn btn-outline-primary">
-    <i class="ti ti-users me-1"></i>Login Accounts
+    <i class="ti ti-users me-1"></i>{{ $LANG['login_accounts'] ?? '' }}
 </a>
 @else
 
@@ -24,14 +24,14 @@
 
         {{-- Role selector --}}
         <div class="mb-3">
-            <label class="form-label fw-medium">Account Type <i class="ti ti-asterisk text-danger" style="font-size:.7rem;"></i></label>
+            <label class="form-label fw-medium">{{ $LANG['account_type'] ?? '' }} <i class="ti ti-asterisk text-danger" style="font-size:.7rem;"></i></label>
             <div class="d-flex gap-3">
                 <label class="form-check form-check-inline">
                     <input class="form-check-input" type="radio" name="role_key" value="customer"
                            @if($presetRole !== 'biller') checked @endif
                            onchange="toggleLinkedDropdown(this.value)">
                     <span class="form-check-label">
-                        <i class="ti ti-address-book me-1"></i>Customer
+                        <i class="ti ti-address-book me-1"></i>{{ $LANG['customer'] ?? '' }}
                     </span>
                 </label>
                 <label class="form-check form-check-inline">
@@ -39,7 +39,7 @@
                            @if($presetRole === 'biller') checked @endif
                            onchange="toggleLinkedDropdown(this.value)">
                     <span class="form-check-label">
-                        <i class="ti ti-building-store me-1"></i>Biller
+                        <i class="ti ti-building-store me-1"></i>{{ $LANG['biller'] ?? '' }}
                     </span>
                 </label>
             </div>
@@ -51,11 +51,11 @@
 
         {{-- Link to customer --}}
         <div class="mb-3" id="customerDropdown" @if($presetRole === 'biller') style="display:none" @endif>
-            <label class="form-label">Link to Customer <i class="ti ti-asterisk text-danger" style="font-size:.7rem;"></i></label>
+            <label class="form-label">{{ $LANG['link_to_customer'] ?? '' }} <i class="ti ti-asterisk text-danger" style="font-size:.7rem;"></i></label>
             <select id="linked_id_customer" class="form-select"
                     onchange="syncLinkedId()"
                     @if($presetRole !== 'biller') required @endif>
-                <option value="">- select customer -</option>
+                <option value="">{{ $LANG['select_customer_option'] ?? '' }}</option>
                 @foreach(($customers ?? []) as $c)
                     <option value="{{ $c['id'] }}"
                             @if($presetRole === 'customer' && (int)$c['id'] === $presetLinkedId) selected @endif>
@@ -63,19 +63,19 @@
                     </option>
                 @endforeach
             </select>
-            <div class="invalid-feedback">Please select a customer to link.</div>
+            <div class="invalid-feedback">{{ $LANG['select_customer_required'] ?? '' }}</div>
             @if(empty($customers))
-                <div class="form-hint text-warning">No enabled customers found in this domain.</div>
+                <div class="form-hint text-warning">{{ $LANG['no_enabled_customers'] ?? '' }}</div>
             @endif
         </div>
 
         {{-- Link to biller --}}
         <div class="mb-3" id="billerDropdown" @if($presetRole !== 'biller') style="display:none" @endif>
-            <label class="form-label">Link to Biller <i class="ti ti-asterisk text-danger" style="font-size:.7rem;"></i></label>
+            <label class="form-label">{{ $LANG['link_to_biller'] ?? '' }} <i class="ti ti-asterisk text-danger" style="font-size:.7rem;"></i></label>
             <select id="linked_id_biller" class="form-select"
                     onchange="syncLinkedId()"
                     @if($presetRole === 'biller') required @endif>
-                <option value="">- select biller -</option>
+                <option value="">{{ $LANG['select_biller_option'] ?? '' }}</option>
                 @foreach(($billers ?? []) as $b)
                     <option value="{{ $b['id'] }}"
                             @if($presetRole === 'biller' && (int)$b['id'] === $presetLinkedId) selected @endif>
@@ -83,48 +83,48 @@
                     </option>
                 @endforeach
             </select>
-            <div class="invalid-feedback">Please select a biller to link.</div>
+            <div class="invalid-feedback">{{ $LANG['select_biller_required'] ?? '' }}</div>
             @if(empty($billers))
-                <div class="form-hint text-warning">No enabled billers found in this domain.</div>
+                <div class="form-hint text-warning">{{ $LANG['no_enabled_billers'] ?? '' }}</div>
             @endif
         </div>
 
         <hr class="my-3">
 
         <div class="mb-3">
-            <label class="form-label">Name</label>
+            <label class="form-label">{{ $LANG['name'] ?? '' }}</label>
             <input type="text" name="name" value="{{ post('name') }}" class="form-control" autocomplete="off" />
         </div>
         <div class="mb-3">
-            <label class="form-label">Email <i class="ti ti-asterisk text-danger" style="font-size:.7rem;"></i></label>
+            <label class="form-label">{{ $LANG['email'] ?? '' }} <i class="ti ti-asterisk text-danger" style="font-size:.7rem;"></i></label>
             <input type="email" name="email" value="{{ post('email') }}" class="form-control"
                    required autocomplete="off" />
-            <div class="invalid-feedback">A valid email is required.</div>
+            <div class="invalid-feedback">{{ $LANG['valid_email_required'] ?? '' }}</div>
             <div class="form-hint small">
-                For <strong>customer</strong> accounts, the email must be unique among customer logins in this organisation; it may match a customer login in another organisation or a staff/biller account.
-                For <strong>biller</strong> accounts, the email must be unique on the shared staff login (system-wide).
+                {{ $LANG['login_email_hint_customer'] ?? '' }}<br>
+                {{ $LANG['login_email_hint_biller'] ?? '' }}
             </div>
         </div>
         <div class="mb-3">
-            <label class="form-label">Password <i class="ti ti-asterisk text-danger" style="font-size:.7rem;"></i></label>
+            <label class="form-label">{{ $LANG['password'] ?? '' }} <i class="ti ti-asterisk text-danger" style="font-size:.7rem;"></i></label>
             <input type="password" name="password_field" class="form-control"
                    required autocomplete="new-password" minlength="4" />
-            <div class="invalid-feedback">Password is required (at least 4 characters).</div>
+            <div class="invalid-feedback">{{ $LANG['password_required_min'] ?? '' }}</div>
         </div>
         @include('user.preferred_language_field', ['userPreferredValue' => $userPreferredValue ?? ''])
         <div class="mb-3">
-            <label class="form-label">Status</label>
+            <label class="form-label">{{ $LANG['status'] ?? '' }}</label>
             <select name="enabled" class="form-select">
-                <option value="1" @if(post('enabled', '1') !== '0') selected @endif>Enabled</option>
-                <option value="0" @if(post('enabled') === '0') selected @endif>Disabled</option>
+                <option value="1" @if(post('enabled', '1') !== '0') selected @endif>{{ $LANG['enabled'] ?? '' }}</option>
+                <option value="0" @if(post('enabled') === '0') selected @endif>{{ $LANG['disabled'] ?? '' }}</option>
             </select>
         </div>
     </div>
     <div class="card-footer">
         <div class="d-flex">
-            <a href="index.php?module=domain_admin&view=users" class="btn btn-link">Cancel</a>
+            <a href="index.php?module=domain_admin&view=users" class="btn btn-link">{{ $LANG['cancel'] ?? '' }}</a>
             <button type="submit" name="submit" class="btn btn-primary ms-auto">
-                <i class="ti ti-check me-1"></i>Create Account
+                <i class="ti ti-check me-1"></i>{{ $LANG['create_account'] ?? '' }}
             </button>
         </div>
     </div>

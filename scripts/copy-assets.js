@@ -97,18 +97,11 @@ for (const subdir of ['skins', 'icons', 'models', 'plugins', 'themes']) {
     }
 }
 
-// litepicker v2.0.12
-console.log('\n[litepicker]');
+// chart.js
+console.log('\n[chart.js]');
 copy(
-    path.join(root, 'node_modules', 'litepicker', 'dist', 'litepicker.js'),
-    path.join(vendorDir, 'litepicker', 'litepicker.js')
-);
-
-// apexcharts v8.8.1
-console.log('\n[apexcharts]');
-copy(
-    path.join(root, 'node_modules', 'apexcharts', 'dist', 'apexcharts.min.js'),
-    path.join(vendorDir, 'apexcharts', 'apexcharts.min.js')
+    path.join(root, 'node_modules', 'chart.js', 'dist', 'chart.umd.min.js'),
+    path.join(vendorDir, 'chart.js', 'chart.umd.min.js')
 );
 
 // @fontsource/inter v5.2.8 - combine needed weights, copy only latin woff2/woff

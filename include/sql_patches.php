@@ -3288,3 +3288,7 @@ PRIMARY KEY ( `domain_id`, `id` )
     $patch['387']['name'] = "Add indexes for large databases and correct the totals of recurring invoices";
     $patch['387']['patch'] = "PHP: si_patch387_indexes_and_totals()";
     $patch['387']['date'] = "20270102";
+
+    $patch['388']['name'] = "si_biller: settings for Coinbase Business and Forte Checkout";
+    $patch['388']['patch'] = "PHP: si_patch388_gateway_settings()";
+    $patch['388']['date'] = "20270103";

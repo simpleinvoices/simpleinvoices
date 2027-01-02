@@ -277,13 +277,13 @@ function pageDownload(type, btn) {
 		.then(function(data) {
 			btn.disabled = false;
 			btn.innerHTML = originalHTML;
-			if (!data.ok) { alert(data.error || 'An error occurred.'); return; }
+			if (!data.ok) { alert(data.error || @json($LANG['error_occurred'] ?? '')); return; }
 			// view_sql returns { raw }; view_json returns { data } (see backup_database_ajax.php)
 			if (type === 'sql') {
 				_siBackup.sql = data.raw;
 			} else {
 				if (data.data === undefined) {
-					alert('An error occurred: JSON data missing from response.');
+					alert(@json($LANG['json_missing'] ?? ''));
 					return;
 				}
 				_siBackup.json = JSON.stringify(data.data, null, 2);
@@ -293,7 +293,7 @@ function pageDownload(type, btn) {
 		.catch(function(e) {
 			btn.disabled = false;
 			btn.innerHTML = originalHTML;
-			alert('Download failed: ' + e.message);
+			alert(@json($LANG['download_failed'] ?? '') + ': ' + e.message);
 		});
 }
 
@@ -310,7 +310,7 @@ function openSQLModal() {
 			document.getElementById('si_sql_loading').classList.add('d-none');
 			if (!data.ok) {
 				var err = document.getElementById('si_sql_error');
-				err.textContent = data.error || 'An error occurred.';
+				err.textContent = data.error || @json($LANG['error_occurred'] ?? '');
 				err.classList.remove('d-none');
 				return;
 			}
@@ -323,7 +323,7 @@ function openSQLModal() {
 		.catch(function(e) {
 			document.getElementById('si_sql_loading').classList.add('d-none');
 			var err = document.getElementById('si_sql_error');
-			err.textContent = 'Request failed: ' + e.message;
+			err.textContent = @json($LANG['request_failed'] ?? '') + ': ' + e.message;
 			err.classList.remove('d-none');
 		});
 }
@@ -349,14 +349,14 @@ function openJSONModal() {
 			if (!data.ok) {
 				document.getElementById('si_json_loading').classList.add('d-none');
 				var err = document.getElementById('si_json_error');
-				err.textContent = data.error || 'An error occurred.';
+				err.textContent = data.error || @json($LANG['error_occurred'] ?? '');
 				err.classList.remove('d-none');
 				return;
 			}
 			if (data.data === undefined) {
 				document.getElementById('si_json_loading').classList.add('d-none');
 				var err = document.getElementById('si_json_error');
-				err.textContent = 'An error occurred: JSON data missing from response.';
+				err.textContent = @json($LANG['json_missing'] ?? '');
 				err.classList.remove('d-none');
 				return;
 			}
@@ -366,7 +366,7 @@ function openJSONModal() {
 		.catch(function(e) {
 			document.getElementById('si_json_loading').classList.add('d-none');
 			var err = document.getElementById('si_json_error');
-			err.textContent = 'Request failed: ' + e.message;
+			err.textContent = @json($LANG['request_failed'] ?? '') + ': ' + e.message;
 			err.classList.remove('d-none');
 		});
 }

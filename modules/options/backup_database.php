@@ -60,31 +60,31 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && $op === 'import_json') {
 
 	if (!$upload || $upload['error'] !== UPLOAD_ERR_OK) {
 		$upload_errors = [
-			UPLOAD_ERR_INI_SIZE   => 'File exceeds the server upload size limit.',
-			UPLOAD_ERR_FORM_SIZE  => 'File exceeds the form size limit.',
-			UPLOAD_ERR_PARTIAL    => 'File was only partially uploaded.',
-			UPLOAD_ERR_NO_FILE    => 'No file was selected.',
-			UPLOAD_ERR_NO_TMP_DIR => 'Server temporary directory is missing.',
-			UPLOAD_ERR_CANT_WRITE => 'Server could not write the uploaded file.',
-			UPLOAD_ERR_EXTENSION  => 'A PHP extension blocked the upload.',
+			UPLOAD_ERR_INI_SIZE   => $LANG['upload_too_large'] ?? '',
+			UPLOAD_ERR_FORM_SIZE  => $LANG['upload_too_large'] ?? '',
+			UPLOAD_ERR_PARTIAL    => $LANG['upload_partial'] ?? '',
+			UPLOAD_ERR_NO_FILE    => $LANG['upload_no_file'] ?? '',
+			UPLOAD_ERR_NO_TMP_DIR => $LANG['upload_no_tmp_dir'] ?? '',
+			UPLOAD_ERR_CANT_WRITE => $LANG['upload_cant_write'] ?? '',
+			UPLOAD_ERR_EXTENSION  => $LANG['upload_blocked'] ?? '',
 		];
-		$errors[] = $upload_errors[$upload['error'] ?? -1] ?? 'File upload failed.';
+		$errors[] = $upload_errors[$upload['error'] ?? -1] ?? $LANG['upload_failed'] ?? '';
 	} else {
 		$json_string = file_get_contents($upload['tmp_name']);
 		if ($json_string === false) {
-			$errors[] = 'Could not read the uploaded file.';
+			$errors[] = $LANG['upload_unreadable'] ?? '';
 		} else {
 			// Quick sanity check before handing to restore
 			$decoded = json_decode($json_string, true);
 			if (!is_array($decoded)) {
-				$errors[] = 'The uploaded file is not valid JSON: ' . json_last_error_msg();
+				$errors[] = ($LANG['upload_not_json'] ?? '') . ': ' . json_last_error_msg();
 			} else {
 				try {
 					$oBack = new backup_db();
 					$oBack->restore_from_json($json_string);
 					$import_success = true;
 				} catch (\Exception $e) {
-					$errors[] = 'Import failed: ' . $e->getMessage();
+					$errors[] = ($LANG['import_failed'] ?? '') . ': ' . $e->getMessage();
 					error_log('JSON import error: ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
 				}
 			}

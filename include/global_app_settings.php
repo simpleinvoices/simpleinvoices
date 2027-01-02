@@ -200,3 +200,19 @@ function saveGlobalAppSettingsFromPost(array $post): bool
     }
     return true;
 }
+
+/** A label from the app settings. While it still has the default English text, the user sees it in their own language. */
+function appLabel(string $name): string
+{
+    global $config, $LANG;
+    $key = [
+        'website_label'      => 'website',
+        'footer_link2_label' => 'help',
+        'footer_link3_label' => 'get_involved',
+        'footer_link4_label' => 'support',
+        'footer_text'        => 'thank_you_for_using',
+    ][$name];
+    $default = si_global_config_seed_values()['app_' . $name];
+    $value = (string) ($config->app?->{$name} ?? $default);
+    return $value === $default ? ($LANG[$key] ?? $value) : $value;
+}

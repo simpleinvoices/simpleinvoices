@@ -5,7 +5,7 @@ $name = trim($_POST['name'] ?? '');
 if ($name === '') {
     if (ob_get_length()) ob_clean();
     header('Content-Type: application/json');
-    echo json_encode(['success' => false, 'error' => 'Name is required']);
+    echo json_encode(['success' => false, 'error' => $LANG['name_required'] ?? '']);
     exit;
 }
 
@@ -52,6 +52,6 @@ header('Content-Type: application/json');
 if ($newId > 0) {
     echo json_encode(['success' => true, 'id' => $newId, 'name' => $name]);
 } else {
-    echo json_encode(['success' => false, 'error' => 'Save failed']);
+    echo json_encode(['success' => false, 'error' => $LANG['save_failed'] ?? '']);
 }
 exit;

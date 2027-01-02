@@ -1,3 +1,5 @@
+> For AI agents: the complete documentation index is available at /docs/llms.txt, the full documentation bundle is available at /docs/llms-full.txt.
+
 # Email Settings
 
 Configure Simple Invoices to send emails directly to your customers.
@@ -7,19 +9,19 @@ Configure Simple Invoices to send emails directly to your customers.
 Go to **Settings → System Preferences → Email Settings**:
 
 | Setting | Description | Example |
-|---------|-------------|---------|
+| - | - | - |
 | **SMTP Host** | Your email server | `smtp.gmail.com` |
 | **SMTP Port** | Server port number | `587` (TLS) or `465` (SSL) |
 | **Use SMTP Authentication** | Enable if server requires login | `true` |
 | **SMTP Username** | Your email address | `invoices@yourcompany.com` |
-| **SMTP Password** | Your email password or app password | — |
+| **SMTP Password** | Your email password or app password | : |
 | **Security** | Encryption method | `tls`, `ssl`, or `none` |
 | **Use Local Sendmail** | Use server's built-in mail | `false` |
 
 ## Common SMTP Providers
 
 | Provider | Host | Port | Security |
-|----------|------|------|----------|
+| - | - | - | - |
 | **Gmail** | `smtp.gmail.com` | 587 | TLS |
 | **Outlook/Office 365** | `smtp.office365.com` | 587 | TLS |
 | **Yahoo** | `smtp.mail.yahoo.com` | 587 | TLS |
@@ -50,7 +52,7 @@ Emails include:
 ## Troubleshooting
 
 | Issue | Solution |
-|-------|----------|
+| - | - |
 | **Connection refused** | Check host and port are correct |
 | **Authentication failed** | Verify username and password |
 | **Certificate error** | Try different security setting (TLS vs SSL) |

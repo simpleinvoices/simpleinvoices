@@ -1,3 +1,5 @@
+> For AI agents: the complete documentation index is available at /docs/llms.txt, the full documentation bundle is available at /docs/llms-full.txt.
+
 # Payment Terms
 
 Payment terms define when an invoice is due. The system calculates the due date automatically based on the term selected when creating an invoice.
@@ -11,7 +13,7 @@ Payment terms define when an invoice is due. The system calculates the due date 
 ## Creating a Payment Term
 
 | Field | Description |
-|-------|-------------|
+| - | - |
 | **Code** | Unique uppercase identifier (e.g., `NET_30`, `EOM`) |
 | **Label** | Display name shown on invoices (e.g., "Net 30 Days") |
 | **Calculation Kind** | How the due date is computed (see below) |
@@ -21,11 +23,11 @@ Payment terms define when an invoice is due. The system calculates the due date 
 ## Calculation Kinds
 
 | Kind | Description | Parameter |
-|------|-------------|-----------|
+| - | - | - |
 | **NET_DAYS** | Invoice date + N days | Number of days (e.g., 30) |
 | **EOM** | Last calendar day of the invoice month | Not used |
 | **EOM_PLUS_DAYS** | Last day of invoice month + N days | Number of days (e.g., 15) |
-| **MFI_DAY** | Nth day of the month *following* the invoice month | Day of month (e.g., 15) |
+| **MFI_DAY** | Nth day of the month _following_ the invoice month | Day of month (e.g., 15) |
 
 ### Examples
 
@@ -37,11 +39,11 @@ Payment terms define when an invoice is due. The system calculates the due date 
 ## Built-in Payment Terms
 
 | Code | Calculation Kind | Parameter | Description |
-|------|-----------------|-----------|-------------|
+| - | - | - | - |
 | **DueOnReceipt** | NET_DAYS | 0 | Payment due immediately |
 | **NET_15** | NET_DAYS | 15 | Payment due in 15 days |
 | **NET_30** | NET_DAYS | 30 | Payment due in 30 days |
-| **EOM** | EOM | — | End of invoice month |
+| **EOM** | EOM | : | End of invoice month |
 | **EOM_PLUS_15** | EOM_PLUS_DAYS | 15 | 15 days after month end |
 | **MFI_DAY_15** | MFI_DAY | 15 | 15th of following month |
 

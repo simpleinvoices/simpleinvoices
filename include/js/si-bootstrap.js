@@ -23,14 +23,20 @@
 			'<div class="modal-dialog modal-dialog-centered">' +
 			'<div class="modal-content">' +
 			'<div class="modal-header">' +
-			'<h5 class="modal-title" id="confirm_delete_line_item_title">Delete this line item?</h5>' +
-			'<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>' +
+			'<h5 class="modal-title" id="confirm_delete_line_item_title"></h5>' +
+			'<button type="button" class="btn-close" data-bs-dismiss="modal"></button>' +
 			'</div>' +
-			'<div class="modal-body">If you choose "Delete" the line item will be removed on Save.</div>' +
+			'<div class="modal-body"></div>' +
 			'<div class="modal-footer">' +
-			'<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>' +
-			'<button type="button" class="btn btn-danger" id="confirm_delete_line_item_btn">Delete</button>' +
+			'<button type="button" class="btn btn-secondary" data-bs-dismiss="modal" id="confirm_delete_line_item_cancel"></button>' +
+			'<button type="button" class="btn btn-danger" id="confirm_delete_line_item_btn"></button>' +
 			'</div></div></div>';
+		var text = window.SI_GRID_LANG || {};
+		div.querySelector('.modal-title').textContent = text.delete_line_title;
+		div.querySelector('.modal-body').textContent = text.delete_line_text;
+		div.querySelector('.btn-close').setAttribute('aria-label', text.close);
+		div.querySelector('#confirm_delete_line_item_cancel').textContent = text.cancel;
+		div.querySelector('#confirm_delete_line_item_btn').textContent = text['delete'];
 		container.appendChild(div);
 		confirmModalEl = div;
 		var btn = div.querySelector('#confirm_delete_line_item_btn');

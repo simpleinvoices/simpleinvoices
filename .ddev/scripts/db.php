@@ -178,6 +178,10 @@ function upgrade_test(callable $check): void
         $check('upgrade from 2013.1.beta.8', $code === 0 ? page_error(200, implode("\n", $out)) : substr(implode(' ', $out), -400));
         $row = $root->query('SELECT denorm_invoice_total, denorm_amount_paid, denorm_currency_code FROM si_invoices ORDER BY id DESC LIMIT 1')->fetch(PDO::FETCH_NUM);
         $check('upgraded invoice has its total, payment and currency', [(float) $row[0], (float) $row[1], $row[2]] === [719.0, 4.0, 'USD'] ? null : json_encode($row));
+        $done = $root->query('SELECT COUNT(*) FROM si_sql_patchmanager WHERE sql_patch_ref IN (360, 386, 388)')->fetchColumn();
+        $settings = $root->query('SELECT COUNT(*) FROM si_global_config')->fetchColumn();
+        $root->query('SELECT coinbase_api_secret, paymentsgateway_secure_key, paymentsgateway_webhook_key FROM si_biller');
+        $check('upgrade adds the global settings and payment columns', (int) $done === 3 && $settings > 0 ? null : "$done of 3 patches, $settings settings");
     } catch (Throwable $e) {
         $check('upgrade from 2013.1.beta.8', $e->getMessage());
     } finally {
@@ -347,9 +351,10 @@ function security_test(PDO $pdo, int $invoice, callable $check): void
     }
     $payments = $count('SELECT COUNT(*) FROM si_payment');
     http('module=payments&view=save&action=ach', ['process_payment' => '1', 'invoice_id' => $invoice, 'ac_amount' => '21', 'ac_notes' => '', 'ac_date' => date('Y-m-d'), 'ac_payment_type' => '1']);
-    http('module=api&view=ach&domain_id=1', ['pg_response_code' => 'A01', 'pg_consumerorderid' => $invoice, 'pg_total_amount' => '21', 'pg_transaction_id' => 'forged1']);
-    http('module=api&view=coinbase_webhook&domain_id=1', [], false, ['Content-Type: application/json'], json_encode(['event' => ['type' => 'charge:confirmed',
-        'data' => ['code' => 'forged2', 'metadata' => ['invoice_id' => $invoice, 'domain_id' => 1], 'pricing' => ['local' => ['amount' => '21']]]]]));
+    http('module=api&view=paymentsgateway_webhook&domain_id=1', [], false, ['Content-Type: application/json'], json_encode(['type' => 'transaction.sale', 'environment' => 'live',
+        'transaction' => ['transaction_id' => 'forged1', 'order_number' => "1-$invoice", 'subtotal_amount' => 21, 'response' => ['response_code' => 'A01']]]));
+    http('module=api&view=coinbase_webhook&domain_id=1', [], false, ['Content-Type: application/json'], json_encode(['eventType' => 'checkout.payment.success',
+        'id' => 'forged2', 'metadata' => ['invoice_id' => $invoice, 'domain_id' => 1, 'amount' => '21']]));
     http('module=invoices&view=save', ['action' => 'edit', 'type' => '2', 'id' => $invoice, 'note' => 'forged']);
     $check('security: customer forges a payment', $count('SELECT COUNT(*) FROM si_payment') === $payments ? null : 'it was recorded');
     $check('security: customer edits an invoice', $count("SELECT COUNT(*) FROM si_invoices WHERE note = 'forged'") === 0 ? null : 'it was saved');
@@ -357,7 +362,7 @@ function security_test(PDO $pdo, int $invoice, callable $check): void
     // Signed in as staff, the webhook itself must refuse the forgery.
     $user('domain@example.com', 2, 0);
     log_in('domain@example.com', 'test');
-    foreach (['coinbase' => ['event' => ['type' => 'charge:confirmed', 'data' => ['code' => 'forged3', 'metadata' => ['invoice_id' => $invoice, 'domain_id' => 1], 'pricing' => ['local' => ['amount' => '21']]]]],
+    foreach (['coinbase' => ['eventType' => 'checkout.payment.success', 'id' => 'forged3', 'metadata' => ['invoice_id' => $invoice, 'domain_id' => 1, 'amount' => '21']],
         'adyen' => ['notificationItems' => [['NotificationRequestItem' => ['eventCode' => 'AUTHORISATION', 'success' => 'true', 'merchantReference' => "1|$biller|1", 'pspReference' => 'forged4', 'amount' => ['value' => 2100]]]]]] as $gateway => $event) {
         http("module=api&view={$gateway}_webhook&domain_id=1", [], false, ['Content-Type: application/json'], json_encode($event));
     }
@@ -386,7 +391,7 @@ function security_test(PDO $pdo, int $invoice, callable $check): void
     $check('security: password guessing is slowed down', str_contains($body, 'Too many failed logins') ? null : 'no limit');
     array_map('unlink', glob('tmp/cache/login_*.json'));
 
-    foreach (['databases/json/essential_data.json', 'databases/json/test.php', 'databases/sqlite/simple_invoices.sqlite', 'config/config.php', 'cli/run_patches.php', 'tmp/log/si.log', 'vendor/composer/installed.json', '.git/config', 'composer.lock'] as $file) {
+    foreach (['databases/json/essential_data.json', 'databases/sqlite/simple_invoices.sqlite', 'config/config.php', 'cli/run_patches.php', 'tmp/log/si.log', 'vendor/composer/installed.json', '.git/config', 'composer.lock'] as $file) {
         $curl = curl_init("http://localhost/$file");
         curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
         curl_exec($curl);
@@ -413,7 +418,7 @@ function payment_notice_test(PDO $pdo, int $invoice, callable $check): void
     $domain = $copy('si_user_domain', 'id = 1', ['name' => 'second']);
     $biller = $copy('si_biller', 'id = (SELECT MIN(id) FROM si_biller)', [
         'domain_id' => $domain, 'email' => $inbox, 'stripe_secret_key' => 'sk_test_x', 'stripe_webhook_secret' => 'whsec_test',
-        'coinbase_webhook_secret' => 'cbsecret', 'authorizenet_signature_key' => 'ABCDEF0123456789', 'adyen_hmac_key' => 'abcdef0123456789',
+        'coinbase_webhook_secret' => 'cbsecret', 'paymentsgateway_webhook_key' => 'fortekey', 'paymentsgateway_test_mode' => 1, 'authorizenet_signature_key' => 'ABCDEF0123456789', 'adyen_hmac_key' => 'abcdef0123456789',
     ]);
     $copy('si_system_defaults', "name = 'language' AND domain_id = 1", ['domain_id' => $domain, 'value' => 'de_DE']);
     $target = $copy('si_invoices', "id = $invoice", ['domain_id' => $domain, 'biller_id' => $biller, 'index_id' => 77]);
@@ -428,14 +433,20 @@ function payment_notice_test(PDO $pdo, int $invoice, callable $check): void
     $adyenNotice = fn (string $sig) => json_encode(['notificationItems' => [['NotificationRequestItem' => $adyen + ['additionalData' => ['hmacSignature' => $sig]]]]]);
     $stripe = json_encode(['id' => 'evt_1', 'object' => 'event', 'type' => 'checkout.session.completed', 'data' => ['object' => [
         'id' => 'cs_1', 'object' => 'checkout.session', 'amount_total' => 100, 'payment_intent' => 'stripe1', 'metadata' => ['invoice_id' => $target, 'domain_id' => $domain]]]]);
-    $coinbase = json_encode(['event' => ['type' => 'charge:confirmed', 'data' => ['code' => 'coinbase1', 'metadata' => ['invoice_id' => $target], 'pricing' => ['local' => ['amount' => '1.00']]]]]);
+    $coinbase = json_encode(['eventType' => 'checkout.payment.success', 'id' => 'coinbase1', 'metadata' => ['invoice_id' => (string) $target, 'amount' => '1.00']]);
+    $forte = json_encode(['type' => 'transaction.sale', 'environment' => 'sandbox', 'transaction' => ['transaction_id' => 'paymentsgateway1', 'order_number' => "77-$target",
+        'subtotal_amount' => 1, 'authorization_amount' => 1.5, 'response' => ['response_code' => 'A01']]]);
     $authorize = json_encode(['eventType' => 'net.authorize.payment.authcapture.created', 'payload' => ['id' => 'authorize1', 'authAmount' => 1, 'invoiceNumber' => "77-$target"]]);
     $now = time();
+    $coinbaseHeader = fn (string $json) => "X-Webhook-Signature: t=$now,h=content-type,v1=" . hash_hmac('sha256', "$now.content-type.application/json.$json", 'cbsecret');
+    $forteUrl = "http://localhost/index.php?module=api&view=paymentsgateway_webhook&biller_id=$biller&domain_id=$domain";
+    $forteHeader = "X-Forte-Utc-Time: 1\r\nX-Forte-Signature: ";
 
     // [body, genuine header, fake header, body of the fake]
     $notices = [
         'stripe'       => [$stripe, "Stripe-Signature: t=$now,v1=" . hash_hmac('sha256', "$now.$stripe", 'whsec_test'), "Stripe-Signature: t=$now,v1=" . str_repeat('0', 64), $stripe],
-        'coinbase'     => [$coinbase, 'X-CC-Webhook-Signature: ' . hash_hmac('sha256', $coinbase, 'cbsecret'), 'X-CC-Webhook-Signature: 00', $coinbase],
+        'coinbase'     => [$coinbase, $coinbaseHeader($coinbase), "X-Webhook-Signature: t=$now,h=content-type,v1=00", $coinbase],
+        'paymentsgateway' => [$forte, $forteHeader . hash_hmac('sha256', "$forteUrl|$forte|1", 'fortekey'), $forteHeader . '00', $forte],
         'authorizenet' => [$authorize, 'X-ANET-Signature: sha512=' . strtoupper(hash_hmac('sha512', $authorize, 'ABCDEF0123456789')), 'X-ANET-Signature: sha512=00', $authorize],
         'adyen'        => [$adyenNotice(base64_encode(hash_hmac('sha256', $signed, hex2bin('abcdef0123456789'), true))), 'X-Test: 1', 'X-Test: 1', $adyenNotice('fake')],
     ];
@@ -454,9 +465,9 @@ function payment_notice_test(PDO $pdo, int $invoice, callable $check): void
         $check("$gateway notice sent twice", $recorded() === $start + 1 ? null : 'counted ' . ($recorded() - $start) . ' times');
     }
     $paid = (float) $pdo->query("SELECT denorm_amount_paid FROM si_invoices WHERE id = $target")->fetchColumn();
-    $check('invoice shows the payments', $paid === 4.0 ? null : "paid is $paid, expected 4");
+    $check('invoice shows the payments', $paid === 5.0 ? null : "paid is $paid, expected 5");
     $mail = json_decode((string) @file_get_contents('http://localhost:8025/api/v1/search?query=' . urlencode("to:$inbox")), true);
-    $check('biller is emailed about each payment', ($mail['messages_count'] ?? 0) === 4 ? null : ($mail['messages_count'] ?? 0) . ' emails, expected 4');
+    $check('biller is emailed about each payment', ($mail['messages_count'] ?? 0) === 5 ? null : ($mail['messages_count'] ?? 0) . ' emails, expected 5');
     $mail = find_email("to:$inbox");
     $check('payment notice in German', str_contains($mail['Subject'] ?? '', 'Zahlung eingegangen - Rechnung Nr. 77') && preg_match('/Rechnung: 77\s*\n\s*Betrag: 1\.00/', $mail['Text']) ? null : json_encode([$mail['Subject'] ?? null, $mail['Text'] ?? null]));
     // The same notice arriving several times at the same moment must still count once.
@@ -465,7 +476,7 @@ function payment_notice_test(PDO $pdo, int $invoice, callable $check): void
     for ($i = 0; $i < 6; $i++) {
         $curl = curl_init("http://localhost/index.php?module=api&view=coinbase_webhook&biller_id=$biller&domain_id=$domain");
         curl_setopt_array($curl, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 30, CURLOPT_POSTFIELDS => $body,
-            CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'X-CC-Webhook-Signature: ' . hash_hmac('sha256', $body, 'cbsecret')]]);
+            CURLOPT_HTTPHEADER => ['Content-Type: application/json', $coinbaseHeader($body)]]);
         curl_multi_add_handle($multi, $curl);
     }
     do {
@@ -478,7 +489,7 @@ function payment_notice_test(PDO $pdo, int $invoice, callable $check): void
     $check('mollie notice page needs no login', str_contains($body, 'Mollie not configured') ? null : substr(strip_tags($body), 0, 150));
     [, $body] = http("module=api&view=paypal_webhook&biller_id=$biller&domain_id=$domain", [], true, ['Content-Type: application/json'], '{}');
     $check('paypal notice page needs no login', str_contains($body, 'name="pass"') ? 'it asked for a login' : null);
-    foreach (['recur&id=' . $invoice, 'stripe_checkout&id=' . $invoice, 'ach'] as $page) {
+    foreach (['recur&id=' . $invoice, 'stripe_checkout&id=' . $invoice, 'paymentsgateway_checkout&id=' . $invoice] as $page) {
         [, $body] = http("module=api&view=$page", null, true);
         $check("security: api page $page still needs a login", str_contains($body, 'name="pass"') ? null : 'it opened');
     }

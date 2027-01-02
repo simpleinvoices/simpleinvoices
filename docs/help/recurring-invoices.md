@@ -1,3 +1,5 @@
+> For AI agents: the complete documentation index is available at /docs/llms.txt, the full documentation bundle is available at /docs/llms-full.txt.
+
 # Recurring Invoices
 
 Set up invoices that automatically repeat on a schedule.
@@ -6,10 +8,10 @@ Set up invoices that automatically repeat on a schedule.
 
 Recurring invoices are useful for:
 
-- **Subscription billing** — Monthly or annual service fees
-- **Retainer agreements** — Regular service charges
-- **Rental/lease payments** — Fixed recurring amounts
-- **Maintenance contracts** — Ongoing support fees
+- **Subscription billing**: Monthly or annual service fees
+- **Retainer agreements**: Regular service charges
+- **Rental/lease payments**: Fixed recurring amounts
+- **Maintenance contracts**: Ongoing support fees
 
 ## Creating a Recurring Invoice
 
@@ -24,7 +26,7 @@ Recurring invoices are useful for:
    - Weekly
    - Monthly (e.g., every 1st of the month)
    - Yearly
-5. Set the **Start Date** — when the first invoice should be generated
+5. Set the **Start Date**: when the first invoice should be generated
 6. Optionally set an **End Date** or leave open-ended
 7. Click **Save**
 
@@ -37,15 +39,15 @@ Recurring invoices are useful for:
 
 ## Managing Recurring Invoices
 
-- **View** — See all recurring profiles and their status
-- **Edit** — Modify the schedule, amounts, or details
-- **Pause** — Temporarily stop generation without deleting
-- **Delete** — Remove the recurring profile (existing invoices remain)
+- **View**: See all recurring profiles and their status
+- **Edit**: Modify the schedule, amounts, or details
+- **Pause**: Temporarily stop generation without deleting
+- **Delete**: Remove the recurring profile (existing invoices remain)
 
 ## Frequency Options
 
 | Frequency | Example | Generated |
-|-----------|---------|-----------|
+| - | - | - |
 | **Daily** | Every day | One invoice per day |
 | **Weekly** | Every Monday | One invoice per week |
 | **Monthly** | 1st of each month | One invoice per month |

@@ -65,7 +65,6 @@
 						<th>{{ $customFieldLabel['product_cf4'] ?? '' }}</th>
 						<td>{{ $product['custom_field4'] ?? '' }}</td>
 					</tr>
-					@showCustomFields(3, get('id'))
 					@if(($defaults['product_attributes'] ?? ''))
 						<tr>
 							<th class="details_screen">{{ $LANG['product_attributes'] ?? '' }}</th>
@@ -90,7 +89,7 @@
 				<table class="table table-vcenter table-wrap">
 					<tr>
 						<th>{{ $LANG['notes'] ?? '' }}</th>
-						<td>{{ $product['notes'] ?? '' | unescape }}</td>
+						<td>{!! outhtml($product['notes'] ?? '') !!}</td>
 					</tr>
 					<tr>
 						<th class="details_screen">{{ $LANG['note_attributes'] ?? '' }}</th>
@@ -176,7 +175,7 @@
 				</div>
 				<div class="mb-3">
 					<label class="form-label">{{ $LANG['product_enabled'] ?? '' }}</label>
-					{html_options class="form-select" name=enabled options=$enabled selected=$product['enabled']}
+					{!! blade_html_options(['class' => "form-select", 'name' => 'enabled', 'options' => $enabled, 'selected' => $product['enabled']]) !!}
 				</div>
 			</div>
 			<div id="edit-section-2" class="tab-pane" role="tabpanel">
@@ -222,7 +221,7 @@
 			<div id="edit-section-3" class="tab-pane" role="tabpanel">
 				<div class="mb-3">
 					<label class="form-label">{{ $LANG['notes'] ?? '' }}</label>
-					<textarea class="form-control editor" name="notes" rows="8">{{ $product['notes'] ?? '' | unescape }}</textarea>
+					<textarea class="form-control editor" name="notes" rows="8">{!! outhtml($product['notes'] ?? '') !!}</textarea>
 				</div>
 				<div class="mb-3">
 					<label class="form-label">{{ $LANG['note_attributes'] ?? '' }}</label>

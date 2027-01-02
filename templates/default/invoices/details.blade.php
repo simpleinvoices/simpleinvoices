@@ -27,12 +27,10 @@
 				<div class="input-icon">
 					<span class="input-icon-addon"><i class="ti ti-calendar"></i></span>
 					@if($invoice['id'] == null)
-					<input type="text" class="form-control date-picker" name="date" id="date1"
-						required pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}"
+					<input type="date" class="form-control" name="date" id="date1" required
 						value="{{ date('Y-m-d') }}" />
 				@else
-					<input type="text" class="form-control date-picker" name="date" id="date1"
-							required pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}"
+					<input type="date" class="form-control" name="date" id="date1" required
 							value="{{ $invoice['calc_date'] ?? '' }}" />
 					@endif
 					<div class="invalid-feedback">{{ $LANG['required_field'] ?? 'Required' }}</div>
@@ -116,7 +114,6 @@
 			{!! $customFields['2'] !!}
 			{!! $customFields['3'] !!}
 			{!! $customFields['4'] !!}
-			@showCustomFields(4, get('invoice'))
 
 		@endif
 
@@ -256,7 +253,6 @@
 			{!! $customFields['2'] !!}
 			{!! $customFields['3'] !!}
 			{!! $customFields['4'] !!}
-			@showCustomFields(4, get('invoice'))
 
 			{{-- Notes --}}
 			<div class="mb-3">

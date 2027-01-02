@@ -19,7 +19,6 @@ Access via **Settings → System Preferences**:
 | **Email Settings** | SMTP host, port, authentication, security |
 | **Payment Gateways** | Enable and configure online payment processors |
 | **Logging** | Debug and error logging levels |
-| **Large Dataset Mode** | Optimizations for large data volumes |
 
 ## Custom Fields
 

@@ -192,14 +192,14 @@
             '  <div class="modal-content shadow-lg">' +
             '    <div class="modal-header bg-light border-bottom">' +
             '      <h5 class="modal-title fw-bold">' +
-            '        <i class="ti ti-book-2 me-2 text-primary"></i><span id="si_help_modal_title">Documentation</span>' +
+            '        <i class="ti ti-book-2 me-2 text-primary"></i><span id="si_help_modal_title">' + ((window.SI_GRID_LANG || {}).documentation || '') + '</span>' +
             '      </h5>' +
             '      <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>' +
             '    </div>' +
             '    <div class="modal-body p-0 position-relative">' +
             '      <div id="si_help_loading" class="position-absolute top-50 start-50 translate-middle text-center" style="z-index:1;">' +
             '        <div class="spinner-border text-primary mb-2" role="status" style="width:3rem;height:3rem;"></div>' +
-            '        <div class="text-muted small">Loading documentation…</div>' +
+            '        <div class="text-muted small">' + ((window.SI_GRID_LANG || {}).loading || '…') + '</div>' +
             '      </div>' +
             '      <iframe id="si_help_iframe" src="about:blank"' +
             '        style="width:100%;height:80vh;border:1px solid var(--tblr-border-color, #e6e7e9);border-radius:0;"></iframe>' +

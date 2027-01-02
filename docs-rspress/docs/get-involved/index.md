@@ -126,7 +126,7 @@ Help make Simple Invoices more stable by testing on different setups:
 
 - **Devices**: Desktop, tablet, mobile. Report layout or usability issues.
 - **Browsers**: Chrome, Firefox, Safari, Edge.
-- **PHP versions**: 8.1, 8.2, 8.3, 8.4.
+- **PHP versions**: 8.3, 8.4.
 - **Databases**: MySQL, MariaDB, PostgreSQL, SQLite.
 - **Docker**: Pull the latest image and verify everything works.
 - **Report what you find**: Open an issue with details about your setup and what went wrong.

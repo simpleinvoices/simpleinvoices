@@ -40,11 +40,11 @@
 								<input type="hidden" name="csrfprotectionbysr" value="{{ $loginCsrfToken ?? '' }}" />
 								<div class="mb-3">
 									<label class="form-label">{{ $LANG['email'] ?? '' }}</label>
-									<input name="user" type="text" class="form-control" title="user" value="" placeholder="{{ $LANG['email'] ?? '' }}" autocomplete="username" @if(!$registerAllowed || !$registerTabActive) autofocus @endif />
+									<input name="user" type="text" class="form-control" title="{{ $LANG['email'] ?? '' }}" value="" placeholder="{{ $LANG['email'] ?? '' }}" autocomplete="username" @if(!$registerAllowed || !$registerTabActive) autofocus @endif />
 								</div>
 								<div class="mb-3">
 									<label class="form-label">{{ $LANG['password'] ?? '' }}</label>
-									<input name="pass" type="password" class="form-control" title="password" placeholder="{{ $LANG['password'] ?? '' }}" autocomplete="current-password" />
+									<input name="pass" type="password" class="form-control" title="{{ $LANG['password'] ?? '' }}" placeholder="{{ $LANG['password'] ?? '' }}" autocomplete="current-password" />
 								</div>
 								<div class="mb-3">
 									<label class="form-label">{{ $LANG['language'] ?? 'Language' }}</label>
@@ -70,23 +70,23 @@
 							<form action="" method="post" id="frmRegister" name="frmRegister" class="needs-validation" novalidate>
 								<input type="hidden" name="action" value="register" />
 								<input type="hidden" name="csrfprotectionbysr" value="{{ $registerCsrfToken ?? '' }}" />
-								<p class="text-secondary small mb-3">Create a new organisation. You will be the domain administrator. The domain name is used in URLs and must contain only letters, numbers, hyphens and underscores.</p>
+								<p class="text-secondary small mb-3">{{ $LANG['register_intro'] ?? '' }}</p>
 								<div class="mb-3">
-									<label class="form-label">Domain name <span class="text-danger">*</span></label>
+									<label class="form-label">{{ $LANG['domain_name'] ?? '' }} <span class="text-danger">*</span></label>
 									<input name="domain_name" type="text" class="form-control" required autocomplete="off"
 										pattern="[a-zA-Z0-9_\-]+"
-										placeholder="e.g. acme-corp"
+										placeholder="{{ $LANG['eg'] ?? '' }} acme-corp"
 										value="{{ post('domain_name') }}"
 										@if($registerTabActive) autofocus @endif
 										oninput="this.value=this.value.replace(/[^a-zA-Z0-9_\-]/g,'')" />
-									<div class="invalid-feedback">Only letters, numbers, hyphens and underscores are allowed.</div>
+									<div class="invalid-feedback">{{ $LANG['domain_name_rule'] ?? '' }}</div>
 								</div>
 								<div class="mb-3">
-									<label class="form-label">Administrator email <span class="text-danger">*</span></label>
+									<label class="form-label">{{ $LANG['administrator_email'] ?? '' }} <span class="text-danger">*</span></label>
 									<input name="admin_email" type="email" class="form-control" required autocomplete="email"
 										placeholder="admin@example.com"
 										value="{{ post('admin_email') }}" />
-									<div class="invalid-feedback">A valid email is required.</div>
+									<div class="invalid-feedback">{{ $LANG['valid_email_required'] ?? '' }}</div>
 								</div>
 								<div class="mb-3">
 									<label class="form-label">{{ $LANG['language'] ?? 'Language' }} <span class="text-danger">*</span></label>
@@ -103,7 +103,7 @@
 									<label class="form-label">{{ $LANG['password'] ?? 'Password' }} <span class="text-danger">*</span></label>
 									<input name="admin_password" type="password" class="form-control" required autocomplete="new-password" minlength="4"
 										placeholder="{{ $LANG['password'] ?? '' }}" />
-									<div class="invalid-feedback">Password is required (at least 4 characters).</div>
+									<div class="invalid-feedback">{{ $LANG['password_required_min'] ?? '' }}</div>
 								</div>
 								@if($registerError)
 								<div class="alert alert-danger">{{ outhtml($registerError ?? '') }}</div>

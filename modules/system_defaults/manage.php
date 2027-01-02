@@ -26,7 +26,6 @@ $bladeView -> assign("defaultDelete", getDefaultDelete());
 $bladeView -> assign("defaultLogging", getDefaultLogging());
 $bladeView -> assign("defaultInventory", getDefaultInventory());
 $bladeView -> assign("defaultProductAttributes", getDefaultProductAttributes());
-$bladeView -> assign("defaultLargeDataset", getDefaultLargeDataset());
 $bladeView -> assign("defaultLanguage", $lang);
 $bladeView -> assign("defaultConfirmDeleteLineItem", getDefaultGeneric('confirm_delete_line_item'));
 

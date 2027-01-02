@@ -89,7 +89,7 @@ if ($op === 'view_json') {
 		// Embed the JSON data directly rather than double-encoding it as a string value,
 		// which can silently fail on large payloads or non-UTF-8 data.
 		if ($rawJSON === false || $rawJSON === '') {
-			echo json_encode(['ok' => false, 'error' => 'Failed to generate JSON export']);
+			echo json_encode(['ok' => false, 'error' => $LANG['json_export_failed'] ?? '']);
 		} else {
 			echo '{"ok":true,"data":' . $rawJSON . '}';
 		}
@@ -100,4 +100,4 @@ if ($op === 'view_json') {
 	exit();
 }
 
-echo json_encode(['ok' => false, 'error' => 'Unknown operation']);
+echo json_encode(['ok' => false, 'error' => $LANG['unknown_operation'] ?? '']);

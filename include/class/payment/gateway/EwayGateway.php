@@ -8,6 +8,10 @@ class EwayGateway extends AbstractGateway {
             : 'https://api.ewaypayments.com';
     }
 
+    private function login(): string {
+        return $this->config['api_key'] . ':' . $this->config['api_password'];
+    }
+
     public function createCheckoutSession(
         int    $invoiceId,
         string $invoiceRef,
@@ -22,9 +26,9 @@ class EwayGateway extends AbstractGateway {
     ): string {
         $body = [
             'Payment' => [
-                'TotalAmount'        => (int) round($amount * 100),
-                'InvoiceNumber'      => substr($invoiceRef, 0, 12),
-                'InvoiceDescription' => $description ?: 'Invoice ' . $invoiceRef,
+                'TotalAmount'        => self::toMinorUnits($amount, $currencyCode),
+                'InvoiceNumber'      => substr($invoiceRef, 0, 64),
+                'InvoiceDescription' => substr($description ?: 'Invoice ' . $invoiceRef, 0, 64),
                 'CurrencyCode'       => strtoupper($currencyCode),
             ],
             'RedirectUrl'     => $successUrl,
@@ -36,16 +40,7 @@ class EwayGateway extends AbstractGateway {
             ],
         ];
 
-        $ch = curl_init($this->apiBase() . '/AccessCodesShared.json');
-        curl_setopt_array($ch, [
-            CURLOPT_POST           => true,
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_USERPWD        => $this->config['api_key'] . ':' . $this->config['api_password'],
-            CURLOPT_HTTPHEADER     => ['Content-Type: application/json'],
-            CURLOPT_POSTFIELDS     => json_encode($body),
-        ]);
-        $result = json_decode((string) curl_exec($ch), true);
-        curl_close($ch);
+        $result = $this->request('POST', $this->apiBase() . '/AccessCodesShared', $body, [], $this->login());
 
         if (empty($result['SharedPaymentUrl'])) {
             throw new RuntimeException('eWay AccessCode request failed: ' . json_encode($result));
@@ -57,13 +52,6 @@ class EwayGateway extends AbstractGateway {
      * Verify a completed access code and return the transaction details.
      */
     public function verifyAccessCode(string $accessCode): array {
-        $ch = curl_init($this->apiBase() . '/AccessCode/' . urlencode($accessCode) . '.json');
-        curl_setopt_array($ch, [
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_USERPWD        => $this->config['api_key'] . ':' . $this->config['api_password'],
-        ]);
-        $result = json_decode((string) curl_exec($ch), true);
-        curl_close($ch);
-        return $result ?? [];
+        return $this->request('GET', $this->apiBase() . '/AccessCode/' . rawurlencode($accessCode), null, [], $this->login());
     }
 }

@@ -5,10 +5,10 @@
         return !$filter || $u['role_name'] === $filter;
     }));
     $roleConfig = [
-        'customer'             => ['icon' => 'ti-address-book',  'badge' => 'bg-blue-lt',   'label' => 'Customer'],
-        'biller'               => ['icon' => 'ti-building-store', 'badge' => 'bg-orange-lt', 'label' => 'Biller'],
-        'domain_administrator' => ['icon' => 'ti-shield-lock',   'badge' => 'bg-purple-lt', 'label' => 'Domain Admin'],
-        'administrator'        => ['icon' => 'ti-shield-check',  'badge' => 'bg-red-lt',    'label' => 'Admin'],
+        'customer'             => ['icon' => 'ti-address-book',  'badge' => 'bg-blue-lt',   'label' => $LANG['customer'] ?? ''],
+        'biller'               => ['icon' => 'ti-building-store', 'badge' => 'bg-orange-lt', 'label' => $LANG['biller'] ?? ''],
+        'domain_administrator' => ['icon' => 'ti-shield-lock',   'badge' => 'bg-purple-lt', 'label' => $LANG['domain_admin'] ?? ''],
+        'administrator'        => ['icon' => 'ti-shield-check',  'badge' => 'bg-red-lt',    'label' => $LANG['admin_menu_fallback'] ?? ''],
     ];
 @endphp
 
@@ -16,9 +16,9 @@
     <div class="alert alert-success mb-3">
         <i class="ti ti-check me-1"></i>
         @if($userSavedOp === 'insert_user')
-            User was added successfully.
+            {{ $LANG['user_added'] ?? '' }}
         @else
-            User was updated successfully.
+            {{ $LANG['user_updated'] ?? '' }}
         @endif
     </div>
 @endif
@@ -29,24 +29,24 @@
         <ul class="nav nav-tabs card-header-tabs">
             <li class="nav-item">
                 <a class="nav-link @if(!$filter) active @endif"
-                   href="index.php?module=domain_admin&view=all_users">All</a>
+                   href="index.php?module=domain_admin&view=all_users">{{ $LANG['all'] ?? '' }}</a>
             </li>
             <li class="nav-item">
                 <a class="nav-link @if($filter === 'customer') active @endif"
                    href="index.php?module=domain_admin&view=all_users&filter=customer">
-                    <i class="ti ti-address-book me-1"></i>Customers
+                    <i class="ti ti-address-book me-1"></i>{{ $LANG['customers'] ?? '' }}
                 </a>
             </li>
             <li class="nav-item">
                 <a class="nav-link @if($filter === 'biller') active @endif"
                    href="index.php?module=domain_admin&view=all_users&filter=biller">
-                    <i class="ti ti-building-store me-1"></i>Billers
+                    <i class="ti ti-building-store me-1"></i>{{ $LANG['billers'] ?? '' }}
                 </a>
             </li>
             <li class="nav-item">
                 <a class="nav-link @if($filter === 'domain_administrator') active @endif"
                    href="index.php?module=domain_admin&view=all_users&filter=domain_administrator">
-                    <i class="ti ti-shield-lock me-1"></i>Domain Admins
+                    <i class="ti ti-shield-lock me-1"></i>{{ $LANG['domain_admins'] ?? '' }}
                 </a>
             </li>
         </ul>
@@ -56,12 +56,12 @@
         <div class="card-body">
             <div class="empty">
                 <div class="empty-icon"><i class="ti ti-users-group" style="font-size:3rem;"></i></div>
-                <p class="empty-title">No users found</p>
+                <p class="empty-title">{{ $LANG['no_users_found'] ?? '' }}</p>
                 @if($filter)
-                    <p class="empty-subtitle text-secondary">No {{ $filter }} accounts in this domain.</p>
+                    <p class="empty-subtitle text-secondary">{{ $LANG['no_users_filter'] ?? '' }}</p>
                     <div class="empty-action">
                         <a href="index.php?module=domain_admin&view=all_users" class="btn btn-outline-secondary">
-                            <i class="ti ti-x me-1"></i>Clear filter
+                            <i class="ti ti-x me-1"></i>{{ $LANG['clear_filter'] ?? '' }}
                         </a>
                     </div>
                 @endif
@@ -72,11 +72,11 @@
             <table class="table table-vcenter card-table">
                 <thead>
                     <tr>
-                        <th>Name</th>
-                        <th>Email</th>
-                        <th>Role</th>
-                        <th>Linked To</th>
-                        <th>Status</th>
+                        <th>{{ $LANG['name'] ?? '' }}</th>
+                        <th>{{ $LANG['email'] ?? '' }}</th>
+                        <th>{{ $LANG['role'] ?? '' }}</th>
+                        <th>{{ $LANG['linked_to'] ?? '' }}</th>
+                        <th>{{ $LANG['status'] ?? '' }}</th>
                         <th class="w-1"></th>
                     </tr>
                 </thead>
@@ -85,8 +85,8 @@
                     @php
                         $rc = $roleConfig[$u['role_name']] ?? ['icon' => 'ti-user', 'badge' => 'bg-secondary-lt', 'label' => ucfirst($u['role_name'])];
                         $linkedName = match($u['role_name']) {
-                            'customer' => isset($u['customer_name']) ? e($u['customer_name']) : '<span class="text-danger">unlinked</span>',
-                            'biller'   => isset($u['biller_name']) ? e($u['biller_name']) : '<span class="text-danger">unlinked</span>',
+                            'customer' => isset($u['customer_name']) ? e($u['customer_name']) : '<span class="text-danger">' . e($LANG['unlinked'] ?? '') . '</span>',
+                            'biller'   => isset($u['biller_name']) ? e($u['biller_name']) : '<span class="text-danger">' . e($LANG['unlinked'] ?? '') . '</span>',
                             default    => '-',
                         };
                         $editUrl = in_array($u['role_name'], ['customer', 'biller'])
@@ -105,14 +105,14 @@
                         <td>{!! $linkedName !!}</td>
                         <td>
                             @if($u['enabled'])
-                                <span class="badge bg-success-lt">Enabled</span>
+                                <span class="badge bg-success-lt">{{ $LANG['enabled'] ?? '' }}</span>
                             @else
-                                <span class="badge bg-danger-lt">Disabled</span>
+                                <span class="badge bg-danger-lt">{{ $LANG['disabled'] ?? '' }}</span>
                             @endif
                         </td>
                         <td>
                             <a href="{{ $editUrl }}" class="btn btn-sm btn-outline-secondary">
-                                <i class="ti ti-edit me-1"></i>Edit
+                                <i class="ti ti-edit me-1"></i>{{ $LANG['edit'] ?? '' }}
                             </a>
                         </td>
                     </tr>

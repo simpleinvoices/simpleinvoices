@@ -36,7 +36,7 @@
 			</label>
 			<select name="role" class="form-select">
 				@foreach(($roles ?? []) as $role)
-					<option value="{{ $role['id'] ?? '' }}">{{ $role['name'] ?? '' }}</option>
+					<option value="{{ $role['id'] ?? '' }}">{{ $LANG['role_' . ($role['name'] ?? '')] ?? $role['name'] ?? '' }}</option>
 				@endforeach
 			</select>
 		</div>
@@ -45,11 +45,11 @@
 			<label class="form-label">{{ $LANG['password'] ?? '' }}</label>
 			<input type="password" name="password_field" value="{{ post('password_field') }}" autocomplete="new-password" class="form-control"
 			       minlength="4" />
-			<div class="invalid-feedback">Password must be at least 4 characters when set.</div>
+			<div class="invalid-feedback">{{ $LANG['password_min'] ?? '' }}</div>
 		</div>
 		<div class="mb-3">
 			<label class="form-label">{{ $LANG['enabled'] ?? '' }}</label>
-			{html_options name=enabled options=$enabled selected=1 class="form-select"}
+			{!! blade_html_options(['name' => 'enabled', 'options' => $enabled, 'selected' => 1, 'class' => "form-select"]) !!}
 		</div>
 	</div>
 	<div class="card-footer">

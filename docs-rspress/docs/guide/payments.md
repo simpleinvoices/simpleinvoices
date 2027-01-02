@@ -31,10 +31,10 @@ Simple Invoices integrates with several payment gateways:
 - **Stripe**: Credit/debit card processing
 - **Authorize.net**: US-based payment gateway
 - **Adyen**: International payment platform
-- **Coinbase Commerce**: Cryptocurrency payments
+- **Coinbase Business**: USDC payments, for businesses in the US and Singapore
 - **eWay**: Australian/NZ payment gateway
 - **Ko-fi**: Simple donation/payment platform
-- **PaymentsGateway**: Generic gateway connector
+- **Forte** (formerly PaymentsGateway / ACH Direct): Cards and eCheck in the US and Canada
 
 ### Setting Up a Gateway
 
@@ -58,8 +58,16 @@ A payment notice (webhook) is how a gateway tells Simple Invoices that an invoic
 | Adyen | `adyen_webhook` | HMAC key. Add a standard webhook that sends the `AUTHORISATION` event. |
 | PayPal | `paypal_webhook&biller_id=ID&domain_id=ID` | Nothing extra. Send the `PAYMENT.CAPTURE.COMPLETED` event. |
 | Mollie | Set up automatically | Nothing extra |
+| Coinbase Business | `coinbase_webhook&biller_id=ID&domain_id=ID` | The webhook secret that Coinbase returns when you create the webhook subscription. |
+| Forte | `paymentsgateway_webhook&biller_id=ID&domain_id=ID` | Webhook signature key. Send the `transaction.sale` event. |
 
-Notices that cannot be proved genuine are refused and noted in `tmp/log/si.log`. PaymentsGateway (ACH) and Ko-fi payments are never recorded automatically: check them with the provider and add them by hand. Coinbase closed Coinbase Commerce in 2026, so it can no longer take new payments.
+Notices that cannot be proved genuine are refused and noted in `tmp/log/si.log`. Ko-fi payments are never recorded automatically: check them with Ko-fi and add them by hand.
+
+An eCheck paid through Forte can still be returned by the bank days later. Simple Invoices does not hear about that, so check Forte for returns and remove the payment if there is one.
+
+### Moving from Coinbase Commerce or the old PaymentsGateway
+
+Coinbase closed Coinbase Commerce in 2026, and Forte replaced its old checkout. The old keys do not work with the new services. Create new keys in Coinbase Business (an API key and its private key) or in Forte Dex (organization ID, location ID, API access ID and secure key), and enter them on the biller.
 
 ## Payment Reports
 

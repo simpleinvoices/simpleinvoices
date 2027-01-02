@@ -40,6 +40,12 @@ CREATE TABLE IF NOT EXISTS `si_biller` (
   `kofi_username` varchar(100) DEFAULT NULL,
   `coinbase_api_key` text DEFAULT NULL,
   `coinbase_webhook_secret` text DEFAULT NULL,
+  `coinbase_api_secret` text DEFAULT NULL,
+  `coinbase_test_mode` tinyint(1) NOT NULL DEFAULT 1,
+  `paymentsgateway_secure_key` text DEFAULT NULL,
+  `paymentsgateway_webhook_key` text DEFAULT NULL,
+  `paymentsgateway_location_id` varchar(20) DEFAULT NULL,
+  `paymentsgateway_test_mode` tinyint(1) NOT NULL DEFAULT 1,
   `adyen_api_key` text DEFAULT NULL,
   `adyen_merchant_account` varchar(255) DEFAULT NULL,
   `adyen_hmac_key` text DEFAULT NULL,
@@ -866,7 +872,6 @@ INSERT INTO `si_system_defaults` (`id`, `name`, `value`, `domain_id`, `extension
 ,('22','tax_per_line_item','1','1','1')
 ,('23','inventory','0','1','1')
 ,('24','product_attributes','0','1','1')
-,('25','large_dataset','0','1','1')
 ,('26','precision','2','1','1')
 ,('27','confirm_delete_line_item','0','1','1')
 ,('28','export_template','export','1','1');

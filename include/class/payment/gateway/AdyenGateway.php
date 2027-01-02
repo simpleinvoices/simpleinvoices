@@ -4,13 +4,13 @@ class AdyenGateway extends AbstractGateway {
 
     private function apiBase(): string {
         if ($this->isTestMode()) {
-            return 'https://checkout-test.adyen.com/v71';
+            return 'https://checkout-test.adyen.com/v72';
         }
         $prefix = $this->config['live_prefix'] ?? '';
         if (!$prefix) {
             throw new RuntimeException('adyen_live_prefix must be set for live mode');
         }
-        return 'https://' . $prefix . '-checkout-live.adyenpayments.com/v71';
+        return 'https://' . $prefix . '-checkout-live.adyenpayments.com/v72';
     }
 
     public function createCheckoutSession(
@@ -30,25 +30,14 @@ class AdyenGateway extends AbstractGateway {
             'merchantAccount' => $this->config['merchant_account'],
             'reference'       => $domainId . '|' . $billerId . '|' . $invoiceRef . '-' . $invoiceId,
             'amount'          => [
-                'value'    => (int) round($amount * 100),
+                'value'    => self::toMinorUnits($amount, $currencyCode),
                 'currency' => strtoupper($currencyCode),
             ],
             'description'     => $description ?: 'Invoice ' . $invoiceRef,
             'returnUrl'       => $successUrl,
         ];
 
-        $ch = curl_init($this->apiBase() . '/paymentLinks');
-        curl_setopt_array($ch, [
-            CURLOPT_POST           => true,
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_HTTPHEADER     => [
-                'X-API-Key: ' . $this->config['api_key'],
-                'Content-Type: application/json',
-            ],
-            CURLOPT_POSTFIELDS => json_encode($body),
-        ]);
-        $result = json_decode((string) curl_exec($ch), true);
-        curl_close($ch);
+        $result = $this->request('POST', $this->apiBase() . '/paymentLinks', $body, ['X-API-Key: ' . $this->config['api_key']]);
 
         if (empty($result['url'])) {
             throw new RuntimeException('Adyen paymentLinks failed: ' . json_encode($result));

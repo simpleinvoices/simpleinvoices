@@ -30,9 +30,8 @@
 			<label class="form-label">{{ $LANG['start_date'] ?? '' }}</label>
 			<div class="input-icon">
 				<span class="input-icon-addon"><i class="ti ti-calendar"></i></span>
-				<input type="text" class="form-control date-picker" size="10" name="start_date" id="date"
-					value='{{ date('Y-m-d', strtotime('+1 day')) }}'
-					required pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}" />
+				<input type="date" class="form-control" name="start_date" id="date"
+					value='{{ date('Y-m-d', strtotime('+1 day')) }}' required />
 				<div class="invalid-feedback">{{ $LANG['required_field'] ?? 'Required' }}</div>
 			</div>
 		</div>
@@ -40,7 +39,7 @@
 			<label class="form-label">{{ $LANG['end_date'] ?? '' }}</label>
 			<div class="input-icon">
 				<span class="input-icon-addon"><i class="ti ti-calendar"></i></span>
-				<input type="text" class="form-control date-picker" size="10" name="end_date" value='' />
+				<input type="date" class="form-control" name="end_date" value='' />
 			</div>
 		</div>
 		<div class="mb-3">

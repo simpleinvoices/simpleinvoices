@@ -79,69 +79,14 @@
 </div>
 
 @if($showChart)
+@include('templates.default.partials.chart_scripts')
 <script>
-(function () {
-	var labels  = @json(array_column($chartData, 'name'));
-	var amounts = @json(array_map(function($r){ return (float)($r['sum_total'] ?? 0); }, $chartData));
-	var salesLbl = @json($LANG['total_sales'] ?? 'Total Sales');
-	var palette  = ['#45aaf2','#2fb344','#f59f00','#f76707','#e03131','#7048e8','#0ca678','#ae3ec9','#fd7e14','#20c997'];
-
-	function cssVar(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim() || ''; }
-
-	function buildOptions() {
-		var isDark    = document.documentElement.getAttribute('data-bs-theme') === 'dark';
-		var bodyColor = cssVar('--tblr-body-color')   || (isDark ? '#c8d3e1' : '#1d273b');
-		var borderCol = cssVar('--tblr-border-color') || (isDark ? '#3d4555' : '#e6e7e9');
-		return {
-			chart: {
-				type: 'donut', fontFamily: 'inherit', height: 280,
-				toolbar: { show: false }, animations: { enabled: false },
-				background: 'transparent'
-			},
-			series: amounts,
-			labels: labels,
-			colors: palette,
-			legend: {
-				position: 'bottom',
-				labels: { colors: bodyColor }
-			},
-			dataLabels: {
-				enabled: true,
-				formatter: function(val) { return val.toFixed(1) + '%'; },
-				style: { fontSize: '11px' }
-			},
-			plotOptions: {
-				pie: { donut: { size: '60%', labels: {
-					show: true,
-					total: {
-						show: true,
-						label: salesLbl,
-						color: bodyColor,
-						formatter: function(w) {
-							return w.globals.seriesTotals.reduce(function(a,b){return a+b;},0).toLocaleString();
-						}
-					},
-					value: { color: bodyColor }
-				}}}
-			},
-			tooltip: { theme: isDark ? 'dark' : 'light', y: { formatter: function(v){ return v.toLocaleString(); } } }
-		};
-	}
-
-	function initChart() {
-		var chart = new ApexCharts(document.getElementById('chart-sales-customers'), buildOptions());
-		chart.render();
-		document.documentElement.addEventListener('si-theme-changed', function () {
-			chart.updateOptions(buildOptions(), true, true);
-		});
-	}
-
-	if (typeof ApexCharts !== 'undefined') { initChart(); }
-	else {
-		var s = document.createElement('script');
-		s.src = './templates/default/vendor/apexcharts/apexcharts.min.js';
-		s.onload = initChart; document.head.appendChild(s);
-	}
-})();
+siChart('chart-sales-customers', {
+	type: 'donut',
+	height: 280,
+	total: @json($LANG['total_sales'] ?? 'Total Sales'),
+	labels: @json(array_column($chartData, 'name')),
+	series: [{ name: @json($LANG['total_sales'] ?? 'Total Sales'), data: @json(array_map(fn ($r) => (float) ($r['sum_total'] ?? 0), $chartData)) }]
+});
 </script>
 @endif

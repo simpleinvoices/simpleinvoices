@@ -5,7 +5,7 @@
 @if(!empty($css_inline))
 <style type="text/css">{{ $css_inline }}</style>
 @else
-<link rel="stylesheet" type="text/css" href="{{ $css|urlsafe }}" media="all">
+<link rel="stylesheet" type="text/css" href="{!! urlsafe($css) !!}" media="all">
 @endif
 <title>{{ $invoice['index_name'] ?? '' }}</title>
 </head>
@@ -18,7 +18,7 @@
 
 	<table width="100%" align="center" class="si-modern-header-table">
 		<tr>
-			<td colspan="5"><img src="{{ $logo|urlsafe }}" alt="" class="si-modern-logo"></td>
+			<td colspan="5"><img src="{!! urlsafe($logo) !!}" alt="" class="si-modern-logo"></td>
 			<th align="right"><span class="si-modern-heading">{{ $preference['pref_inv_heading'] ?? '' }}</span></th>
 		</tr>
 		<tr>
@@ -59,7 +59,7 @@
 			@endif
         @endif
 
-		{merge_address field1=$biller['city'] field2=$biller['state'] field3=$biller['zip_code'] street1=$biller['street_address'] street2=$biller['street_address2'] class1="" class2="" colspan="3"}
+		{!! blade_merge_address(['field1' => $biller['city'], 'field2' => $biller['state'], 'field3' => $biller['zip_code'], 'street1' => $biller['street_address'], 'street2' => $biller['street_address2'], 'class1' => '', 'class2' => '', 'colspan' => "3"]) !!}
 
 		@if(($biller['country'] ?? null) != null )
 		<tr>
@@ -68,16 +68,16 @@
 		</tr>
        	@endif
 
-	{print_if_not_null label=$LANG['phone_short'] field=$biller['phone'] class1='si-modern-muted' class2='' colspan="3"}
-	{print_if_not_null label=$LANG['fax'] field=$biller['fax'] class1='si-modern-muted' class2='' colspan="3"}
-	{print_if_not_null label=$LANG['mobile_short'] field=$biller['mobile_phone'] class1='si-modern-muted' class2='' colspan="3"}
-	{print_if_not_null label=$LANG['email'] field=$biller['email'] class1='si-modern-muted' class2='' colspan="3"}
-	{print_if_not_null label=$customFieldLabels['biller_cf1'] field=$biller['custom_field1'] class1='si-modern-muted' class2='' colspan="3"}
-	{print_if_not_null label=$customFieldLabels['biller_cf2'] field=$biller['custom_field2'] class1='si-modern-muted' class2='' colspan="3"}
-	{print_if_not_null label=$customFieldLabels['biller_cf3'] field=$biller['custom_field3'] class1='si-modern-muted' class2='' colspan="3"}
-	{print_if_not_null label=$customFieldLabels['biller_cf4'] field=$biller['custom_field4'] class1='si-modern-muted' class2='' colspan="3"}
-	{print_if_not_null label=$biller['tax_id_label_1'] field=$biller['tax_id_name_1'] class1='si-modern-muted' class2='' colspan="3"}
-	{print_if_not_null label=$biller['tax_id_label_2'] field=$biller['tax_id_name_2'] class1='si-modern-muted' class2='' colspan="3"}
+	{!! blade_print_if_not_null(['label' => $LANG['phone_short'], 'field' => $biller['phone'], 'class1' => 'si-modern-muted', 'class2' => '', 'colspan' => "3"]) !!}
+	{!! blade_print_if_not_null(['label' => $LANG['fax'], 'field' => $biller['fax'], 'class1' => 'si-modern-muted', 'class2' => '', 'colspan' => "3"]) !!}
+	{!! blade_print_if_not_null(['label' => $LANG['mobile_short'], 'field' => $biller['mobile_phone'], 'class1' => 'si-modern-muted', 'class2' => '', 'colspan' => "3"]) !!}
+	{!! blade_print_if_not_null(['label' => $LANG['email'], 'field' => $biller['email'], 'class1' => 'si-modern-muted', 'class2' => '', 'colspan' => "3"]) !!}
+	{!! blade_print_if_not_null(['label' => $customFieldLabels['biller_cf1'], 'field' => $biller['custom_field1'], 'class1' => 'si-modern-muted', 'class2' => '', 'colspan' => "3"]) !!}
+	{!! blade_print_if_not_null(['label' => $customFieldLabels['biller_cf2'], 'field' => $biller['custom_field2'], 'class1' => 'si-modern-muted', 'class2' => '', 'colspan' => "3"]) !!}
+	{!! blade_print_if_not_null(['label' => $customFieldLabels['biller_cf3'], 'field' => $biller['custom_field3'], 'class1' => 'si-modern-muted', 'class2' => '', 'colspan' => "3"]) !!}
+	{!! blade_print_if_not_null(['label' => $customFieldLabels['biller_cf4'], 'field' => $biller['custom_field4'], 'class1' => 'si-modern-muted', 'class2' => '', 'colspan' => "3"]) !!}
+	{!! blade_print_if_not_null(['label' => $biller['tax_id_label_1'], 'field' => $biller['tax_id_name_1'], 'class1' => 'si-modern-muted', 'class2' => '', 'colspan' => "3"]) !!}
+	{!! blade_print_if_not_null(['label' => $biller['tax_id_label_2'], 'field' => $biller['tax_id_name_2'], 'class1' => 'si-modern-muted', 'class2' => '', 'colspan' => "3"]) !!}
 
 		<tr>
 				<td class="" colspan="4"> </td>
@@ -132,7 +132,7 @@
                 @endif
         @endif
 
-		{merge_address field1=$customer['city'] field2=$customer['state'] field3=$customer['zip_code'] street1=$customer['street_address'] street2=$customer['street_address2'] class1="" class2="" colspan="3"}
+		{!! blade_merge_address(['field1' => $customer['city'], 'field2' => $customer['state'], 'field3' => $customer['zip_code'], 'street1' => $customer['street_address'], 'street2' => $customer['street_address2'], 'class1' => '', 'class2' => '', 'colspan' => "3"]) !!}
 
          @if(($customer['country'] ?? null) != null)
     <tr>
@@ -141,16 +141,16 @@
     </tr>
         @endif
 
-	{print_if_not_null label=$LANG['phone_short'] field=$customer['phone'] class1='si-modern-muted' class2='t' colspan="3"}
-	{print_if_not_null label=$LANG['fax'] field=$customer['fax'] class1='si-modern-muted' class2='' colspan="3"}
-	{print_if_not_null label=$LANG['mobile_short'] field=$customer['mobile_phone'] class1='si-modern-muted' class2='' colspan="3"}
-	{print_if_not_null label=$LANG['email'] field=$customer['email'] class1='si-modern-muted' class2='' colspan="3"}
-	{print_if_not_null label=$customFieldLabels['customer_cf1'] field=$customer['custom_field1'] class1='si-modern-muted' class2='' colspan="3"}
-	{print_if_not_null label=$customFieldLabels['customer_cf2'] field=$customer['custom_field2'] class1='si-modern-muted' class2='' colspan="3"}
-	{print_if_not_null label=$customFieldLabels['customer_cf3'] field=$customer['custom_field3'] class1='si-modern-muted' class2='' colspan="3"}
-	{print_if_not_null label=$customFieldLabels['customer_cf4'] field=$customer['custom_field4'] class1='si-modern-muted' class2='' colspan="3"}
-	{print_if_not_null label=$customer['tax_id_label_1'] field=$customer['tax_id_name_1'] class1='si-modern-muted' class2='' colspan="3"}
-	{print_if_not_null label=$customer['tax_id_label_2'] field=$customer['tax_id_name_2'] class1='si-modern-muted' class2='' colspan="3"}
+	{!! blade_print_if_not_null(['label' => $LANG['phone_short'], 'field' => $customer['phone'], 'class1' => 'si-modern-muted', 'class2' => 't', 'colspan' => "3"]) !!}
+	{!! blade_print_if_not_null(['label' => $LANG['fax'], 'field' => $customer['fax'], 'class1' => 'si-modern-muted', 'class2' => '', 'colspan' => "3"]) !!}
+	{!! blade_print_if_not_null(['label' => $LANG['mobile_short'], 'field' => $customer['mobile_phone'], 'class1' => 'si-modern-muted', 'class2' => '', 'colspan' => "3"]) !!}
+	{!! blade_print_if_not_null(['label' => $LANG['email'], 'field' => $customer['email'], 'class1' => 'si-modern-muted', 'class2' => '', 'colspan' => "3"]) !!}
+	{!! blade_print_if_not_null(['label' => $customFieldLabels['customer_cf1'], 'field' => $customer['custom_field1'], 'class1' => 'si-modern-muted', 'class2' => '', 'colspan' => "3"]) !!}
+	{!! blade_print_if_not_null(['label' => $customFieldLabels['customer_cf2'], 'field' => $customer['custom_field2'], 'class1' => 'si-modern-muted', 'class2' => '', 'colspan' => "3"]) !!}
+	{!! blade_print_if_not_null(['label' => $customFieldLabels['customer_cf3'], 'field' => $customer['custom_field3'], 'class1' => 'si-modern-muted', 'class2' => '', 'colspan' => "3"]) !!}
+	{!! blade_print_if_not_null(['label' => $customFieldLabels['customer_cf4'], 'field' => $customer['custom_field4'], 'class1' => 'si-modern-muted', 'class2' => '', 'colspan' => "3"]) !!}
+	{!! blade_print_if_not_null(['label' => $customer['tax_id_label_1'], 'field' => $customer['tax_id_name_1'], 'class1' => 'si-modern-muted', 'class2' => '', 'colspan' => "3"]) !!}
+	{!! blade_print_if_not_null(['label' => $customer['tax_id_label_2'], 'field' => $customer['tax_id_name_2'], 'class1' => 'si-modern-muted', 'class2' => '', 'colspan' => "3"]) !!}
 
 		<tr>
 			<td class="" colspan="4"></td>
@@ -252,7 +252,7 @@
 				@foreach(($invoiceItems ?? []) as $invoiceItem)
 
 			<tr class="si-modern-item-row" >
-				<td class="col-qty">{{ ($invoiceItem['quantity'] ?? '')|siLocal_number_trim }}</td>
+				<td class="col-qty">{!! siLocal::number_trim($invoiceItem['quantity'] ?? '') !!}</td>
 				<td class="" colspan="3">{!! outhtml($invoiceItem['product']['description'] ?? '') !!}</td>
 				<td class="si-modern-num" align="right>{!! CurrencySignHelper::formatInvoice($invoiceItem['unit_price'] ?? 0, $invoice, $preference) !!}</td>
 				<td class="si-modern-num" align="right>{!! CurrencySignHelper::formatInvoice($invoiceItem['gross_total'] ?? 0, $invoice, $preference) !!}</td>
@@ -292,14 +292,10 @@
 					<table width="100%">
 						<tr>
 
-					{inv_itemised_cf label=$customFieldLabels['product_cf1'] field=$invoiceItem['product']['custom_field1']}
-					{do_tr number=1 class="blank-class"}
-					{inv_itemised_cf label=$customFieldLabels['product_cf2'] field=$invoiceItem['product']['custom_field2']}
-					{do_tr number=2 class="blank-class"}
-					{inv_itemised_cf label=$customFieldLabels['product_cf3'] field=$invoiceItem['product']['custom_field3']}
-					{do_tr number=3 class="blank-class"}
-					{inv_itemised_cf label=$customFieldLabels['product_cf4'] field=$invoiceItem['product']['custom_field4']}
-					{do_tr number=4 class="blank-class"}
+					{!! blade_inv_itemised_cf(['label' => $customFieldLabels['product_cf1'], 'field' => $invoiceItem['product']['custom_field1']]) !!}
+					{!! blade_inv_itemised_cf(['label' => $customFieldLabels['product_cf2'], 'field' => $invoiceItem['product']['custom_field2']]) !!}
+					{!! blade_inv_itemised_cf(['label' => $customFieldLabels['product_cf3'], 'field' => $invoiceItem['product']['custom_field3']]) !!}
+					{!! blade_inv_itemised_cf(['label' => $customFieldLabels['product_cf4'], 'field' => $invoiceItem['product']['custom_field4']]) !!}
 
 						</tr>
 					</table>
@@ -333,7 +329,7 @@
 			<td class="si-modern-notes-head" colspan="6" align="left"><b>{{ $LANG['notes'] ?? '' }}:</b></td>
 		</tr>
 		<tr>
-			<td class="si-modern-notes-body" colspan="6">{{ $invoice['note'] ?? '' | outhtml }}</td>
+			<td class="si-modern-notes-body" colspan="6">{!! outhtml($invoice['note'] ?? '') !!}</td>
 		</tr>
 
 @endif
@@ -394,7 +390,7 @@
 		<td class="si-modern-detail-head" colspan="6" bgcolor="#f1f5f9"><b>{{ $preference['pref_inv_detail_heading'] ?? '' }}</b></td>
 	</tr>
 	<tr>
-		<td class="si-modern-detail-line" colspan="6"><i>{{ $preference['pref_inv_detail_line'] ?? '' | outhtml }}</i></td>
+		<td class="si-modern-detail-line" colspan="6"><i>{!! outhtml($preference['pref_inv_detail_line'] ?? '') !!}</i></td>
 	</tr>
 	<tr>
 		<td class="si-modern-detail-line" colspan="6">{{ $preference['pref_inv_payment_method'] ?? '' }}</td>
@@ -438,16 +434,11 @@
 		<td><br /></td>
 	</tr>
 	<tr>
-		<td colspan="6"><div class="si-modern-footer" align="center">{{ $biller['footer'] ?? '' | outhtml }}</div></td>
+		<td colspan="6"><div class="si-modern-footer" align="center">{!! outhtml($biller['footer'] ?? '') !!}</div></td>
 	</tr>
 	<tr>
 		<td colspan="6">
-			{online_payment_link
-				type=$preference['include_online_payment']
-				invoice=$invoice['id']
-				amount=$invoice['owing'] currency_code=($invoice['denorm_currency_code'] ?? $invoice['currency_code'] ?? $preference['currency_code'] ?? '')
-				domain_id=$invoice['domain_id']
-			}
+			{!! blade_online_payment_link(['type' => $preference['include_online_payment'], 'invoice' => $invoice['id'], 'amount' => $invoice['owing'], 'currency_code' => ($invoice['denorm_currency_code'] ?? $invoice['currency_code'] ?? $preference['currency_code'] ?? ''), 'domain_id' => $invoice['domain_id']]) !!}
 		</td>
 	</tr>
 

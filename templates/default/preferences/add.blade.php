@@ -198,7 +198,7 @@
 						</div>
 						<div class="form-check form-check-inline">
 							<input type="checkbox" class="form-check-input" name="include_online_payment[]" value="paymentsgateway_modern" id="iop_pg_modern" />
-							<label class="form-check-label" for="iop_pg_modern">{{ $LANG['paymentsgateway_modern'] ?? 'Payments Gateway' }}</label>
+							<label class="form-check-label" for="iop_pg_modern">{{ $LANG['paymentsgateway_modern'] ?? 'Forte' }}</label>
 						</div>
 						<div class="form-check form-check-inline">
 							<input type="checkbox" class="form-check-input" name="include_online_payment[]" value="kofi" id="iop_kofi" />
@@ -206,7 +206,7 @@
 						</div>
 						<div class="form-check form-check-inline">
 							<input type="checkbox" class="form-check-input" name="include_online_payment[]" value="coinbase" id="iop_coinbase" />
-							<label class="form-check-label" for="iop_coinbase">{{ $LANG['coinbase_commerce'] ?? 'Coinbase Commerce' }}</label>
+							<label class="form-check-label" for="iop_coinbase">{{ $LANG['coinbase_commerce'] ?? 'Coinbase Business' }}</label>
 						</div>
 						<div class="form-check form-check-inline">
 							<input type="checkbox" class="form-check-input" name="include_online_payment[]" value="adyen" id="iop_adyen" />
@@ -324,7 +324,7 @@
 							<label class="form-label">{{ $LANG['invoice_payment_line_5_value'] ?? '' }}
 								<a class="cluetip" href="#" rel="index.php?module=documentation&amp;view=view&amp;page=help_inv_pref_payment_line5_value" title="{{ $LANG['invoice_payment_line_5_value'] ?? '' }}"><i class="ti ti-help"></i></a>
 							</label>
-							<input type="text" name="pref_inv_payment_line5_value" value="{{ post('pref_inv_payment_line5_value') }}" class="form-control" placeholder="Invoice #{invoice.number}" />
+							<input type="text" name="pref_inv_payment_line5_value" value="{{ post('pref_inv_payment_line5_value') }}" class="form-control" placeholder="{{ $LANG['invoice'] ?? '' }} #{invoice.number}" />
 						</div>
 					</div>
 				</div>

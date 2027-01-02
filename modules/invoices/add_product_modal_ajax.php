@@ -5,7 +5,7 @@ $description = trim($_POST['description'] ?? '');
 if ($description === '') {
     if (ob_get_length()) ob_clean();
     header('Content-Type: application/json');
-    echo json_encode(['success' => false, 'error' => 'Description is required']);
+    echo json_encode(['success' => false, 'error' => $LANG['description_required'] ?? '']);
     exit;
 }
 
@@ -54,6 +54,6 @@ header('Content-Type: application/json');
 if ($newId > 0) {
     echo json_encode(['success' => true, 'id' => $newId, 'description' => $description]);
 } else {
-    echo json_encode(['success' => false, 'error' => 'Save failed']);
+    echo json_encode(['success' => false, 'error' => $LANG['save_failed'] ?? '']);
 }
 exit;

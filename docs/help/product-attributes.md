@@ -1,3 +1,5 @@
+> For AI agents: the complete documentation index is available at /docs/llms.txt, the full documentation bundle is available at /docs/llms-full.txt.
+
 # Product Attributes
 
 Product attributes allow you to define variations of your products (e.g., sizes, colors, formats).
@@ -46,11 +48,14 @@ When you add a product with attributes to an invoice:
 ## Example Configuration
 
 **T-Shirt Product:**
+
 - Attribute: "Size" → Values: S, M, L, XL
 - Attribute: "Color" → Values: Red, Blue, Black
 
 **Software License:**
+
 - Attribute: "Type" → Values: Basic, Professional, Enterprise
 
 **Consulting Service:**
+
 - Attribute: "Duration" → Values: 1 Hour, Half Day, Full Day

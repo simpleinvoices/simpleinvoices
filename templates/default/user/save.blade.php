@@ -14,7 +14,7 @@
 
 @include('shared.save_alert', [
 	'success' => ($saved == true),
-	'title' => ($saved == true) ? 'User saved' : 'User not saved',
+	'title' => ($saved == true) ? ($LANG['saved'] ?? '') : ($LANG['not_saved'] ?? ''),
 	'message' => outhtml(($saved == true) ? ($LANG['save_user_success'] ?? '') : (!empty($saveError ?? null) ? $saveError : ($LANG['save_user_failure'] ?? '')))
 ])
 @if(empty($saved ?? false))

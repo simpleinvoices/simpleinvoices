@@ -46,8 +46,8 @@
 
 @include('shared.save_alert', [
 	'success' => ($saved == true),
-	'title' => ($saved == true) ? 'Currency updated' : 'Currency not updated',
-	'message' => outhtml(($saved == true) ? 'Currency has been updated successfully.' : 'Failed to update currency. Please check all required fields.')
+	'title' => ($saved == true) ? ($LANG['saved'] ?? '') : ($LANG['not_saved'] ?? ''),
+	'message' => outhtml(($saved == true) ? ($LANG['saved_successfully'] ?? '') : ($LANG['check_required_fields'] ?? ''))
 ])
 @if($saved == true)
 <meta http-equiv="refresh" content="2;URL=index.php?module=currencies&amp;view=manage" />

@@ -32,10 +32,10 @@ Built on proven, open-source technologies:
 
 | Layer | Technology |
 |-------|-----------|
-| **Language** | PHP 8.1+ |
+| **Language** | PHP 8.3+ |
 | **Framework** | Zend Framework 1 (ZF1-Future fork) |
-| **Templates** | Laravel Blade (Jenssegers) |
+| **Templates** | Laravel Blade |
 | **Email** | PHPMailer 6 |
 | **Frontend** | Tabler CSS, jQuery, Tom Select |
 | **PDF** | HTML2PDF |
-| **Charts** | ApexCharts |
+| **Charts** | Chart.js |

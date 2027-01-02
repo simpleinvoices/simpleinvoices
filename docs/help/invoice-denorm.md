@@ -1,3 +1,5 @@
+> For AI agents: the complete documentation index is available at /docs/llms.txt, the full documentation bundle is available at /docs/llms-full.txt.
+
 # Invoice List Cache
 
 The Invoice List Cache (denormalised data) page lets you manage cached totals on invoices for fast list loading.
@@ -7,7 +9,7 @@ The Invoice List Cache (denormalised data) page lets you manage cached totals on
 To make the invoice list load quickly, computed totals and labels are copied onto each invoice row:
 
 | Cached Field | Source |
-|-------------|--------|
+| - | - |
 | Invoice total | Sum of line items × quantities + taxes |
 | Amount paid | Sum of all payments applied to the invoice |
 | Amount owing | Invoice total - amount paid |
@@ -45,7 +47,7 @@ Recalculates all denormalised fields for every invoice in the domain.
 ## Common Issues
 
 | Issue | Solution |
-|-------|----------|
+| - | - |
 | Mismatched totals after bulk data changes | Run Rebuild |
 | Mismatched totals after SQL patches | Run Rebuild (especially after patches 338-340) |
 | Slow rebuild on very large databases | Rebuild processes all invoices in one pass; allow time for large datasets |

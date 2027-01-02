@@ -2,12 +2,6 @@
 
 checkLogin();
 
-jsBegin();
-jsFormValidationBegin('frmpost');
-jsValidateRequired('term_code', $LANG['payment_term_code'] ?? 'Code');
-jsValidateRequired('term_label', $LANG['payment_term_label'] ?? 'Label');
-jsFormValidationEnd();
-jsEnd();
 
 $termId = (int) ($_GET['id'] ?? 0);
 $domain_id = domain_id::get();

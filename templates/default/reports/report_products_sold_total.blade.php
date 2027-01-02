@@ -78,55 +78,13 @@
 </div>
 
 @if($showChart)
+@include('templates.default.partials.chart_scripts')
 <script>
-(function () {
-	var labels     = @json(array_column($chartData, 'description'));
-	var quantities = @json(array_map(function($r){ return (float)($r['sum_quantity'] ?? 0); }, $chartData));
-	var qtyLbl     = @json($LANG['quantity'] ?? 'Qty');
-	var chartH     = {{ $chartHeight }};
-
-	function cssVar(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim() || ''; }
-
-	function buildOptions() {
-		var isDark    = document.documentElement.getAttribute('data-bs-theme') === 'dark';
-		var cyan      = cssVar('--tblr-cyan')          || '#17a2b8';
-		var bodyColor = cssVar('--tblr-body-color')    || (isDark ? '#c8d3e1' : '#1d273b');
-		var borderCol = cssVar('--tblr-border-color')  || (isDark ? '#3d4555' : '#e6e7e9');
-		return {
-			chart: {
-				type: 'bar', fontFamily: 'inherit', height: chartH,
-				toolbar: { show: false }, animations: { enabled: false },
-				background: 'transparent'
-			},
-			series: [{ name: qtyLbl, data: quantities }],
-			xaxis: {
-				categories: labels,
-				labels: { style: { colors: bodyColor } },
-				axisBorder: { color: borderCol }, axisTicks: { color: borderCol }
-			},
-			yaxis: { labels: { style: { colors: bodyColor }, formatter: function(v){ return v.toLocaleString(); } } },
-			colors: [cyan],
-			plotOptions: { bar: { horizontal: true, borderRadius: 4, barHeight: '65%' } },
-			dataLabels: { enabled: false },
-			grid: { borderColor: borderCol, strokeDashArray: 4 },
-			tooltip: { theme: isDark ? 'dark' : 'light', y: { formatter: function(v){ return v.toLocaleString(); } } }
-		};
-	}
-
-	function initChart() {
-		var chart = new ApexCharts(document.getElementById('chart-products-total'), buildOptions());
-		chart.render();
-		document.documentElement.addEventListener('si-theme-changed', function () {
-			chart.updateOptions(buildOptions(), true, true);
-		});
-	}
-
-	if (typeof ApexCharts !== 'undefined') { initChart(); }
-	else {
-		var s = document.createElement('script');
-		s.src = './templates/default/vendor/apexcharts/apexcharts.min.js';
-		s.onload = initChart; document.head.appendChild(s);
-	}
-})();
+siChart('chart-products-total', {
+	type: 'hbar',
+	height: {{ $chartHeight }},
+	labels: @json(array_column($chartData, 'description')),
+	series: [{ name: @json($LANG['quantity'] ?? 'Qty'), color: 'primary', data: @json(array_map(fn ($r) => (float) ($r['sum_quantity'] ?? 0), $chartData)) }]
+});
 </script>
 @endif

@@ -1,3 +1,5 @@
+> For AI agents: the complete documentation index is available at /docs/llms.txt, the full documentation bundle is available at /docs/llms-full.txt.
+
 # Settings & Configuration
 
 Configure Simple Invoices to match your business needs.
@@ -7,7 +9,7 @@ Configure Simple Invoices to match your business needs.
 Access via **Settings → System Preferences**:
 
 | Setting | Description |
-|---------|-------------|
+| - | - |
 | **Company Name** | Your business name (appears on invoices) |
 | **Company Address** | Street, city, state, ZIP |
 | **Default Language** | Interface language (41+ available) |
@@ -19,11 +21,10 @@ Access via **Settings → System Preferences**:
 | **Email Settings** | SMTP host, port, authentication, security |
 | **Payment Gateways** | Enable and configure online payment processors |
 | **Logging** | Debug and error logging levels |
-| **Large Dataset Mode** | Optimizations for large data volumes |
 
 ## Custom Fields
 
-See [Custom Fields](/help/custom-fields) for details on extending your data.
+See [Custom Fields](/docs/help/custom-fields.md) for details on extending your data.
 
 ## Tax Rates
 
@@ -38,15 +39,15 @@ Configure tax rates under **Settings → Tax Rates**:
 
 Under **Settings → Invoice Preferences**:
 
-- **Default Invoice Type** — Total or Itemised
-- **Default Payment Type** — Preselected payment method
-- **Invoice Footer** — Custom text or legal disclaimers
-- **PDF Template** — Choose the invoice PDF layout
+- **Default Invoice Type**: Total or Itemised
+- **Default Payment Type**: Preselected payment method
+- **Invoice Footer**: Custom text or legal disclaimers
+- **PDF Template**: Choose the invoice PDF layout
 
 ## Payment Types & Terms
 
-- **Payment Types** — Define methods (Cash, Check, Card, Online, etc.)
-- **Payment Terms** — Define due date rules (Net 30, Due on Receipt, etc.)
+- **Payment Types**: Define methods (Cash, Check, Card, Online, etc.)
+- **Payment Terms**: Define due date rules (Net 30, Due on Receipt, etc.)
 
 ## Currencies
 
@@ -64,6 +65,6 @@ Go to **Settings → Backup Database** to create a SQL dump of your data. Backup
 
 Under **Settings → Options**:
 
-- **Database Patches** — View and manage schema updates
-- **Import/Export** — Bulk data import from JSON
-- **System Info** — PHP and server configuration details
+- **Database Patches**: View and manage schema updates
+- **Import/Export**: Bulk data import from JSON
+- **System Info**: PHP and server configuration details

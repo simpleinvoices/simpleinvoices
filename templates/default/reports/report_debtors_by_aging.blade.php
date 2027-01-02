@@ -36,7 +36,7 @@
 					@php $c = $aging_colors[$bucket] ?? ['bg' => 'bg-secondary-lt', 'text' => 'text-secondary']; @endphp
 					<div class="col-6">
 						<div class="p-2 {{ $c['bg'] }} rounded-2 text-center">
-							<div class="text-secondary small">{{ $bucket }}</div>
+							<div class="small {{ $c['bg'] === 'bg-dark' ? 'text-white' : 'text-secondary' }}">{{ $bucket }}</div>
 							<div class="fw-bold {{ $c['text'] }}">{{ siLocal::number($period['sum_total'] ?? 0) ?: '-' }}</div>
 						</div>
 					</div>
@@ -121,65 +121,19 @@
 </div>
 
 @if(count($donut_amounts) > 0)
+@include('templates.default.partials.chart_scripts')
 <script>
 (function () {
-	var labels   = @json($donut_labels);
-	var amounts  = @json($donut_amounts);
-	var owedLbl  = @json($LANG['total_owed'] ?? 'Total Owed');
-	// Colours in bucket order: 0-14 green, 15-30 yellow, 31-60 orange, 61-90 red, 90+ dark
-	var colourMap = { '0-14': '#2fb344', '15-30': '#f59f00', '31-60': '#f76707', '61-90': '#e03131', '90+': '#1d273b' };
-	var colours = labels.map(function(l){ return colourMap[l] || '#45aaf2'; });
-
-	function cssVar(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim() || ''; }
-
-	function buildOptions() {
-		var isDark    = document.documentElement.getAttribute('data-bs-theme') === 'dark';
-		var bodyColor = cssVar('--tblr-body-color')   || (isDark ? '#c8d3e1' : '#1d273b');
-		return {
-			chart: {
-				type: 'donut', fontFamily: 'inherit', height: 260,
-				toolbar: { show: false }, animations: { enabled: false },
-				background: 'transparent'
-			},
-			series: amounts,
-			labels: labels,
-			colors: colours,
-			legend: { position: 'bottom', labels: { colors: bodyColor } },
-			dataLabels: {
-				enabled: true,
-				formatter: function(val) { return val.toFixed(1) + '%'; },
-				style: { fontSize: '11px' }
-			},
-			plotOptions: {
-				pie: { donut: { size: '60%', labels: {
-					show: true,
-					total: {
-						show: true, label: owedLbl, color: bodyColor,
-						formatter: function(w) {
-							return w.globals.seriesTotals.reduce(function(a,b){return a+b;},0).toLocaleString();
-						}
-					},
-					value: { color: bodyColor }
-				}}}
-			},
-			tooltip: { theme: isDark ? 'dark' : 'light', y: { formatter: function(v){ return v.toLocaleString(); } } }
-		};
-	}
-
-	function initChart() {
-		var chart = new ApexCharts(document.getElementById('chart-aging-donut'), buildOptions());
-		chart.render();
-		document.documentElement.addEventListener('si-theme-changed', function () {
-			chart.updateOptions(buildOptions(), true, true);
-		});
-	}
-
-	if (typeof ApexCharts !== 'undefined') { initChart(); }
-	else {
-		var s = document.createElement('script');
-		s.src = './templates/default/vendor/apexcharts/apexcharts.min.js';
-		s.onload = initChart; document.head.appendChild(s);
-	}
+	var labels = @json($donut_labels);
+	var colors = { '0-14': 'good', '15-30': 'warning', '31-60': 'serious', '61-90': 'critical', '90+': 'worst' };
+	siChart('chart-aging-donut', {
+		type: 'donut',
+		height: 260,
+		total: @json($LANG['total_owed'] ?? 'Total Owed'),
+		labels: labels,
+		colors: labels.map(function (label) { return colors[label]; }),
+		series: [{ name: @json($LANG['total_owed'] ?? 'Total Owed'), data: @json($donut_amounts) }]
+	});
 })();
 </script>
 @endif

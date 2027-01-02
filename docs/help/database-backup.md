@@ -1,3 +1,5 @@
+> For AI agents: the complete documentation index is available at /docs/llms.txt, the full documentation bundle is available at /docs/llms-full.txt.
+
 # Database Backup
 
 The Database Backup page provides two export formats for backing up your Simple Invoices data.

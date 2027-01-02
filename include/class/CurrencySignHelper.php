@@ -25,9 +25,11 @@ class CurrencySignHelper
      */
     public static function getPresetGroups(): array
     {
+        global $LANG;
+
         return [
             [
-                'label' => 'Americas & Pacific dollars',
+                'label' => $LANG['currency_group_americas'] ?? '',
                 'presets' => [
                     ['value' => '$',   'code' => 'USD', 'label' => 'US Dollar - USD ($)',             'aliases' => ['&#36;', 'US$', 'USD']],
                     ['value' => 'C$',  'code' => 'CAD', 'label' => 'Canadian Dollar - CAD (C$)',      'aliases' => ['CAD', 'CA$']],
@@ -39,7 +41,7 @@ class CurrencySignHelper
                 ],
             ],
             [
-                'label' => 'Europe & UK',
+                'label' => $LANG['currency_group_europe'] ?? '',
                 'presets' => [
                     ['value' => '&#8364;', 'code' => 'EUR', 'label' => 'Euro - EUR (€)',                      'aliases' => ['€', '&euro;', 'EUR'],    'position' => 'right'],
                     ['value' => '&#163;',  'code' => 'GBP', 'label' => 'Pound sterling - GBP (£)',            'aliases' => ['£', '&pound;', 'GBP']],
@@ -58,7 +60,7 @@ class CurrencySignHelper
                 ],
             ],
             [
-                'label' => 'Asia, Africa & Middle East',
+                'label' => $LANG['currency_group_asia'] ?? '',
                 'presets' => [
                     ['value' => '¥',  'code' => 'CNY', 'label' => 'Chinese Yuan - CNY (¥)',          'aliases' => ['CNY', '元', 'RMB']],
                     ['value' => '₩',  'code' => 'KRW', 'label' => 'South Korean Won - KRW (₩)',       'aliases' => ['KRW']],
@@ -74,7 +76,7 @@ class CurrencySignHelper
                 ],
             ],
             [
-                'label' => 'Cryptocurrency',
+                'label' => $LANG['currency_group_crypto'] ?? '',
                 'presets' => [
                     ['value' => '₿',   'code' => 'BTC',  'label' => 'Bitcoin (BTC)',       'aliases' => ['BTC']],
                     ['value' => 'Ξ',   'code' => 'ETH',  'label' => 'Ethereum (ETH)',      'aliases' => ['ETH']],
@@ -90,6 +92,19 @@ class CurrencySignHelper
                 ],
             ],
         ];
+    }
+
+    /** "Canadian Dollar - CAD (C$)" in the user's language, when PHP knows the currency's name in it. */
+    public static function presetLabel(array $preset): string
+    {
+        $locale = $GLOBALS['language'] ?? 'en';
+        foreach (class_exists('ResourceBundle') ? [$locale, strtok($locale, '_')] : [] as $try) {
+            $name = ResourceBundle::create($try, 'ICUDATA-curr', false)?->get('Currencies')?->get($preset['code'])?->get(1);
+            if (is_string($name)) {
+                return $name . ' - ' . $preset['code'] . ' (' . html_entity_decode($preset['value'], ENT_QUOTES | ENT_HTML5, 'UTF-8') . ')';
+            }
+        }
+        return $preset['label'];
     }
 
     /**

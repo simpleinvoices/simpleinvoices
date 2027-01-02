@@ -6,7 +6,7 @@ Get a local development environment running to contribute to Simple Invoices.
 
 | Requirement | Version |
 |-------------|---------|
-| **PHP** | 8.1+ (8.4 recommended) |
+| **PHP** | 8.3+ (8.4 recommended) |
 | **Composer** | Latest |
 | **Node.js** | 20+ |
 | **npm** | 9+ |

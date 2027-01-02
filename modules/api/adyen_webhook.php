@@ -56,7 +56,7 @@ foreach ($data['notificationItems'] ?? [] as $wrapper) {
     $inv_id = gatewayFindInvoice($invoice_ref, $biller_id, $domain_id);
 
     if ($inv_id > 0) {
-        $amount   = (float) (($item['amount']['value'] ?? 0) / 100);
+        $amount   = AdyenGateway::fromMinorUnits((int) ($item['amount']['value'] ?? 0), (string) ($item['amount']['currency'] ?? ''));
         $psp_ref  = $item['pspReference'] ?? $ref;
 
         gatewayRecordPayment(

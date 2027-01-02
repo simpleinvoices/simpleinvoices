@@ -38,7 +38,7 @@
 						<th class="col-4">{{ $LANG['default_currency'] ?? 'Default currency' }}
 							<a class="cluetip" href="#" rel="index.php?module=documentation&amp;view=view&amp;page=help_inv_pref_currency_sign" title="{{ $LANG['default_currency'] ?? 'Default currency' }}"><i class="ti ti-help"></i></a>
 						</th>
-						<td>{{ ($preference['currency_sign'] ?? '')|si_currency_display }}
+						<td>{{ CurrencySignHelper::forDisplay($preference['currency_sign'] ?? '') }}
 							@if(!empty($preference['currency_code']))
 								<span class="text-secondary ms-1">({{ $preference['currency_code'] }})</span>
 							@endif
@@ -136,9 +136,9 @@
 							<div class="form-check form-check-inline"><input type="checkbox" class="form-check-input" disabled @if(in_array("mollie", explode(",", $preference['include_online_payment'] ?? ''))) checked @endif /><label class="form-check-label">Mollie</label></div>
 							<div class="form-check form-check-inline"><input type="checkbox" class="form-check-input" disabled @if(in_array("authorizenet", explode(",", $preference['include_online_payment'] ?? ''))) checked @endif /><label class="form-check-label">Authorize.net</label></div>
 							<div class="form-check form-check-inline"><input type="checkbox" class="form-check-input" disabled @if(in_array("eway_rapid", explode(",", $preference['include_online_payment'] ?? ''))) checked @endif /><label class="form-check-label">{{ $LANG['eway_rapid'] ?? 'eWay Rapid' }}</label></div>
-							<div class="form-check form-check-inline"><input type="checkbox" class="form-check-input" disabled @if(in_array("paymentsgateway_modern", explode(",", $preference['include_online_payment'] ?? ''))) checked @endif /><label class="form-check-label">{{ $LANG['paymentsgateway_modern'] ?? 'Payments Gateway' }}</label></div>
+							<div class="form-check form-check-inline"><input type="checkbox" class="form-check-input" disabled @if(in_array("paymentsgateway_modern", explode(",", $preference['include_online_payment'] ?? ''))) checked @endif /><label class="form-check-label">{{ $LANG['paymentsgateway_modern'] ?? 'Forte' }}</label></div>
 							<div class="form-check form-check-inline"><input type="checkbox" class="form-check-input" disabled @if(in_array("kofi", explode(",", $preference['include_online_payment'] ?? ''))) checked @endif /><label class="form-check-label">Ko-fi</label></div>
-							<div class="form-check form-check-inline"><input type="checkbox" class="form-check-input" disabled @if(in_array("coinbase", explode(",", $preference['include_online_payment'] ?? ''))) checked @endif /><label class="form-check-label">{{ $LANG['coinbase_commerce'] ?? 'Coinbase Commerce' }}</label></div>
+							<div class="form-check form-check-inline"><input type="checkbox" class="form-check-input" disabled @if(in_array("coinbase", explode(",", $preference['include_online_payment'] ?? ''))) checked @endif /><label class="form-check-label">{{ $LANG['coinbase_commerce'] ?? 'Coinbase Business' }}</label></div>
 							<div class="form-check form-check-inline"><input type="checkbox" class="form-check-input" disabled @if(in_array("adyen", explode(",", $preference['include_online_payment'] ?? ''))) checked @endif /><label class="form-check-label">Adyen</label></div>
 						</td>
 					</tr>
@@ -339,35 +339,35 @@
 					<p class="form-control-plaintext mb-0"><strong id="next_invoice_number_display">{{ $next_invoice_number }}</strong></p>
 					<div class="mt-2" id="starting_number_input_wrapper" style="display:none">
 						<div class="input-group">
-							<span class="input-group-text">Set starting number from</span>
+							<span class="input-group-text">{{ $LANG['starting_number_from'] ?? '' }}</span>
 							<input type="number" class="form-control" name="set_starting_invoice_number"
 								id="set_starting_invoice_number"
 								min="{{ max(($max_existing_index_id ?? 0) + 1, 1) }}"
 								placeholder="{{ $next_invoice_number }}">
 							<button type="button" class="btn btn-outline-secondary" id="cancel_starting_input">
-								<i class="ti ti-x"></i> Cancel
+								<i class="ti ti-x"></i> {{ $LANG['cancel'] ?? '' }}
 							</button>
 						</div>
-						<div class="form-text">Next number will be set to this value. Must be greater than <strong id="starting_number_max_ref">{{ $max_existing_index_id ?? 0 }}</strong> (highest existing invoice number in this group).</div>
+						<div class="form-text">{!! strtr(e($LANG['starting_number_hint'] ?? ''), ['{number}' => '<strong id="starting_number_max_ref">' . e($max_existing_index_id ?? 0) . '</strong>']) !!}</div>
 					</div>
 					<button type="button" class="btn btn-outline-secondary btn-sm mt-2" id="show_starting_input">
-						<i class="ti ti-pencil me-1"></i>Change starting number
+						<i class="ti ti-pencil me-1"></i>{{ $LANG['change_starting_number'] ?? '' }}
 					</button>
 				</div>
 				<div class="mb-3">
 					<label class="form-label">{{ $LANG['invoice_id_prefix'] ?? 'Invoice ID Prefix' }}
 						<a class="cluetip" href="#" rel="index.php?module=documentation&amp;view=view&amp;page=help_invoice_id" title="{{ $LANG['invoice_id'] ?? 'Invoice ID' }}"><i class="ti ti-help"></i></a>
 					</label>
-					<input type="text" name="pref_invoice_id_prefix" value="{{ $preference['pref_invoice_id_prefix'] ?? '' }}" class="form-control" placeholder="e.g. DGN-" />
-					<div class="form-text">Optional prefix prepended to invoice number (e.g. DGN- → DGN-000345).</div>
+					<input type="text" name="pref_invoice_id_prefix" value="{{ $preference['pref_invoice_id_prefix'] ?? '' }}" class="form-control" placeholder="{{ $LANG['eg'] ?? '' }} DGN-" />
+					<div class="form-text">{{ $LANG['invoice_id_prefix_hint'] ?? '' }}</div>
 				</div>
 				<div class="mb-3">
 					<label class="form-label">{{ $LANG['invoice_id_format'] ?? 'Invoice Number Format' }}
 						<a class="cluetip" href="#" rel="index.php?module=documentation&amp;view=view&amp;page=help_invoice_id" title="{{ $LANG['invoice_id'] ?? 'Invoice ID' }}"><i class="ti ti-help"></i></a>
 					</label>
-					<input type="text" name="pref_invoice_id_format" value="{{ $preference['pref_invoice_id_format'] ?? '' }}" class="form-control" placeholder="e.g. %06d" />
+					<input type="text" name="pref_invoice_id_format" value="{{ $preference['pref_invoice_id_format'] ?? '' }}" class="form-control" placeholder="{{ $LANG['eg'] ?? '' }} %06d" />
 					<div class="form-text">{{ $LANG['invoice_id_format_help'] ?? 'PHP sprintf format for the numeric part of the invoice ID. Use %06d for 6-digit zero-padded numbers (000345), %08d for 8-digit, etc. Leave empty for no padding.' }}</div>
-					<div class="form-text text-warning">After changing the invoice prefix or format, go to <a href="index.php?module=options&amp;view=invoice_denorm">Invoice List Cache</a> and run <strong>Rebuild normalised fields</strong> to update existing invoices.</div>
+					<div class="form-text text-warning">{!! strtr(e($LANG['invoice_id_rebuild_hint'] ?? ''), ['{page}' => '<a href="index.php?module=options&amp;view=invoice_denorm">' . e($LANG['invoice_denorm_title'] ?? '') . '</a>', '{button}' => '<strong>' . e($LANG['invoice_denorm_rebuild'] ?? '') . '</strong>']) !!}</div>
 				</div>
 			</div>
 			<div id="pref-edit-localization" class="tab-pane" role="tabpanel">
@@ -466,7 +466,7 @@
 						</div>
 						<div class="form-check form-check-inline">
 							<input type="checkbox" class="form-check-input" name="include_online_payment[]" value="paymentsgateway_modern" id="pref_edit_iop_pg_modern" @if(in_array("paymentsgateway_modern", explode(",", $preference['include_online_payment'] ?? ''))) checked @endif />
-							<label class="form-check-label" for="pref_edit_iop_pg_modern">{{ $LANG['paymentsgateway_modern'] ?? 'Payments Gateway' }}</label>
+							<label class="form-check-label" for="pref_edit_iop_pg_modern">{{ $LANG['paymentsgateway_modern'] ?? 'Forte' }}</label>
 						</div>
 						<div class="form-check form-check-inline">
 							<input type="checkbox" class="form-check-input" name="include_online_payment[]" value="kofi" id="pref_edit_iop_kofi" @if(in_array("kofi", explode(",", $preference['include_online_payment'] ?? ''))) checked @endif />
@@ -474,7 +474,7 @@
 						</div>
 						<div class="form-check form-check-inline">
 							<input type="checkbox" class="form-check-input" name="include_online_payment[]" value="coinbase" id="pref_edit_iop_coinbase" @if(in_array("coinbase", explode(",", $preference['include_online_payment'] ?? ''))) checked @endif />
-							<label class="form-check-label" for="pref_edit_iop_coinbase">{{ $LANG['coinbase_commerce'] ?? 'Coinbase Commerce' }}</label>
+							<label class="form-check-label" for="pref_edit_iop_coinbase">{{ $LANG['coinbase_commerce'] ?? 'Coinbase Business' }}</label>
 						</div>
 						<div class="form-check form-check-inline">
 							<input type="checkbox" class="form-check-input" name="include_online_payment[]" value="adyen" id="pref_edit_iop_adyen" @if(in_array("adyen", explode(",", $preference['include_online_payment'] ?? ''))) checked @endif />

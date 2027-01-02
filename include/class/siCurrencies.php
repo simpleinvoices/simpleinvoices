@@ -122,36 +122,6 @@ class siCurrencies
     }
 
     /**
-     * Get the default currency for a domain.
-     */
-    public static function getDefault(int $domainId = 0): ?array
-    {
-        $domainId = domain_id::get($domainId);
-        self::seedDefaults($domainId);
-        $sql = "SELECT * FROM " . TB_PREFIX . "currency
-            WHERE domain_id = :domain_id AND is_default = 1 AND enabled = 1
-            LIMIT 1";
-        $row = dbQuery($sql, ':domain_id', $domainId)->fetch(PDO::FETCH_ASSOC);
-        if ($row) {
-            return $row;
-        }
-        $all = self::getForDomain($domainId);
-        return $all[0] ?? null;
-    }
-
-    /**
-     * Set the default currency for a domain.
-     */
-    public static function setDefault(int $currencyId, int $domainId = 0): void
-    {
-        $domainId = domain_id::get($domainId);
-        dbQuery("UPDATE " . TB_PREFIX . "currency SET is_default = 0 WHERE domain_id = :domain_id",
-            ':domain_id', $domainId);
-        dbQuery("UPDATE " . TB_PREFIX . "currency SET is_default = 1 WHERE id = :id AND domain_id = :domain_id",
-            ':id', $currencyId, ':domain_id', $domainId);
-    }
-
-    /**
      * Find or create a currency by sign+code. Returns the row.
      */
     public static function findOrCreate(int $domainId, string $sign, string $code = '', string $position = ''): ?array
@@ -177,71 +147,6 @@ class siCurrencies
         }
         $id = self::insert($domainId, $code, $sign, $position);
         return $id > 0 ? self::getById($id, $domainId) : null;
-    }
-
-    /**
-     * Resolve currency fields for a preference row.
-     * If the preference has currency_id, look it up in si_currency.
-     * Otherwise fall back to the denorm columns on the preference.
-     */
-    public static function resolveForPreference(array $preference): array
-    {
-        $domainId = (int) ($preference['domain_id'] ?? domain_id::get());
-        $currencyId = (int) ($preference['currency_id'] ?? 0);
-
-        if ($currencyId > 0) {
-            $row = self::getById($currencyId, $domainId);
-            if ($row) {
-                return [
-                    'id'                => (int) $row['id'],
-                    'currency_sign'     => $row['currency_sign'] ?? '',
-                    'currency_code'     => $row['currency_code'] ?? '',
-                    'currency_position' => $row['currency_position'] ?? 'left',
-                ];
-            }
-        }
-
-        return [
-            'id'                => 0,
-            'currency_sign'     => '',
-            'currency_code'     => '',
-            'currency_position' => 'left',
-        ];
-    }
-
-    /**
-     * Resolve currency fields for an invoice row.
-     */
-    public static function resolveForInvoice(array $invoice): array
-    {
-        $domainId = (int) ($invoice['domain_id'] ?? domain_id::get());
-        $currencyId = (int) ($invoice['currency_id'] ?? 0);
-
-        if ($currencyId > 0) {
-            $row = self::getById($currencyId, $domainId);
-            if ($row) {
-                return [
-                    'id'                => (int) $row['id'],
-                    'currency_sign'     => $row['currency_sign'] ?? '',
-                    'currency_code'     => $row['currency_code'] ?? '',
-                    'currency_position' => $row['currency_position'] ?? 'left',
-                ];
-            }
-        }
-
-        $sign = CurrencySignHelper::forDisplay($invoice['currency_sign'] ?? '');
-        $code = trim($invoice['currency_code'] ?? '');
-        $position = trim($invoice['currency_position'] ?? '');
-        if ($position !== 'left' && $position !== 'right') {
-            $position = CurrencySignHelper::defaultPositionForSign($sign, $code);
-        }
-
-        return [
-            'id'                => 0,
-            'currency_sign'     => $sign,
-            'currency_code'     => $code,
-            'currency_position' => $position,
-        ];
     }
 
     /**

@@ -33,7 +33,7 @@
         'braintree' => ['braintree'],
         'square' => ['square'],
         'shopify' => ['shopify'],
-        'sage' => ['sage', 'payments gateway'],
+        'sage' => ['sage', 'payments gateway', 'forte'],
         'worldpay' => ['worldpay'],
         'dinersclub' => ['diners club', 'diners'],
         'discover' => ['discover'],

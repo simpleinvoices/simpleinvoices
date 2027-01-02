@@ -26,9 +26,12 @@ function si_biller_secret_field_names(): array
 		'eway_api_key',
 		'eway_api_password',
 		'coinbase_api_key',
+		'coinbase_api_secret',
 		'coinbase_webhook_secret',
 		'adyen_api_key',
 		'adyen_hmac_key',
+		'paymentsgateway_secure_key',
+		'paymentsgateway_webhook_key',
 	];
 }
 

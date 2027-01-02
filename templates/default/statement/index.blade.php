@@ -44,14 +44,14 @@
 					<label class="form-label">{{ $LANG['start_date'] ?? '' }}</label>
 					<div class="input-icon">
 						<span class="input-icon-addon"><i class="ti ti-calendar"></i></span>
-						<input type="text" class="form-control date-picker" name="start_date" id="date1" value="{{ $start_date ?? '' }}" />
+						<input type="date" class="form-control" name="start_date" id="date1" value="{{ $start_date ?? '' }}" />
 					</div>
 				</div>
 				<div class="col-sm-5">
 					<label class="form-label">{{ $LANG['end_date'] ?? '' }}</label>
 					<div class="input-icon">
 						<span class="input-icon-addon"><i class="ti ti-calendar"></i></span>
-						<input type="text" class="form-control date-picker" name="end_date" id="date2" value="{{ $end_date ?? '' }}" />
+						<input type="date" class="form-control" name="end_date" id="date2" value="{{ $end_date ?? '' }}" />
 					</div>
 				</div>
 				<div class="col-sm-2">
@@ -265,84 +265,22 @@
 </div>{{-- /card --}}
 
 @if($menu != false && $has_results && $stmt_total > 0)
+@include('templates.default.partials.chart_scripts')
 <script>
 (function () {
-	var paid    = {{ (float)$stmt_paid }};
-	var owing   = {{ (float)$stmt_owing }};
-	var total   = {{ (float)$stmt_total }};
-	var unpaid  = Math.max(0, total - paid - Math.max(0, owing));
-
-	var paidLbl  = @json($LANG['paid']  ?? 'Paid');
-	var owingLbl = @json($LANG['owing'] ?? 'Owing');
-	var totalLbl = @json($LANG['total'] ?? 'Total');
-
-	// Build series: paid portion + owing portion (may not sum to total if voided invoices exist)
-	var series = [];
-	var labels = [];
-	if (paid  > 0) { series.push(paid);  labels.push(paidLbl);  }
-	if (owing > 0) { series.push(owing); labels.push(owingLbl); }
-
-	if (series.length === 0) return;
-
-	function cssVar(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim() || ''; }
-
-	function buildOptions() {
-		var isDark    = document.documentElement.getAttribute('data-bs-theme') === 'dark';
-		var success   = cssVar('--tblr-success') || '#2fb344';
-		var danger    = cssVar('--tblr-danger')  || '#e03131';
-		var bodyColor = cssVar('--tblr-body-color')   || (isDark ? '#c8d3e1' : '#1d273b');
-
-		var colours = labels.map(function(l) {
-			if (l === paidLbl)  return success;
-			if (l === owingLbl) return danger;
-			return '#45aaf2';
-		});
-
-		return {
-			chart: {
-				type: 'donut', fontFamily: 'inherit', height: 240,
-				toolbar: { show: false }, animations: { enabled: false },
-				background: 'transparent'
-			},
-			series: series,
-			labels: labels,
-			colors: colours,
-			legend: { position: 'bottom', labels: { colors: bodyColor } },
-			dataLabels: {
-				enabled: true,
-				formatter: function(val) { return val.toFixed(1) + '%'; },
-				style: { fontSize: '12px' }
-			},
-			plotOptions: {
-				pie: { donut: { size: '62%', labels: {
-					show: true,
-					total: {
-						show: true, label: totalLbl, color: bodyColor,
-						formatter: function() { return total.toLocaleString(); }
-					},
-					value: { color: bodyColor, formatter: function(v){ return parseFloat(v).toLocaleString(); } }
-				}}}
-			},
-			tooltip: { theme: isDark ? 'dark' : 'light', y: { formatter: function(v){ return v.toLocaleString(); } } }
-		};
-	}
-
-	function initChart() {
-		var el = document.getElementById('chart-statement-summary');
-		if (!el) return;
-		var chart = new ApexCharts(el, buildOptions());
-		chart.render();
-		document.documentElement.addEventListener('si-theme-changed', function () {
-			chart.updateOptions(buildOptions(), true, true);
-		});
-	}
-
-	if (typeof ApexCharts !== 'undefined') { initChart(); }
-	else {
-		var s = document.createElement('script');
-		s.src = './templates/default/vendor/apexcharts/apexcharts.min.js';
-		s.onload = initChart; document.head.appendChild(s);
-	}
+	var parts = [
+		{ label: @json($LANG['paid'] ?? 'Paid'), value: {{ (float) $stmt_paid }}, color: 'success' },
+		{ label: @json($LANG['owing'] ?? 'Owing'), value: {{ (float) $stmt_owing }}, color: 'danger' }
+	].filter(function (part) { return part.value > 0; });
+	if (!parts.length) return;
+	siChart('chart-statement-summary', {
+		type: 'donut',
+		height: 240,
+		total: @json($LANG['total'] ?? 'Total'),
+		labels: parts.map(function (part) { return part.label; }),
+		colors: parts.map(function (part) { return part.color; }),
+		series: [{ name: @json($LANG['total'] ?? 'Total'), data: parts.map(function (part) { return part.value; }) }]
+	});
 })();
 </script>
 @endif

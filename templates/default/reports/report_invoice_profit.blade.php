@@ -6,10 +6,9 @@
 					<label class="form-label">{{ $LANG['start_date'] ?? '' }}</label>
 					<div class="input-icon">
 						<span class="input-icon-addon"><i class="ti ti-calendar"></i></span>
-						<input type="text"
-							class="form-control date-picker"
-							name="start_date" id="date1"
-							required pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}"
+						<input type="date"
+							class="form-control"
+							name="start_date" id="date1" required
 							value="{{ $start_date ?? '' }}" />
 						<div class="invalid-feedback">{{ $LANG['required_field'] ?? 'Required' }}</div>
 					</div>
@@ -18,10 +17,9 @@
 					<label class="form-label">{{ $LANG['end_date'] ?? '' }}</label>
 					<div class="input-icon">
 						<span class="input-icon-addon"><i class="ti ti-calendar"></i></span>
-						<input type="text"
-							class="form-control date-picker"
-							name="end_date" id="date2"
-							required pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}"
+						<input type="date"
+							class="form-control"
+							name="end_date" id="date2" required
 							value="{{ $end_date ?? '' }}" />
 						<div class="invalid-feedback">{{ $LANG['required_field'] ?? 'Required' }}</div>
 					</div>
@@ -138,73 +136,18 @@
 </div>
 
 @if($showChart)
+@include('templates.default.partials.chart_scripts')
 <script>
-(function () {
-	var invoices = @json($chartInvoices);
-	var labels   = invoices.map(function(r){ return r.index_name || ''; });
-	var totals   = invoices.map(function(r){ return parseFloat(r.invoice_total || 0); });
-	var costs    = invoices.map(function(r){ return parseFloat(r.cost || 0); });
-	var profits  = invoices.map(function(r){ return parseFloat(r.profit || 0); });
-
-	var totalLbl  = @json($LANG['total']  ?? 'Total');
-	var costLbl   = @json($LANG['cost']   ?? 'Cost');
-	var profitLbl = @json($LANG['profit'] ?? 'Profit');
-	var chartH    = Math.max(240, Math.min(400, labels.length * 28 + 80));
-
-	function cssVar(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim() || ''; }
-
-	function buildOptions() {
-		var isDark    = document.documentElement.getAttribute('data-bs-theme') === 'dark';
-		var primary   = cssVar('--tblr-primary')       || '#45aaf2';
-		var success   = cssVar('--tblr-success')       || '#2fb344';
-		var danger    = cssVar('--tblr-danger')        || '#e03131';
-		var bodyColor = cssVar('--tblr-body-color')    || (isDark ? '#c8d3e1' : '#1d273b');
-		var borderCol = cssVar('--tblr-border-color')  || (isDark ? '#3d4555' : '#e6e7e9');
-
-		// Colour each profit bar green or red based on sign
-		var profitColours = profits.map(function(v){ return v >= 0 ? success : danger; });
-
-		return {
-			chart: {
-				type: 'bar', fontFamily: 'inherit', height: chartH,
-				toolbar: { show: false }, animations: { enabled: false },
-				background: 'transparent'
-			},
-			series: [
-				{ name: totalLbl,  data: totals  },
-				{ name: costLbl,   data: costs   },
-				{ name: profitLbl, data: profits }
-			],
-			xaxis: {
-				categories: labels,
-				labels: { style: { colors: bodyColor }, rotate: -35, hideOverlappingLabels: true },
-				axisBorder: { color: borderCol }, axisTicks: { color: borderCol }
-			},
-			yaxis: { labels: { style: { colors: bodyColor }, formatter: function(v){ return v.toLocaleString(); } } },
-			colors: [primary, '#f76707', success],
-			plotOptions: { bar: { borderRadius: 3, columnWidth: '75%', grouped: true } },
-			dataLabels: { enabled: false },
-			legend: { position: 'bottom', labels: { colors: bodyColor } },
-			grid: { borderColor: borderCol, strokeDashArray: 4 },
-			tooltip: { theme: isDark ? 'dark' : 'light', y: { formatter: function(v){ return v.toLocaleString(); } } }
-		};
-	}
-
-	function initChart() {
-		var chart = new ApexCharts(document.getElementById('chart-profit-summary'), buildOptions());
-		chart.render();
-		document.documentElement.addEventListener('si-theme-changed', function () {
-			chart.updateOptions(buildOptions(), true, true);
-		});
-	}
-
-	if (typeof ApexCharts !== 'undefined') { initChart(); }
-	else {
-		var s = document.createElement('script');
-		s.src = './templates/default/vendor/apexcharts/apexcharts.min.js';
-		s.onload = initChart; document.head.appendChild(s);
-	}
-})();
+siChart('chart-profit-summary', {
+	type: 'bar',
+	height: 300,
+	labels: @json(array_map(fn ($r) => $r['index_name'] ?? '', $chartInvoices)),
+	series: [
+		{ name: @json($LANG['total'] ?? 'Total'), data: @json(array_map(fn ($r) => (float) ($r['invoice_total'] ?? 0), $chartInvoices)) },
+		{ name: @json($LANG['cost'] ?? 'Cost'), data: @json(array_map(fn ($r) => (float) ($r['cost'] ?? 0), $chartInvoices)) },
+		{ name: @json($LANG['profit'] ?? 'Profit'), data: @json(array_map(fn ($r) => (float) ($r['profit'] ?? 0), $chartInvoices)) }
+	]
+});
 </script>
 @endif
 @endif

@@ -24,9 +24,8 @@
 			<label class="form-label">{{ $LANG['date_upper'] ?? '' }}</label>
 			<div class="input-icon">
 				<span class="input-icon-addon"><i class="ti ti-calendar"></i></span>
-				<input type="text" name="date" id="date" size="10" value="{{ $inventory['date'] ?? '' }}"
-					class="form-control date-picker"
-					required pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}" />
+				<input type="date" name="date" id="date" value="{{ substr($inventory['date'] ?? '', 0, 10) }}"
+					class="form-control" required />
 				<div class="invalid-feedback">{{ $LANG['required_field'] ?? 'Required' }}</div>
 			</div>
 		</div>

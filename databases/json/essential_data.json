@@ -2854,13 +2854,6 @@
             "extension_id": "1"
         },
         {
-            "id": "25",
-            "name": "large_dataset",
-            "value": "0",
-            "domain_id": "DOMAIN-ID",
-            "extension_id": "1"
-        },
-        {
             "id": "26",
             "name": "precision",
             "value": "2",

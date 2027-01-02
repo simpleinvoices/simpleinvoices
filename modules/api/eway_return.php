@@ -30,9 +30,14 @@ try {
 
     $result = $gateway->verifyAccessCode($access_code);
 
-    if (!empty($result['TransactionStatus']) && $result['TransactionStatus'] === true) {
+    // eWAY says which invoice was paid; the URL can be edited.
+    $paid_for = preg_match('/invoice_id:(\d+)/', (string) ($result['Options'][0]['Value'] ?? ''), $m) ? (int) $m[1] : 0;
+
+    if (($result['TransactionStatus'] ?? false) === true && $paid_for === $invoice_id) {
         $trans_id = (string) ($result['TransactionID'] ?? $access_code);
-        $amount   = (float) (($result['Payment']['TotalAmount'] ?? 0) / 100);
+        $invoice  = (new invoice())->select($invoice_id, $domain_id);
+        $pref     = getPreference($invoice['preference_id'], $domain_id);
+        $amount   = EwayGateway::fromMinorUnits((int) ($result['TotalAmount'] ?? 0), (string) ($invoice['currency_code'] ?? $pref['currency_code'] ?? 'AUD'));
 
         gatewayRecordPayment(
             $invoice_id,

@@ -1,3 +1,5 @@
+> For AI agents: the complete documentation index is available at /docs/llms.txt, the full documentation bundle is available at /docs/llms-full.txt.
+
 # Managing Products
 
 Products represent the goods or services you sell. They appear as line items on invoices.
@@ -7,11 +9,11 @@ Products represent the goods or services you sell. They appear as line items on 
 1. Go to **Products → Manage Products**
 2. Click **New Product**
 3. Fill in the details:
-   - **Description** — Product name or service description
-   - **Default Price** — Unit price (can be overridden per invoice)
-   - **Cost** — Your cost (for profit calculations)
-   - **Tax Rate** — Select applicable tax
-   - **Notes** — Internal notes about the product
+   - **Description**: Product name or service description
+   - **Default Price**: Unit price (can be overridden per invoice)
+   - **Cost**: Your cost (for profit calculations)
+   - **Tax Rate**: Select applicable tax
+   - **Notes**: Internal notes about the product
 4. Click **Save**
 
 ## Product Attributes

@@ -4,117 +4,71 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Simple Invoices is a PHP-based web application for invoice management that has been running since 2005. It's a traditional LAMP stack application using PHP with the Zend Framework v1.11, MySQL database, and **Laravel Blade** for UI templates (via `jenssegers/blade` and `include/blade_view.php`).
+Simple Invoices is a PHP web application for managing invoices, running since 2005. It is plain PHP (8.3 or newer, 8.4 in Docker and DDEV) without a framework, with Laravel Blade templates, Tabler for the UI, and MySQL/MariaDB, PostgreSQL or SQLite.
 
 ## Architecture
 
-### Core Structure
-- **Entry Point**: `index.php` - Main controller handling all requests via modules/views pattern
-- **Configuration**: `config/config.php` - INI-style config file with database, email, and system settings
-- **Initialization**: `include/init.php` and `include/init_pre.php` - Bootstrap files that set up Zend Framework, Blade (`BladeView`), and core dependencies
-- **Modules**: `modules/` directory contains feature-specific controllers (invoices, customers, billers, products, etc.)
-- **Templates**: `templates/default/` and `templates/invoices/` contain `*.blade.php` views; optional overrides under `custom/default_template/`
-- **Classes**: `include/class/` contains business logic classes for core entities
+### How a request runs
+1. `index.php` loads `include/init_pre.php` and `include/init.php` (config, database, login session, language, `$bladeView`).
+2. `include/acl.php` and `include/check_permission.php` decide whether the user's role may open the page.
+3. `?module=X&view=Y` runs `modules/X/Y.php`, which puts data in `$bladeView` with `assign()`.
+4. `templates/default/X/Y.blade.php` is shown between the header, menu and footer. Views with `api`, `xml` or `ajax` in their name print their own output.
 
-### Key Dependencies
-- **Zend Framework 1.24.4 (ZF1-Future)**: Located in `library/Zend/` - PHP 8.1+ compatible community fork
-- **PHPMailer 6.10.0**: Modern email library in `library/phpmailer/` - Full PHP 8.1+ compatibility with namespaces
-- **Blade (Jenssegers)**: Template engine loaded via Composer; global view instance is `$bladeView` (`BladeView` in `include/blade_view.php`) with `assign()`, `display()`, `fetch()`
-- **HTML2PDF**: PDF generation library in `library/pdf/`
-- **jQuery**: Frontend JavaScript framework with plugins in `include/jquery/`
-- **Composer**: `vendor/autoload.php` loads modern packages (Blade, PhpSpreadsheet, PhpWord, etc.)
+`GetCustomPath()` looks in `custom/modules/` and `custom/default_template/` first, so a site can override any page.
 
-### Database Support
-- Primary: MySQL (configured in `config/config.php`)
-- Alternate: PostgreSQL and SQLite schemas available in `databases/` directory
-- Database patches and migrations handled via `modules/options/database_sqlpatches.php`
+### Where things are
+- `modules/` – one folder per feature. `modules/api/` holds the payment checkout pages, webhooks and cron.
+- `templates/default/` – the app's pages. `templates/invoices/` – layouts for printed and PDF invoices.
+- `include/class/` – invoices, payments, email, export, cron. `include/class/payment/gateway/` – one class per payment processor.
+- `include/sql/` – query functions by subject, loaded by `include/sql_queries.php`. Use `dbQuery($sql, ':name', $value, ...)`, always with bound values.
+- `include/sql_patches.php` – database upgrades, run by `include/sql/patches.php`.
+- `include/js/` – the app's own JavaScript. `si-chart.js` draws all charts with Chart.js.
+- `include/blade_helpers.php` – helper functions for templates.
+- `config/config.php` – default settings. Local changes go in `config/custom.config.php`.
 
-### Module System
-The application uses a modular architecture where each feature is organized in `modules/[feature]/`:
-- **Core Modules**: invoices, customers, billers, products, payments, reports
-- **Admin Modules**: system_defaults, custom_fields, extensions, user management
-- **API Modules**: Basic API endpoints for external integrations
+### Rules that are easy to miss
+- **Organisations:** nearly every table has a `domain_id`. Every query must filter on it.
+- **Three databases:** SQL must work on MySQL, PostgreSQL and SQLite. Use `$db_server` where they differ.
+- **Copied totals:** invoices and payments keep copies of totals, names and currency in `denorm_*` columns. Call `invoice_denorm::refreshForInvoice()` after changing an invoice or its payments.
+- **Database changes:** add a patch to `include/sql_patches.php` and make the same change in all of `databases/{mysql,pgsql,sqlite}/structure.sql`, `databases/mysql/Full_Simple_Invoices.sql` and the patch list in `databases/json/essential_data.json`.
+- **Forms:** protect every change with `siNonce()` in the form and `requireCSRFProtection()` in the module.
+- **Output:** `{{ }}` escapes; use `{!! !!}` only for HTML that is already safe.
 
-### Internationalization
-- 41+ language translations in `lang/` directory
-- Each language has `info.xml` and `lang.php` files
-- Default locale configurable in `config/config.php` (currently en_GB)
+### Text and languages
+- No fixed text in templates, modules or JavaScript. Use `$LANG['key']`, and add the key to both `lang/en_US/lang.php` and `lang/en_GB/lang.php`.
+- `en_US` is loaded first and the chosen language on top, so a key that a language lacks is shown in English.
+- Put values in a text with `strtr($LANG['key'], ['{count}' => $n])`, so that translators can move them.
+- JavaScript files get their text from `window.SI_GRID_LANG`, set in `templates/default/header.blade.php`.
 
-### Custom Extensions
-- Extension system in `extensions/` directory
-- Custom templates and modules can be placed in `custom/` directory
-- Template override system checks custom paths first via `GetCustomPath()` function
+### Libraries
+- Composer: `illuminate/view` (Blade), mPDF, PHPMailer, HTML Purifier, PhpSpreadsheet, PhpWord, Monolog, Stripe, Mollie, `async-aws/s3` (logo storage).
+- npm, copied to `templates/default/vendor/` by `scripts/copy-assets.js`: Tabler, Tom Select, HugeRTE, Chart.js, Inter.
+- Neither `vendor/` nor `templates/default/vendor/` is in git.
 
-## Development Workflow
+## Development
 
-### Local Development Setup
-1. Clone repository: `git clone [repo-url]`
-2. **Zend Framework**: Now uses ZF1-Future (v1.24.4) which is compatible with PHP 8.1+
-3. Run `composer install` for Blade and other Composer-managed libraries
-4. Configure database settings in `config/config.php`
-5. Ensure `tmp/` directory is writable for caching and logs
-6. Access via web server (typically Apache/Nginx with PHP 8.1+)
+```bash
+ddev start                    # the whole app, with all three databases
+composer install
+npm ci && node scripts/copy-assets.js
+```
 
-### PHP Compatibility
-- **Current**: PHP 8.1+ fully supported (tested with PHP 8.4.5)
-- **Zend Framework**: ZF1-Future community fork provides modern PHP compatibility
-- **PHPMailer**: Version 6.10.0 with full PHP 8.1+ support including PHP 8.4
-- **Email System**: Upgraded from deprecated Zend_Mail to modern PHPMailer with namespaces
-- **Previous limitation**: Original ZF1 and PHPMailer 5.2.x were limited to older PHP versions
+`ddev seed` deletes the development database and fills it with sample data.
 
-### Database Operations
-- Schema files: `databases/mysql/Full_Simple_Invoices.sql` (complete) or `structure.sql` (schema only)
-- Sample data: `databases/json/sample_data.json` and `essential_data.json`
-- ERD available: `databases/mysql/SI_Schema_2013.1.beta.5.1_PKFK.png`
+### Tests
 
-### Testing and Quality
-- No automated testing framework currently implemented
-- Manual testing via web interface
-- Database backup functionality in `modules/options/backup_database.php`
+```bash
+ddev test-db mariadb          # also tests the upgrade from 2013.1.beta.8
+ddev test-db postgres
+ddev test-db sqlite
+```
 
-### Security Considerations
-- CSRF protection implemented (see nonce configuration)
-- Input validation via `filenameEscape()` and similar functions
-- Authentication system (optional, configurable in config.php)
-- File access protection via `BROWSE` constant check
+The tests are in `.ddev/scripts/db.php`. They install the app in a temporary database, then check pages, permissions, payments, emails and reports. Run all three after changing SQL.
 
-## Important Files and Locations
+### Other commands
+- `php cli/run_patches.php` – apply database patches without the browser.
+- `php cli/convert_templates.php <folder>` – convert templates with old Smarty-style tags to Blade. It keeps the originals as `.old`.
+- `npm run build-docs` – build `docs-rspress/docs/` into `docs/`, which the app shows as its help. Edit only `docs-rspress/docs/`.
 
-### Configuration
-- `config/config.php` - Main application configuration
-- `config/define.php` - System constants and definitions
-
-### Core Business Logic
-- `include/class/invoice.php` - Invoice management
-- `include/class/customer.php` - Customer management 
-- `include/class/product.php` - Product/service management
-- `include/class/email.php` - Email handling via PHPMailer 6.10.0
-- `include/functions.php` - Utility functions
-
-### Key Templates
-- `templates/default/main.blade.php` - Main application layout
-- `templates/default/header.blade.php`, `footer.blade.php`, `menu.blade.php` - Chrome
-- `templates/invoices/` - Invoice PDF/HTML layouts and plugins
-
-### Template helpers
-- `include/blade_helpers.php` - `get()`, `post()`, `form_submitted()`, and legacy-tag helpers for Blade
-- Invoice plugins still expose `smarty_function_online_payment_link()` for HTML emitted by old `{...}` precompiler paths
-
-### Logs and Temp Files
-- `tmp/log/` - Application logs (si.log, php.log, paypal_ipn_results.log)
-- `tmp/cache/` - Compiled Blade cache
-- `tmp/database_backups/` - Generated database backups
-
-## Version Information
-- Current Version: 2013.1.beta.8
-- License: GPL v3
-- Last Stable: 2011.1 (bleeding edge master branch recommended)
-
-## Notes for Development
-- This is legacy PHP code that has been modernized for PHP 8.1+ compatibility
-- **Email System**: Uses PHPMailer 6.10.0 with modern namespaces and PHP 8.4 support
-- **Framework**: ZF1-Future provides updated Zend Framework 1.x compatibility
-- Template caching and PHP include paths are critical for proper functioning
-- All file access should go through `index.php` - direct file access is blocked
-- Multi-language support is extensive but requires careful handling of text strings
-- **SSL/TLS Support**: PHPMailer 6.10.0 includes improved encryption and security options
+### Logs
+`tmp/log/si.log` (application, payments), `tmp/log/php.log` (PHP errors). Compiled templates are in `tmp/cache/`.

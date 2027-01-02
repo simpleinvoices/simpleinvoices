@@ -38,9 +38,8 @@
 			<label class="form-label">{{ $LANG['date_upper'] ?? '' }}</label>
 			<div class="input-icon">
 				<span class="input-icon-addon"><i class="ti ti-calendar"></i></span>
-				<input type="text" class="form-control date-picker" size="10" name="date" id="date"
-					value='{{ date('Y-m-d') }}'
-					required pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}" />
+				<input type="date" class="form-control" name="date" id="date"
+					value='{{ date('Y-m-d') }}' required />
 				<div class="invalid-feedback">{{ $LANG['required_field'] ?? 'Required' }}</div>
 			</div>
 		</div>

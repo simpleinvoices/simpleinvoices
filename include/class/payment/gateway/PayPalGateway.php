@@ -4,6 +4,11 @@ class PayPalGateway extends AbstractGateway {
 
     private ?string $cachedToken = null;
 
+    /** PayPal takes no decimals for these two either. */
+    public static function decimals(string $currencyCode): int {
+        return in_array(strtoupper($currencyCode), ['HUF', 'TWD'], true) ? 0 : parent::decimals($currencyCode);
+    }
+
     private function apiBase(): string {
         return $this->isTestMode()
             ? 'https://api-m.sandbox.paypal.com'
@@ -14,19 +19,10 @@ class PayPalGateway extends AbstractGateway {
         if ($this->cachedToken !== null) {
             return $this->cachedToken;
         }
-        $ch = curl_init($this->apiBase() . '/v1/oauth2/token');
-        curl_setopt_array($ch, [
-            CURLOPT_POST           => true,
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_USERPWD        => $this->config['client_id'] . ':' . $this->config['client_secret'],
-            CURLOPT_POSTFIELDS     => 'grant_type=client_credentials',
-            CURLOPT_HTTPHEADER     => ['Accept: application/json'],
-        ]);
-        $result = curl_exec($ch);
-        curl_close($ch);
-        $data = json_decode((string) $result, true);
+        $data = $this->request('POST', $this->apiBase() . '/v1/oauth2/token', 'grant_type=client_credentials', [],
+            $this->config['client_id'] . ':' . $this->config['client_secret']);
         if (empty($data['access_token'])) {
-            throw new RuntimeException('PayPal OAuth failed: ' . $result);
+            throw new RuntimeException('PayPal OAuth failed: ' . json_encode($data));
         }
         $this->cachedToken = $data['access_token'];
         return $this->cachedToken;
@@ -44,103 +40,45 @@ class PayPalGateway extends AbstractGateway {
         int    $billerId,
         string $description = ''
     ): string {
-        $token = $this->getAccessToken();
-
-        $order = [
-            'intent'           => 'CAPTURE',
-            'purchase_units'   => [[
+        $result = $this->call('POST', '/v2/checkout/orders', [
+            'intent'         => 'CAPTURE',
+            'purchase_units' => [[
                 'reference_id' => (string) $invoiceId,
                 'description'  => $description ?: 'Invoice ' . $invoiceRef,
                 'custom_id'    => "domain_id:{$domainId};biller_id:{$billerId};invoice_id:{$invoiceId}",
                 'amount'       => [
                     'currency_code' => strtoupper($currencyCode),
-                    'value'         => number_format($amount, 2, '.', ''),
+                    'value'         => self::formatAmount($amount, $currencyCode),
                 ],
             ]],
-            'application_context' => [
-                'return_url' => $successUrl,
-                'cancel_url' => $cancelUrl,
-                'brand_name' => 'Simple Invoices',
+            'payment_source' => ['paypal' => ['experience_context' => [
+                'return_url'  => $successUrl,
+                'cancel_url'  => $cancelUrl,
                 'user_action' => 'PAY_NOW',
-            ],
-        ];
-
-        $ch = curl_init($this->apiBase() . '/v2/checkout/orders');
-        curl_setopt_array($ch, [
-            CURLOPT_POST           => true,
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_HTTPHEADER     => [
-                'Authorization: Bearer ' . $token,
-                'Content-Type: application/json',
-            ],
-            CURLOPT_POSTFIELDS => json_encode($order),
+            ]]],
         ]);
-        $result = json_decode((string) curl_exec($ch), true);
-        curl_close($ch);
 
         foreach ($result['links'] ?? [] as $link) {
-            if ($link['rel'] === 'approve') {
+            if (in_array($link['rel'] ?? '', ['payer-action', 'approve'], true)) {
                 return $link['href'];
             }
         }
         throw new RuntimeException('PayPal order creation failed: ' . json_encode($result));
     }
 
-    public function captureOrder(string $orderId): array {
-        $token = $this->getAccessToken();
-        $ch = curl_init($this->apiBase() . '/v2/checkout/orders/' . rawurlencode($orderId) . '/capture');
-        curl_setopt_array($ch, [
-            CURLOPT_POST           => true,
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_HTTPHEADER     => [
-                'Authorization: Bearer ' . $token,
-                'Content-Type: application/json',
-            ],
-            CURLOPT_POSTFIELDS => '{}',
+    private function call(string $method, string $path, array|string|null $body = null): array {
+        return $this->request($method, $this->apiBase() . $path, $body, [
+            'Authorization: Bearer ' . $this->getAccessToken(),
+            'Content-Type: application/json',
         ]);
-        $result = json_decode(curl_exec($ch), true);
-        curl_close($ch);
-        return $result;
+    }
+
+    public function captureOrder(string $orderId): array {
+        return $this->call('POST', '/v2/checkout/orders/' . rawurlencode($orderId) . '/capture', '{}');
     }
 
     /** Look a payment up at PayPal, so a webhook's own claims are never trusted. */
     public function getCapture(string $captureId): array {
-        $ch = curl_init($this->apiBase() . '/v2/payments/captures/' . rawurlencode($captureId));
-        curl_setopt_array($ch, [
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_HTTPHEADER     => ['Authorization: Bearer ' . $this->getAccessToken()],
-        ]);
-        $result = json_decode((string) curl_exec($ch), true);
-        curl_close($ch);
-        return is_array($result) ? $result : [];
-    }
-
-    public function verifyWebhookSignature(string $webhookId, array $headers, string $body): bool {
-        if (empty($webhookId)) {
-            return false;
-        }
-        $token = $this->getAccessToken();
-        $payload = json_encode([
-            'auth_algo'         => $headers['PAYPAL-AUTH-ALGO'] ?? '',
-            'cert_url'          => $headers['PAYPAL-CERT-URL'] ?? '',
-            'transmission_id'   => $headers['PAYPAL-TRANSMISSION-ID'] ?? '',
-            'transmission_sig'  => $headers['PAYPAL-TRANSMISSION-SIG'] ?? '',
-            'transmission_time' => $headers['PAYPAL-TRANSMISSION-TIME'] ?? '',
-            'webhook_id'        => $webhookId,
-            'webhook_event'     => json_decode($body, true),
-        ]);
-        $ch = curl_init($this->apiBase() . '/v1/notifications/verify-webhook-signature');
-        curl_setopt_array($ch, [
-            CURLOPT_POST           => true,
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_HTTPHEADER     => [
-                'Authorization: Bearer ' . $token,
-                'Content-Type: application/json',
-            ],
-            CURLOPT_POSTFIELDS => $payload,
-        ]);
-        $result = json_decode(curl_exec($ch), true);
-        curl_close($ch);
-        return ($result['verification_status'] ?? '') === 'SUCCESS';
+        return $this->call('GET', '/v2/payments/captures/' . rawurlencode($captureId));
     }
 }

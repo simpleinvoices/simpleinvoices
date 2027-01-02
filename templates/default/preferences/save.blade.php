@@ -1,6 +1,6 @@
 @include('shared.save_alert', [
 	'success' => ($saved == true),
-	'title' => ($saved == true) ? 'Preference saved' : 'Preference not saved',
+	'title' => ($saved == true) ? ($LANG['saved'] ?? '') : ($LANG['not_saved'] ?? ''),
 	'message' => outhtml(($saved == true) ? ($LANG['save_preference_success'] ?? '') : ($LANG['save_preference_failure'] ?? ''))
 ])
 @if($saved == true)

@@ -32,10 +32,10 @@ if (  $op === 'insert_product_attribute' ) {
 	  ':visible', $_POST['visible']
 	  )) {
 		$saved = true;
-		$display_block = "Successfully saved";
+		$display_block = $LANG['saved_successfully'] ?? '';
 	} else {
 		$saved = false;
-		$display_block = "Error occurred with saving";
+		$display_block = $LANG['save_failed'] ?? '';
 	}
 
 	//header( 'refresh: 2; url=manage_preferences.php' );
@@ -69,10 +69,10 @@ else if (  $op === 'edit_product_attribute' ) {
 		  ':domain_id', $domain_id))
 	    {
 			$saved = true;
-			$display_block = "Successfully saved";
+			$display_block = $LANG['saved_successfully'] ?? '';
 		} else {
 			$saved = false;
-			$display_block = "Error occurred with saving";
+			$display_block = $LANG['save_failed'] ?? '';
 		}
 
 		$refresh_total = "<meta http-equiv='refresh' content='2;url=index.php?module=product_attribute&amp;view=manage' />";

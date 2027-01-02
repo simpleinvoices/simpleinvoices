@@ -4,11 +4,6 @@
 checkLogin();
 
 //TODO
-jsBegin();
-jsFormValidationBegin("frmpost");
-jsValidateRequired("pt_description",$LANG['payment_type_description']);
-jsFormValidationEnd();
-jsEnd();
 
 
 #get the invoice id

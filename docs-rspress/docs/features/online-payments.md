@@ -11,9 +11,9 @@ Accept payments directly through your invoices with integrated support for **9 p
 | **Mollie** | iDEAL, Bancontact, SEPA, cards | Europe |
 | **Authorize.net** | Credit/debit cards, eCheck | US/Canada |
 | **eWay Rapid** | Credit/debit cards | Australia/NZ |
-| **Payments Gateway** | Multi-processor gateway | Global |
+| **Forte (CSG Forte)** | Credit/debit cards, eCheck | US/Canada |
 | **Ko-fi** | Donations, tips, one-off payments | Global |
-| **Coinbase Commerce** | Bitcoin, Ethereum, USDC, crypto | Global |
+| **Coinbase Business** | USDC (stablecoin) | Businesses in the US and Singapore |
 | **Adyen** | Cards, local methods, wallets | Global |
 
 ## How It Works
@@ -36,11 +36,4 @@ You can enable multiple gateways on a single invoice preference. Customers choos
 
 ## Cryptocurrency Support
 
-Coinbase Commerce integration enables crypto payments with:
-
-- Bitcoin (BTC)
-- Ethereum (ETH)
-- USDC (stablecoin)
-- Litecoin (LTC), Dogecoin (DOGE), and more
-
-Crypto payments are automatically confirmed on-chain.
+Coinbase Business lets customers pay an invoice with USDC, a stablecoin that is always worth one US dollar. Coinbase confirms the payment, and Simple Invoices then records it on the invoice.

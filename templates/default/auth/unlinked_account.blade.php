@@ -7,18 +7,12 @@
                     <div class="mb-3">
                         <i class="ti ti-link-off text-warning" style="font-size: 3rem;"></i>
                     </div>
-                    <h3 class="card-title">Account Not Linked</h3>
+                    <h3 class="card-title">{{ $LANG['account_not_linked'] ?? '' }}</h3>
                     <p class="text-secondary mb-4">
-                        Your login account has not been linked to a
-                        @if(($unlinkedRole ?? '') === 'biller')
-                            biller
-                        @else
-                            customer
-                        @endif
-                        record yet. Please contact your administrator to have your account set up.
+                        {{ $LANG[($unlinkedRole ?? '') === 'biller' ? 'unlinked_biller' : 'unlinked_customer'] ?? '' }}
                     </p>
                     <a href="index.php?module=auth&view=logout" class="btn btn-outline-secondary">
-                        <i class="ti ti-logout me-1"></i>Log out
+                        <i class="ti ti-logout me-1"></i>{{ $LANG['logout'] ?? '' }}
                     </a>
                 </div>
             </div>

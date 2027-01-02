@@ -1,3 +1,5 @@
+> For AI agents: the complete documentation index is available at /docs/llms.txt, the full documentation bundle is available at /docs/llms-full.txt.
+
 # Delete Confirmation
 
 The **Delete** setting in System Defaults controls whether a confirmation dialog appears before deleting invoices and other records.
@@ -13,6 +15,7 @@ When **Enabled**, a confirmation dialog pops up whenever you click a delete butt
 When **Disabled**, delete actions happen immediately without confirmation. Use with caution.
 
 This setting applies to:
+
 - Deleting invoices
 - Deleting payments
 - Deleting customers, billers, products
@@ -30,15 +33,16 @@ When **Disabled**: Line items are removed immediately with no confirmation.
 ## How the Confirmation Dialog Works
 
 The confirmation uses a Bootstrap 5 modal. The modal shows:
+
 - A title describing what's being deleted
 - Cancel and Delete buttons
 - On Delete, the action proceeds; on Cancel, nothing happens
 
 ## Why Use Delete Confirmation
 
-- **Prevent data loss** — especially important for invoices with payment history
-- **Accidental clicks** — the extra step saves you from mis-clicks
-- **Team safety** — if multiple users access the system, confirmations reduce mistakes
+- **Prevent data loss**: especially important for invoices with payment history
+- **Accidental clicks**: the extra step saves you from mis-clicks
+- **Team safety**: if multiple users access the system, confirmations reduce mistakes
 
 ## Where to Configure
 
@@ -47,4 +51,4 @@ The confirmation uses a Bootstrap 5 modal. The modal shows:
 3. Click **Edit** on each to set Enabled or Disabled
 4. Click **Save**
 
-Changes take effect immediately — no page reload needed to see the new behavior.
+Changes take effect immediately: no page reload needed to see the new behavior.

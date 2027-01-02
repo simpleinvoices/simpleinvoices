@@ -29,32 +29,32 @@ $bladeView -> assign('active_tab', '#home');
 		<div style="text-align:left;">
 		<br /><br />
 		<form action="index.php?module=reports&amp;view=database_log" method="post">
-		<input type="text" class="date-picker" name="startdate" id="date1" value='$startdate' /><br /><br />
-		<input type="text" class="date-picker" name="enddate" id="date2" value='$enddate' /><br /><br />
-		<input type="submit" value="Show">
+		<input type="date" name="startdate" id="date1" value='$startdate' /><br /><br />
+		<input type="date" name="enddate" id="date2" value='$enddate' /><br /><br />
+		<input type="submit" value="{$LANG['show']}">
 		</form>
 EOD;
 
-	echo "<br /><b>Invoice created</b><br />";
+	echo "<br /><b>{$LANG['log_invoices_created']}</b><br />";
 	foreach($sqls as $sql) {
 		$pattern = "/.*INSERT\s+INTO\s+".TB_PREFIX."invoices\s+/im";
 		
 		if(preg_match($pattern,$sql['sqlquerie'])) {
 			$user = htmlsafe($sql['email']).' (id '.htmlsafe($sql['userid']).')';
-			echo "User $user created invoice ".(int) $sql['last_id']." on ".htmlsafe($sql['timestamp']).".<br />";
+			echo strtr(htmlsafe($LANG['log_invoice_created']), ['{user}' => $user, '{id}' => (int) $sql['last_id'], '{date}' => htmlsafe($sql['timestamp'])]) . '<br />';
 		}
 	}
 
-	echo "<br /><b>Invoice modified</b><br />";		
+	echo "<br /><b>{$LANG['log_invoices_modified']}</b><br />";		
 	foreach($sqls as $sql) {
 		$pattern = "/.*UPDATE\s+".TB_PREFIX."invoices\s+SET/im";
 		if(preg_match($pattern,$sql['sqlquerie'],$match)) {
 			$user = htmlsafe($sql['email']).' (id '.htmlsafe($sql['userid']).')';
-			echo "User $user modified an invoice on ".htmlsafe($sql['timestamp']).".<br />";
+			echo strtr(htmlsafe($LANG['log_invoice_modified']), ['{user}' => $user, '{date}' => htmlsafe($sql['timestamp'])]) . '<br />';
 		}
 	}
 	
-	echo "<br /><b>Payment Process</b><br />";
+	echo "<br /><b>{$LANG['log_payments']}</b><br />";
 
 	foreach($sqls as $sql) {
 	
@@ -62,7 +62,7 @@ EOD;
 		
 		if(preg_match($pattern,$sql['sqlquerie'],$match)) {
 			$user = htmlsafe($sql['email']).' (id '.htmlsafe($sql['userid']).')';
-			echo "User $user added payment ".(int) $sql['last_id']." on ".htmlsafe($sql['timestamp']).".<br />";
+			echo strtr(htmlsafe($LANG['log_payment_added']), ['{user}' => $user, '{id}' => (int) $sql['last_id'], '{date}' => htmlsafe($sql['timestamp'])]) . '<br />';
 		}
 	}
 	

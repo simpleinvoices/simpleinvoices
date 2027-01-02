@@ -52,7 +52,7 @@
 			@foreach(CurrencySignHelper::getPresetGroups() as $g)
 				<optgroup label="{{ $g['label'] }}">
 					@foreach($g['presets'] as $p)
-						<option value="{{ $p['value'] }}" data-code="{{ $p['code'] ?? '' }}" data-position="{{ $p['position'] ?? 'left' }}"@if($matched !== null && $matched['value'] === $p['value'] && ($matched['code'] ?? '') === ($p['code'] ?? '')) selected="selected"@endif>{{ $p['label'] }}</option>
+						<option value="{{ $p['value'] }}" data-code="{{ $p['code'] ?? '' }}" data-position="{{ $p['position'] ?? 'left' }}"@if($matched !== null && $matched['value'] === $p['value'] && ($matched['code'] ?? '') === ($p['code'] ?? '')) selected="selected"@endif>{{ CurrencySignHelper::presetLabel($p) }}</option>
 					@endforeach
 				</optgroup>
 			@endforeach
@@ -64,12 +64,12 @@
 	<div class="row g-2">
 		<div class="col">
 			<label class="form-label" for="si_currency_sign_custom">{{ $LANG['currency_sign_custom'] ?? 'Custom symbol' }}</label>
-			<input type="text" id="si_currency_sign_custom" class="form-control" value="{{ $isCustom ? $currencySignCurrentValue : '' }}" autocomplete="off" placeholder="e.g. Fr." />
+			<input type="text" id="si_currency_sign_custom" class="form-control" value="{{ $isCustom ? $currencySignCurrentValue : '' }}" autocomplete="off" placeholder="{{ $LANG['eg'] ?? '' }} Fr." />
 		</div>
 		@if($currencyCodeFieldName)
 		<div class="col">
 			<label class="form-label" for="si_currency_code_custom">{{ $LANG['currency_code'] ?? 'Currency code' }}</label>
-			<input type="text" id="si_currency_code_custom" class="form-control" value="{{ $isCustom ? $currencyCodeCurrentValue : '' }}" autocomplete="off" placeholder="e.g. XYZ" maxlength="10" />
+			<input type="text" id="si_currency_code_custom" class="form-control" value="{{ $isCustom ? $currencyCodeCurrentValue : '' }}" autocomplete="off" placeholder="{{ $LANG['eg'] ?? '' }} XYZ" maxlength="10" />
 		</div>
 		@endif
 	</div>

@@ -69,7 +69,7 @@
 				</div>
 				<div class="mb-3">
 					<label class="form-label">{{ $LANG['enabled'] ?? '' }}</label>
-					{html_options name=enabled options=$enabled selected=1 class="form-select"}
+					{!! blade_html_options(['name' => 'enabled', 'options' => $enabled, 'selected' => 1, 'class' => "form-select"]) !!}
 				</div>
 			</div>
 			<div id="cust-add-address" class="tab-pane" role="tabpanel">
@@ -139,7 +139,6 @@
 					</label>
 					<input type="text" name="custom_field4" value="{{ post('custom_field4') }}" class="form-control" />
 				</div>
-				@showCustomFields(2, '')
 			</div>
 			<div id="cust-add-taxids" class="tab-pane" role="tabpanel">
 				<div class="row g-3">

@@ -46,6 +46,6 @@ The interface adapts automatically:
 | **CSS Framework** | Tabler (Bootstrap 5 based) |
 | **Icons** | Tabler Icons (3,000+ SVG icons) |
 | **Interactivity** | jQuery + vanilla JavaScript |
-| **Charts** | ApexCharts (responsive SVG charts) |
-| **Date Pickers** | Litepicker (touch-friendly) |
+| **Charts** | Chart.js (responsive charts) |
+| **Date Pickers** | The browser's own date field (touch-friendly) |
 | **Select Inputs** | Tom Select (enhanced dropdowns) |

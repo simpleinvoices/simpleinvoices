@@ -30,10 +30,10 @@ if (  $op === 'insert_product_value' ) {
 	  ':enabled', $_POST['enabled']
 	  )) {
 		$saved = true;
-		$display_block = "Successfully saved";
+		$display_block = $LANG['saved_successfully'] ?? '';
 	} else {
 		$saved = false;
-		$display_block = "Error occurred with saving";
+		$display_block = $LANG['save_failed'] ?? '';
 	}
 
 	//header( 'refresh: 2; url=manage_preferences.php' );
@@ -65,10 +65,10 @@ if (  $op === 'edit_product_value' ) {
 		  ':domain_id', $domain_id))
 	    {
 			$saved = true;
-			$display_block = "Successfully saved";
+			$display_block = $LANG['saved_successfully'] ?? '';
 		} else {
 			$saved = false;
-			$display_block = "Error occurred with saving";
+			$display_block = $LANG['save_failed'] ?? '';
 		}
 
 		//header( 'refresh: 2; url=manage_preferences.php' );

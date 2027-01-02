@@ -30,7 +30,7 @@
 					<a class="cluetip" href="#" rel="index.php?module=documentation&amp;view=view&amp;page=help_process_payment_auto_amount" title="{{ $LANG['process_payment_auto_amount'] ?? '' }}"><i class="ti ti-help"></i></a>
 				</label>
 				<div class="input-group">
-					<span class="input-group-text">{{ CurrencySignHelper::forDisplay($invoice['currency_sign'] ?? $preference['currency_sign'] ?? '')|si_currency_display }}</span>
+					<span class="input-group-text">{{ CurrencySignHelper::forDisplay($invoice['currency_sign'] ?? $preference['currency_sign'] ?? '') }}</span>
 					<input type="text" name="ac_amount" class="form-control" value="{{ $invoice['owing'] ?? '' }}" />
 				</div>
 			</div>
@@ -38,7 +38,7 @@
 				<label class="form-label">{{ $LANG['date_formatted'] ?? '' }}</label>
 				<div class="input-icon">
 					<span class="input-icon-addon"><i class="ti ti-calendar"></i></span>
-					<input type="text" class="form-control date-picker" name="ac_date" id="date1" value="{{ $today ?? '' }}" />
+					<input type="date" class="form-control" name="ac_date" id="date1" value="{{ $today ?? '' }}" />
 				</div>
 			</div>
 		@endif
@@ -56,7 +56,7 @@
 			<div class="mb-3">
 				<label class="form-label">{{ $LANG['amount'] ?? '' }}</label>
 				<div class="input-group">
-					<span class="input-group-text" id="payment-currency-addon">{{ CurrencySignHelper::forDisplay($preference['currency_sign'] ?? '')|si_currency_display }}</span>
+					<span class="input-group-text" id="payment-currency-addon">{{ CurrencySignHelper::forDisplay($preference['currency_sign'] ?? '') }}</span>
 					<input type="text" name="ac_amount" id="payment-amount" class="form-control" />
 				</div>
 			</div>
@@ -64,7 +64,7 @@
 				<label class="form-label">{{ $LANG['date_formatted'] ?? '' }}</label>
 				<div class="input-icon">
 					<span class="input-icon-addon"><i class="ti ti-calendar"></i></span>
-					<input type="text" class="form-control date-picker" name="ac_date" id="date1" value="{{ $today ?? '' }}" />
+					<input type="date" class="form-control" name="ac_date" id="date1" value="{{ $today ?? '' }}" />
 				</div>
 			</div>
 		@endif

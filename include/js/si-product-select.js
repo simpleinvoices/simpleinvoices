@@ -17,17 +17,12 @@
 		// Already initialised (e.g. called twice by accident)
 		if (selectEl.tomselect) return;
 
-		// Large-dataset mode: only fetch when the field is focused (saves a
-		// round-trip on page load when the catalog is huge).  Normal mode:
-		// preload immediately so results are ready without any interaction.
-		var isLargeDataset = (typeof si_conf_large_dataset !== 'undefined') && si_conf_large_dataset;
-
 		var tsOptions = {
 			valueField:   'id',
 			labelField:   'description',
 			searchField:  ['description'],
 
-			preload: isLargeDataset ? 'focus' : true,
+			preload: 'focus', // do not fetch the products before someone needs them
 			maxOptions: 10000,
 
 			load: function (query, callback) {
@@ -78,7 +73,7 @@
 			};
 			tsOptions.render = {
 				option_create: function (data, escape) {
-					return '<div class="create d-flex align-items-center gap-1"><i class="ti ti-plus"></i> Add <strong>' + escape(data.input) + '</strong> as new product</div>';
+					return '<div class="create"><i class="ti ti-plus me-1"></i>' + escape((window.SI_GRID_LANG || {}).add_new_product || 'Add {name}').replace('{name}', function () { return '<strong>' + escape(data.input) + '</strong>'; }) + '</div>';
 				}
 			};
 		}

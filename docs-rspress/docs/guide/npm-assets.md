@@ -10,8 +10,7 @@ Simple Invoices uses **npm** (Node Package Manager) to manage frontend vendor li
 | `@tabler/icons-webfont` | Icon font (2600+ icons) |
 | `tom-select` | Searchable dropdowns |
 | `hugerte` | Rich text editor (WYSIWYG) |
-| `litepicker` | Date picker |
-| `apexcharts` | Interactive charts |
+| `chart.js` | Interactive charts |
 | `@fontsource/inter` | Inter font (self-hosted) |
 
 ## What npm does
@@ -27,8 +26,8 @@ node_modules/                          templates/default/vendor/
 ├── @tabler/icons-webfont/dist/        ├── tabler-icons/
 │   ├── tabler-icons.min.css ──copy──→ │   ├── tabler-icons.min.css
 │   └── fonts/               ──copy──→ │   └── fonts/
-├── apexcharts/dist/                   ├── apexcharts/
-│   └── apexcharts.min.js   ──copy──→  │   └── apexcharts.min.js
+├── chart.js/dist/                     ├── chart.js/
+│   └── chart.umd.min.js    ──copy──→  │   └── chart.umd.min.js
 ... etc ...
 ```
 
@@ -78,7 +77,7 @@ npm run copy-assets
 Or specify an exact version:
 
 ```bash
-npm install apexcharts@8.8.1
+npm install chart.js@4.6.5
 npm run copy-assets
 ```
 
@@ -117,7 +116,7 @@ FROM node:22-alpine AS asset-builder
 RUN npm ci && node scripts/copy-assets.js
 
 # Stage 2: PHP application (no Node.js)
-FROM php:8.2-fpm-alpine
+FROM php:8.4-fpm-alpine
 COPY --from=asset-builder /build/templates/default/vendor ...
 ```
 

@@ -82,7 +82,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'custo
         }
 
         $errorMessage = $blocked
-            ? 'Too many failed logins. Please wait 15 minutes and try again.'
+            ? ($LANG['too_many_logins'] ?? '')
             : ($LANG['invalid_login'] ?? 'Invalid email or password.');
     }
 }

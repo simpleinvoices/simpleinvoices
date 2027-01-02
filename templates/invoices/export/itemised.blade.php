@@ -9,7 +9,7 @@
 	
 	@foreach(($invoiceItems ?? []) as $invoiceItem)
 			<tr>
-				<td>{{ ($invoiceItem['quantity'] ?? '')|siLocal_number_trim }}</td>
+				<td>{!! siLocal::number_trim($invoiceItem['quantity'] ?? '') !!}</td>
 				<td colspan="3">{!! outhtml($invoiceItem['product']['description'] ?? '') !!}</td>
 				<td>{!! CurrencySignHelper::formatInvoice($invoiceItem['unit_price'] ?? 0, $invoice, $preference) !!}</td>
 				<td align="right">{!! CurrencySignHelper::formatInvoice($invoiceItem['gross_total'] ?? 0, $invoice, $preference) !!}</td>
@@ -27,14 +27,10 @@
                     <table width="100%">
                         <tr>
 
-					{inv_itemised_cf label=$customFieldLabels['product_cf1'] field=$invoiceItem['product']['custom_field1']}
-					{do_tr number=1 class="blank-class"}
-					{inv_itemised_cf label=$customFieldLabels['product_cf2'] field=$invoiceItem['product']['custom_field2']}
-					{do_tr number=2 class="blank-class"}
-					{inv_itemised_cf label=$customFieldLabels['product_cf3'] field=$invoiceItem['product']['custom_field3']}
-					{do_tr number=3 class="blank-class"}
-					{inv_itemised_cf label=$customFieldLabels['product_cf4'] field=$invoiceItem['product']['custom_field4']}
-					{do_tr number=4 class="blank-class"}
+					{!! blade_inv_itemised_cf(['label' => $customFieldLabels['product_cf1'], 'field' => $invoiceItem['product']['custom_field1']]) !!}
+					{!! blade_inv_itemised_cf(['label' => $customFieldLabels['product_cf2'], 'field' => $invoiceItem['product']['custom_field2']]) !!}
+					{!! blade_inv_itemised_cf(['label' => $customFieldLabels['product_cf3'], 'field' => $invoiceItem['product']['custom_field3']]) !!}
+					{!! blade_inv_itemised_cf(['label' => $customFieldLabels['product_cf4'], 'field' => $invoiceItem['product']['custom_field4']]) !!}
 
                         </tr>
                     </table>
@@ -52,7 +48,7 @@
 			<td class="tbl1-left tbl1-right" colspan="6" align="left"><b>{{ $LANG['notes'] ?? '' }}:</b></td>
 		</tr>
 		<tr>
-			<td class="tbl1-left tbl1-right" colspan="6">{{ $invoice['note'] ?? '' | outhtml }}</td>
+			<td class="tbl1-left tbl1-right" colspan="6">{!! outhtml($invoice['note'] ?? '') !!}</td>
 		</tr>
 	@endif
 	

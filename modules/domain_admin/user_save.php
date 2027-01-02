@@ -37,22 +37,22 @@ if ($op === 'insert_domain_user') {
     $enabled      = (int) ($_POST['enabled'] ?? 1);
 
     if (!$email) {
-        $saveError = 'Email is required.';
+        $saveError = $LANG['email_required'] ?? '';
     } elseif (!$role_key) {
-        $saveError = 'Role must be customer or biller.';
+        $saveError = $LANG['role_customer_or_biller'] ?? '';
     } elseif ($linked_id < 1) {
-        $saveError = 'Please select a customer or biller to link.';
+        $saveError = $LANG['link_required'] ?? '';
     } elseif (!$password) {
-        $saveError = 'Password is required for new accounts.';
+        $saveError = $LANG['password_required_new'] ?? '';
     } elseif (strlen($password) < 4) {
-        $saveError = 'Password must be at least 4 characters.';
+        $saveError = $LANG['password_min'] ?? '';
     } else {
         // Verify the linked entity belongs to this domain
         $table  = $role_key === 'customer' ? TB_PREFIX . 'customers' : TB_PREFIX . 'biller';
         $check  = dbQuery("SELECT id FROM {$table} WHERE id = :id AND domain_id = :domain_id",
                           ':id', $linked_id, ':domain_id', $domain_id);
         if (!$check->fetch()) {
-            $saveError = 'Selected ' . $role_key . ' does not exist in your domain.';
+            $saveError = $LANG['linked_record_missing'] ?? '';
         } else {
             $role_id      = $allowed_role_map[$role_key];
             $passwordHash = auth_hash_password($password);
@@ -94,7 +94,7 @@ if ($op === 'insert_domain_user') {
             if ($sth) {
                 $saved = true;
             } else {
-                $saveError = 'Could not create account - the email address may already be in use.';
+                $saveError = $LANG['account_create_failed'] ?? '';
             }
         }
     }
@@ -113,11 +113,11 @@ if ($op === 'update_domain_user') {
     $enabled      = (int) ($_POST['enabled'] ?? 1);
 
     if ($id < 1 || !$email) {
-        $saveError = 'Invalid request.';
+        $saveError = $LANG['invalid_request'] ?? '';
     } elseif (!$role_key) {
-        $saveError = 'Role must be customer or biller.';
+        $saveError = $LANG['role_customer_or_biller'] ?? '';
     } elseif ($linked_id < 1) {
-        $saveError = 'Please select a customer or biller to link.';
+        $saveError = $LANG['link_required'] ?? '';
     } else {
         // Confirm the user belongs to this domain and is customer/biller
         $sth = dbQuery(
@@ -127,14 +127,14 @@ if ($op === 'update_domain_user') {
             ':id', $id, ':domain_id', $domain_id
         );
         if (!$sth->fetch()) {
-            $saveError = 'User not found in your domain.';
+            $saveError = $LANG['user_not_in_domain'] ?? '';
         } else {
             // Verify linked entity is in this domain
             $table = $role_key === 'customer' ? TB_PREFIX . 'customers' : TB_PREFIX . 'biller';
             $check = dbQuery("SELECT id FROM {$table} WHERE id = :id AND domain_id = :domain_id",
                              ':id', $linked_id, ':domain_id', $domain_id);
             if (!$check->fetch()) {
-                $saveError = 'Selected ' . $role_key . ' does not exist in your domain.';
+                $saveError = $LANG['linked_record_missing'] ?? '';
             } else {
                 $role_id = $allowed_role_map[$role_key];
                 $sth     = null;
@@ -143,7 +143,7 @@ if ($op === 'update_domain_user') {
                 $prefVal = $prefCol ? si_user_preferred_language_from_post() : null;
 
                 if ($password !== '' && strlen($password) < 4) {
-                    $saveError = 'Password must be at least 4 characters.';
+                    $saveError = $LANG['password_min'] ?? '';
                 } elseif ($password !== '') {
                     $passwordHash = auth_hash_password($password);
                     if ($prefCol) {
@@ -227,7 +227,7 @@ if ($op === 'update_domain_user') {
                 if ($sth !== null) {
                     $saved = $sth ? true : false;
                     if (!$saved) {
-                        $saveError = 'Could not update account - the email may already be in use.';
+                        $saveError = $LANG['account_update_failed'] ?? '';
                     }
                 }
             }

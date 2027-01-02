@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ str_replace('_', '-', $GLOBALS['language'] ?? 'en') }}">
 <head>
 	<meta charset="utf-8" />
 	<meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -7,7 +7,7 @@
 	@if(!empty($css_inline))
 	<style type="text/css">{{ $css_inline }}</style>
 	@else
-	<link rel="stylesheet" type="text/css" href="{{ $css|urlsafe }}" media="all" />
+	<link rel="stylesheet" type="text/css" href="{!! urlsafe($css) !!}" media="all" />
 	@endif
 </head>
 <body class="si-tabler-inv">
@@ -16,7 +16,7 @@
 			<tr>
 				<td class="si-tabler-inv-header-brand">
 					@if(!empty($logo))
-					<img src="{{ $logo|urlsafe }}" alt="" class="si-tabler-inv-logo" />
+					<img src="{!! urlsafe($logo) !!}" alt="" class="si-tabler-inv-logo" />
 					@else
 					<span class="si-tabler-inv-title">{{ $preference['pref_inv_heading'] ?? '' }}</span>
 					@endif
@@ -146,7 +146,7 @@
 		<tbody>
 			@foreach(($invoiceItems ?? []) as $invoiceItem)
 			<tr>
-				<td class="si-tabler-qty-cell">{{ ($invoiceItem['quantity'] ?? '')|siLocal_number_trim }}</td>
+				<td class="si-tabler-qty-cell">{!! siLocal::number_trim($invoiceItem['quantity'] ?? '') !!}</td>
 				<td>{!! outhtml($invoiceItem['product']['description'] ?? '') !!}</td>
 				<td class="text-end">{!! CurrencySignHelper::formatInvoice($invoiceItem['unit_price'] ?? 0, $invoice, $preference) !!}</td>
 				<td class="text-end">{!! CurrencySignHelper::formatInvoice($invoiceItem['gross_total'] ?? 0, $invoice, $preference) !!}</td>
@@ -206,7 +206,7 @@
 		@if(($invoice['type_id'] ?? null) == 2 && !empty($invoice['note']))
 		<div class="si-tabler-inv-notes">
 			<b>{{ $LANG['notes'] ?? '' }}:</b><br />
-			{{ ($invoice['note'] ?? '') | outhtml }}
+			{!! outhtml($invoice['note'] ?? '') !!}
 		</div>
 		@endif
 
@@ -238,13 +238,13 @@
 
 		{{-- Thank you message (Tabler style) --}}
 		<div class="si-tabler-inv-thanks">
-			Thank you very much for doing business with us. We look forward to working with you again!
+			{{ $LANG['invoice_thank_you'] ?? '' }}
 		</div>
 
 		{{-- Invoice details / payment --}}
 		<div class="si-tabler-inv-detail-card" style="background-color:#f8fafc;border:1px solid #e2e8f0;">
 			<div class="si-tabler-inv-detail-heading">{{ $preference['pref_inv_detail_heading'] ?? '' }}</div>
-			<div class="si-tabler-inv-detail-line"><i>{{ ($preference['pref_inv_detail_line'] ?? '') | outhtml }}</i></div>
+			<div class="si-tabler-inv-detail-line"><i>{!! outhtml($preference['pref_inv_detail_line'] ?? '') !!}</i></div>
 			<div class="si-tabler-inv-detail-line">{{ $preference['pref_inv_payment_method'] ?? '' }}</div>
 			@if(!empty($invoice['payment_term_id'] ?? null) || !empty($invoice['payment_term_label'] ?? null))
 			<div class="si-tabler-inv-detail-line">{{ $LANG['payment_terms'] ?? 'Payment terms' }}: {{ $invoice['payment_term_label'] ?? '' }}</div>
@@ -269,15 +269,10 @@
 			@endif
 		</div>
 
-		<div class="si-tabler-inv-footer">{{ ($biller['footer'] ?? '') | outhtml }}</div>
+		<div class="si-tabler-inv-footer">{!! outhtml($biller['footer'] ?? '') !!}</div>
 
 		<div class="si-tabler-inv-payment-link">
-			{online_payment_link
-				type=$preference['include_online_payment']
-				invoice=$invoice['id']
-				amount=$invoice['owing'] currency_code=$preference['currency_code']
-				domain_id=$invoice['domain_id']
-			}
+			{!! blade_online_payment_link(['type' => $preference['include_online_payment'], 'invoice' => $invoice['id'], 'amount' => $invoice['owing'], 'currency_code' => $preference['currency_code'], 'domain_id' => $invoice['domain_id']]) !!}
 		</div>
 	</div>
 </body>

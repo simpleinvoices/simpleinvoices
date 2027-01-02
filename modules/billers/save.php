@@ -32,9 +32,9 @@ if ($uploadedFile && $uploadedFile['error'] !== UPLOAD_ERR_NO_FILE) {
 	$ext   = $types[$image[2] ?? 0] ?? null;
 	$domain_id = (int) domain_id::get();
 	if (in_array($uploadedFile['error'], [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true) || $uploadedFile['size'] > 2 * 1024 * 1024) {
-		$logoError = 'The logo was not saved because it is larger than 2MB.';
+		$logoError = $LANG['logo_too_large'] ?? '';
 	} elseif ($ext === null) {
-		$logoError = 'The logo was not saved because it is not a PNG, JPG, GIF or WebP image.';
+		$logoError = $LANG['logo_wrong_type'] ?? '';
 	} elseif (S3LogoStore::isConfigured()) {
 		try {
 			$newLogo = S3LogoStore::upload($domain_id, $uploadedFile['tmp_name'], 'logo.' . $ext);
@@ -50,14 +50,14 @@ if ($uploadedFile && $uploadedFile['error'] !== UPLOAD_ERR_NO_FILE) {
 			}
 			$_POST['logo'] = $newLogo;
 		} else {
-			$logoError = 'The logo could not be saved to S3 storage. Check the S3 settings.';
+			$logoError = $LANG['logo_s3_failed'] ?? '';
 		}
 	} else {
 		$newLogo = 'logo_' . $domain_id . '_' . bin2hex(random_bytes(12)) . '.' . $ext;
 		if (is_writable('./templates/invoices/logos') && move_uploaded_file($uploadedFile['tmp_name'], './templates/invoices/logos/' . $newLogo)) {
 			$_POST['logo'] = $newLogo;
 		} else {
-			$logoError = 'The logo could not be saved. The web server needs permission to write to templates/invoices/logos.';
+			$logoError = $LANG['logo_write_failed'] ?? '';
 		}
 	}
 }

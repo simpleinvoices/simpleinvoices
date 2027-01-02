@@ -18,6 +18,7 @@ function auth_try_create_domain_with_administrator(
     string $admin_password,
     ?string $domain_language = null
 ): array {
+    global $LANG;
     require_once __DIR__ . '/password.php';
 
     $name           = trim($name);
@@ -26,22 +27,22 @@ function auth_try_create_domain_with_administrator(
     $admin_password = (string) $admin_password;
 
     if ($name === '') {
-        return ['success' => false, 'error' => 'Domain name is required.'];
+        return ['success' => false, 'error' => $LANG['domain_name_required'] ?? ''];
     }
     if (!preg_match('/^[a-zA-Z0-9_-]+$/', $name)) {
-        return ['success' => false, 'error' => 'Domain name may only contain letters, numbers, hyphens and underscores.'];
+        return ['success' => false, 'error' => $LANG['domain_name_rule'] ?? ''];
     }
     if ($admin_email === '') {
-        return ['success' => false, 'error' => 'Domain administrator email is required.'];
+        return ['success' => false, 'error' => $LANG['administrator_email_required'] ?? ''];
     }
     if (!filter_var($admin_email, FILTER_VALIDATE_EMAIL)) {
-        return ['success' => false, 'error' => 'Please enter a valid email address for the domain administrator.'];
+        return ['success' => false, 'error' => $LANG['administrator_email_invalid'] ?? ''];
     }
     if ($admin_password === '') {
-        return ['success' => false, 'error' => 'Domain administrator password is required.'];
+        return ['success' => false, 'error' => $LANG['administrator_password_required'] ?? ''];
     }
     if (strlen($admin_password) < 4) {
-        return ['success' => false, 'error' => 'Domain administrator password must be at least 4 characters.'];
+        return ['success' => false, 'error' => $LANG['password_min'] ?? ''];
     }
 
     $dup_domain = dbQuery(
@@ -50,11 +51,11 @@ function auth_try_create_domain_with_administrator(
         $name
     );
     if ($dup_domain && $dup_domain->fetch(PDO::FETCH_ASSOC)) {
-        return ['success' => false, 'error' => 'That domain name is already in use. Please choose a different name.'];
+        return ['success' => false, 'error' => $LANG['domain_name_taken'] ?? ''];
     }
 
     if (auth_is_staff_login_email_in_use($admin_email)) {
-        return ['success' => false, 'error' => 'This email is already used for a staff or administrator login. Use a different email, or sign in with that account.'];
+        return ['success' => false, 'error' => $LANG['administrator_email_taken'] ?? ''];
     }
 
     $role_sth = dbQuery(
@@ -63,7 +64,7 @@ function auth_try_create_domain_with_administrator(
     $role_row = $role_sth ? $role_sth->fetch(PDO::FETCH_ASSOC) : false;
     $role_id  = (int) ($role_row['id'] ?? 0);
     if ($role_id < 1) {
-        return ['success' => false, 'error' => 'Could not create domain - the domain_administrator role is missing from the database.'];
+        return ['success' => false, 'error' => $LANG['domain_role_missing'] ?? ''];
     }
 
     global $dbh;
@@ -146,5 +147,5 @@ function auth_try_create_domain_with_administrator(
         return ['success' => true, 'error' => null, 'domain_id' => $new_domain_id];
     }
 
-    return ['success' => false, 'error' => 'Could not create the domain and administrator account - the domain name or email may already be in use.'];
+    return ['success' => false, 'error' => $LANG['domain_create_failed'] ?? ''];
 }

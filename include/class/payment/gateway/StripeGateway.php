@@ -20,11 +20,10 @@ class StripeGateway extends AbstractGateway {
         Stripe::setApiKey($this->config['secret_key']);
 
         $session = Session::create([
-            'payment_method_types' => ['card'],
             'line_items' => [[
                 'price_data' => [
                     'currency'     => strtolower($currencyCode),
-                    'unit_amount'  => (int) round($amount * 100),
+                    'unit_amount'  => self::toMinorUnits($amount, $currencyCode),
                     'product_data' => ['name' => $description ?: 'Invoice ' . $invoiceRef],
                 ],
                 'quantity' => 1,

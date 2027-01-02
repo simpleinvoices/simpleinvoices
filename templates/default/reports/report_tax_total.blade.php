@@ -19,7 +19,7 @@
 				<tbody>
 				@foreach($taxes as $row)
 					<tr>
-						<td class="text-secondary">{{ ($row['currency_sign'] ?? '')|si_currency_display }}{{ !empty($row['currency_code']) ? ' ' . $row['currency_code'] : '' }}</td>
+						<td class="text-secondary">{{ CurrencySignHelper::forDisplay($row['currency_sign'] ?? '') }}{{ !empty($row['currency_code']) ? ' ' . $row['currency_code'] : '' }}</td>
 						<td class="text-end fw-bold text-orange">{!! CurrencySignHelper::format($row['sum_tax_total'] ?? 0, $row['currency_sign'] ?? '', '', $row['currency_code'] ?? '') !!}</td>
 					</tr>
 				@endforeach

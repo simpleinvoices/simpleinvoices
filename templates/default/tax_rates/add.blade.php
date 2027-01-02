@@ -13,7 +13,7 @@
 {{-- if  name was inserted --}} 
 	@if(form_submitted()) 
 		<div class="alert alert-warning"><i class="ti ti-alert-circle"></i>
-		You must enter a Tax description</div>
+		{{ $LANG['tax_description_required'] ?? '' }}</div>
 	@endif
 
 
@@ -37,7 +37,7 @@
 					<input type="text" name="tax_percentage" value="{{ post('tax_percentage') }}" class="form-control" />
 				</div>
 				<div class="col-auto">
-					{html_options name=type options=$types selected=$tax['type'] class="form-select"}
+					{!! blade_html_options(['name' => 'type', 'options' => $types, 'selected' => $tax['type'], 'class' => "form-select"]) !!}
 				</div>
 			</div>
 			<div class="form-text">{{ $LANG['ie_10_for_10'] ?? '' }}</div>

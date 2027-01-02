@@ -13,7 +13,7 @@
 
 <table width="100%" align="center">
 		<tr>
-	   		<td colspan="5"><img src="{{ $logo | urlsafe }}" alt="" style="display:block; max-width:220px; max-height:52px; width:auto; height:auto; vertical-align:middle;" border="0" hspace="0" align="left"></td>
+	   		<td colspan="5"><img src="{!! urlsafe($logo) !!}" alt="" style="display:block; max-width:220px; max-height:52px; width:auto; height:auto; vertical-align:middle;" border="0" hspace="0" align="left"></td>
 			<th align="right"><span>{{ $preference['pref_inv_heading'] ?? '' }}</span></th>
 		</tr>
 		<tr>
@@ -118,7 +118,7 @@
 			@endif
 		@endif
 
-		{merge_address field1=$biller['city'] field2=$biller['state'] field3=$biller['zip_code'] street1=$biller['street_address'] street2=$biller['street_address2'] class1="" class2="" colspan="3"}
+		{!! blade_merge_address(['field1' => $biller['city'], 'field2' => $biller['state'], 'field3' => $biller['zip_code'], 'street1' => $biller['street_address'], 'street2' => $biller['street_address2'], 'class1' => '', 'class2' => '', 'colspan' => "3"]) !!}
 	
 	    @if($biller['country'] != null )
         <tr>
@@ -234,7 +234,7 @@
             @endif
         @endif
 
-		{merge_address field1=$biller['city'] field2=$biller['state'] field3=$biller['zip_code'] street1=$biller['street_address'] street2=$biller['street_address2'] class1="" class2="" colspan="3"}
+		{!! blade_merge_address(['field1' => $biller['city'], 'field2' => $biller['state'], 'field3' => $biller['zip_code'], 'street1' => $biller['street_address'], 'street2' => $biller['street_address2'], 'class1' => '', 'class2' => '', 'colspan' => "3"]) !!}
 	
             @if($customer['country'] != null )
                 <tr>
@@ -449,7 +449,7 @@
 		<td><br /></td>
 	</tr>
 	<tr>
-		<td colspan="6"><div style="font-size:8pt;" align="center">{{ $biller['footer'] ?? '' | outhtml }}</div></td>
+		<td colspan="6"><div style="font-size:8pt;" align="center">{!! outhtml($biller['footer'] ?? '') !!}</div></td>
 	</tr>
 </table>
 

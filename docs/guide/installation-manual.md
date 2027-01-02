@@ -1,3 +1,5 @@
+> For AI agents: the complete documentation index is available at /docs/llms.txt, the full documentation bundle is available at /docs/llms-full.txt.
+
 # Manual Installation
 
 For environments where Docker is not available or when you prefer full control over the server stack.
@@ -5,7 +7,7 @@ For environments where Docker is not available or when you prefer full control o
 ## System Requirements
 
 | Component | Requirement |
-|-----------|-------------|
+| - | - |
 | **PHP** | 8.1 or higher |
 | **Web Server** | Apache (with mod_rewrite) or Nginx |
 | **Database** | MySQL 5.7+ / MariaDB 10.3+, PostgreSQL 13+, or SQLite 3 |
@@ -31,6 +33,7 @@ cd /var/www/html/simpleinvoices
 Create a database and user in your database server:
 
 **MySQL / MariaDB:**
+
 ```sql
 CREATE DATABASE simple_invoices CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 CREATE USER 'simpleuser'@'localhost' IDENTIFIED BY 'your_password';
@@ -39,6 +42,7 @@ FLUSH PRIVILEGES;
 ```
 
 **PostgreSQL:**
+
 ```sql
 CREATE USER simpleuser WITH PASSWORD 'your_password';
 CREATE DATABASE simple_invoices OWNER simpleuser;
@@ -64,7 +68,7 @@ phpSettings.date.timezone           = Your/Timezone
 
 > **Use `127.0.0.1`, not `localhost`.** With `localhost`, PHP connects to MySQL through a socket file, and fails with `No such file or directory` if the server keeps it somewhere else.
 
-> The `.env` files and `SI_DB_*` variables only work with [Docker](./installation-docker.md). A manual installation ignores them.
+> The `.env` files and `SI_DB_*` variables only work with [Docker](/docs/guide/installation-docker.md). A manual installation ignores them.
 
 ### 4. Install Dependencies
 
@@ -132,7 +136,7 @@ server {
     }
 
     location ~ \.php$ {
-        fastcgi_pass unix:/var/run/php/php8.2-fpm.sock;
+        fastcgi_pass unix:/var/run/php/php8.4-fpm.sock;
         fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
         include fastcgi_params;
     }
@@ -166,7 +170,7 @@ composer install --no-dev --optimize-autoloader
 npm install && npm run copy-assets
 ```
 
-Then visit the application — database patches will be detected and can be applied manually from **Settings → Options → Database Patches**, or automatically if configured.
+Then visit the application: database patches will be detected and can be applied manually from **Settings → Options → Database Patches**, or automatically if configured.
 
 ## Troubleshooting
 

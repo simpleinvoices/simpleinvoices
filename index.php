@@ -265,17 +265,6 @@ if (
 }
 
 /*
-* dont include the header if requested file is an invoice template - for print preview etc.. header is not needed
-*/
-
-if (($module == "invoices" ) && (strstr($view,"template"))) {
-		if ($my_path = GetCustomPath("invoices/template", 'module')) {
-			include_once($my_path);
-		}
-		exit(0);
-}
-
-/*
 * xml or ajax page requeset - start
 */
 

@@ -14,7 +14,7 @@
 
 @include('shared.save_alert', [
 	'success' => ($saved == true),
-	'title' => ($saved == true) ? 'Payment type saved' : 'Payment type not saved',
+	'title' => ($saved == true) ? ($LANG['saved'] ?? '') : ($LANG['not_saved'] ?? ''),
 	'message' => outhtml(($saved == true) ? ($LANG['save_payment_type_success'] ?? '') : ($LANG['save_payment_type_failure'] ?? ''))
 ])
 @if($saved == true)

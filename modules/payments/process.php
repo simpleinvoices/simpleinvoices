@@ -6,14 +6,6 @@ checkLogin();
 
 $maxInvoice = maxInvoice();
 
-jsBegin();
-jsFormValidationBegin("frmpost");
-#jsValidateifNum("ac_inv_id",$LANG['invoice_id']);
-#jsPaymentValidation("ac_inv_id",$LANG['invoice_id'],1,$maxInvoice['maxId']);
-jsValidateifNum("ac_amount",$LANG['amount']);
-jsValidateifNum("ac_date",$LANG['date']);
-jsFormValidationEnd();
-jsEnd();
 
 
 /* end validataion code */

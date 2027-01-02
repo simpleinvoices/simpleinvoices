@@ -33,9 +33,8 @@
 			<label class="form-label">{{ $LANG['start_date'] ?? '' }}</label>
 			<div class="input-icon">
 				<span class="input-icon-addon"><i class="ti ti-calendar"></i></span>
-				<input type="text" class="form-control date-picker" size="10" name="start_date" id="date"
-					value='{{ $cron['start_date'] ?? '' }}'
-					required pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}" />
+				<input type="date" class="form-control" name="start_date" id="date"
+					value='{{ substr($cron['start_date'] ?? '', 0, 10) }}' required />
 				<div class="invalid-feedback">{{ $LANG['required_field'] ?? 'Required' }}</div>
 			</div>
 		</div>
@@ -43,7 +42,7 @@
 			<label class="form-label">{{ $LANG['end_date'] ?? '' }}</label>
 			<div class="input-icon">
 				<span class="input-icon-addon"><i class="ti ti-calendar"></i></span>
-				<input type="text" class="form-control date-picker" size="10" name="end_date" value='{{ $cron['end_date'] ?? '' }}' />
+				<input type="date" class="form-control" name="end_date" value='{{ substr($cron['end_date'] ?? '', 0, 10) }}' />
 			</div>
 		</div>
 		<div class="mb-3">
@@ -51,10 +50,10 @@
 			<div class="input-group">
 				<input name="recurrence" size="10" class="form-control" value='{{ $cron['recurrence'] ?? '' }}' required />
 				<select name="recurrence_type" class="form-select">
-					<option value="day" @if(($cron['recurrence_type'] ?? '') == 'day')selected@endif>{{ $LANG['days'] ?? '' }}</option>
-					<option value="week" @if(($cron['recurrence_type'] ?? '') == 'week')selected@endif>{{ $LANG['weeks'] ?? '' }}</option>
-					<option value="month" @if(($cron['recurrence_type'] ?? '') == 'month')selected@endif>{{ $LANG['months'] ?? '' }}</option>
-					<option value="year" @if(($cron['recurrence_type'] ?? '') == 'year')selected@endif>{{ $LANG['years'] ?? '' }}</option>
+					<option value="day" @if(($cron['recurrence_type'] ?? '') == 'day')selected @endif>{{ $LANG['days'] ?? '' }}</option>
+					<option value="week" @if(($cron['recurrence_type'] ?? '') == 'week')selected @endif>{{ $LANG['weeks'] ?? '' }}</option>
+					<option value="month" @if(($cron['recurrence_type'] ?? '') == 'month')selected @endif>{{ $LANG['months'] ?? '' }}</option>
+					<option value="year" @if(($cron['recurrence_type'] ?? '') == 'year')selected @endif>{{ $LANG['years'] ?? '' }}</option>
 				</select>
 			</div>
 			<div class="invalid-feedback">{{ $LANG['required_field'] ?? 'Required' }}</div>
@@ -62,15 +61,15 @@
 		<div class="mb-3">
 			<label class="form-label">{{ $LANG['email_biller_after_cron'] ?? '' }}</label>
 			<select name="email_biller" class="form-select">
-				<option value="1" @if(($cron['email_biller'] ?? '') == '1')selected@endif>{{ $LANG['yes'] ?? '' }}</option>
-				<option value="0" @if(($cron['email_biller'] ?? '') == '0')selected@endif>{{ $LANG['no'] ?? '' }}</option>
+				<option value="1" @if(($cron['email_biller'] ?? '') == '1')selected @endif>{{ $LANG['yes'] ?? '' }}</option>
+				<option value="0" @if(($cron['email_biller'] ?? '') == '0')selected @endif>{{ $LANG['no'] ?? '' }}</option>
 			</select>
 		</div>
 		<div class="mb-3">
 			<label class="form-label">{{ $LANG['email_customer_after_cron'] ?? '' }}</label>
 			<select name="email_customer" class="form-select">
-				<option value="1" @if(($cron['email_customer'] ?? '') == '1')selected@endif>{{ $LANG['yes'] ?? '' }}</option>
-				<option value="0" @if(($cron['email_customer'] ?? '') == '0')selected@endif>{{ $LANG['no'] ?? '' }}</option>
+				<option value="1" @if(($cron['email_customer'] ?? '') == '1')selected @endif>{{ $LANG['yes'] ?? '' }}</option>
+				<option value="0" @if(($cron['email_customer'] ?? '') == '0')selected @endif>{{ $LANG['no'] ?? '' }}</option>
 			</select>
 		</div>
 	</div>

@@ -22,7 +22,7 @@
 				<div class="card-body">
 					<h2 class="card-title text-center mb-3">{{ $LANG['login'] ?? 'Log in' }}</h2>
 					<div class="alert alert-warning mb-0">
-						This customer login link is missing a valid organisation. Please use the link provided by your supplier.
+						{{ $LANG['customer_login_link_invalid'] ?? '' }}
 					</div>
 				</div>
 			</div>
@@ -33,14 +33,14 @@
 				<input type="hidden" name="csrfprotectionbysr" value="{{ $loginCsrfToken ?? '' }}" />
 				<div class="card-body">
 					<h2 class="card-title text-center mb-2">{{ $LANG['login'] ?? 'Log in' }}</h2>
-					<p class="text-secondary text-center small mb-4">Organisation: <strong>{{ outhtml($portalDomainName ?? '') }}</strong></p>
+					<p class="text-secondary text-center small mb-4">{{ $LANG['organisation'] ?? '' }}: <strong>{{ outhtml($portalDomainName ?? '') }}</strong></p>
 					<div class="mb-3">
 						<label class="form-label">{{ $LANG['email'] ?? '' }}</label>
-						<input name="user" type="text" class="form-control" title="user" value="" placeholder="{{ $LANG['email'] ?? '' }}" autocomplete="username" autofocus />
+						<input name="user" type="text" class="form-control" title="{{ $LANG['email'] ?? '' }}" value="" placeholder="{{ $LANG['email'] ?? '' }}" autocomplete="username" autofocus />
 					</div>
 					<div class="mb-3">
 						<label class="form-label">{{ $LANG['password'] ?? '' }}</label>
-						<input name="pass" type="password" class="form-control" title="password" placeholder="{{ $LANG['password'] ?? '' }}" autocomplete="current-password" />
+						<input name="pass" type="password" class="form-control" title="{{ $LANG['password'] ?? '' }}" placeholder="{{ $LANG['password'] ?? '' }}" autocomplete="current-password" />
 					</div>
 					@if($errorMessage)
 					<div class="alert alert-danger">{{ outhtml($errorMessage ?? '') }}</div>

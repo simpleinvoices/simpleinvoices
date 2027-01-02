@@ -13,7 +13,7 @@
 $auth_exempt_api_views = [
     'cron',
     'adyen_webhook', 'authorizenet_webhook', 'coinbase_webhook',
-    'mollie_webhook', 'paypal_webhook', 'stripe_webhook',
+    'mollie_webhook', 'paymentsgateway_webhook', 'paypal_webhook', 'stripe_webhook',
 ];
 $is_exempt_api = ($module === 'api' && in_array($view, $auth_exempt_api_views, true));
 

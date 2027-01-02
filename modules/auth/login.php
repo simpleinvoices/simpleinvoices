@@ -76,7 +76,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'regis
                     exit;
                 }
 
-                $registerError = 'Your organisation was created but sign-in failed. Please try logging in with the same email and password.';
+                $registerError = $LANG['register_login_failed'] ?? '';
             } else {
                 $registerError = (string) $result['error'];
             }
@@ -148,7 +148,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'login
         }
 
         $errorMessage = $blocked
-            ? 'Too many failed logins. Please wait 15 minutes and try again.'
+            ? ($LANG['too_many_logins'] ?? '')
             : ($LANG['invalid_login'] ?? 'Invalid email or password.');
     }
 }

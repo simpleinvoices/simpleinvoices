@@ -430,24 +430,6 @@ class invoice {
         return (new DateTimeImmutable("$m[1]-$m[2]-$m[3]"))->modify($add)->format('Y-m-d');
     }
 
-    public function select_all_where()
-    {
-		global $logger;
-
-		$domain_id = domain_id::get($this->domain_id);
-
-        if($this->filter == "date")
-        {
-            $where = "AND date BETWEEN '" . preg_replace('/[^-0-9 :]/', '', (string)$this->start_date) . "' AND '" . preg_replace('/[^-0-9 :]/', '', (string)$this->end_date) . "'";
-        }
-
-		$sql = "SELECT i.*, p.pref_description AS preference FROM ".TB_PREFIX."invoices i LEFT JOIN ".TB_PREFIX."preferences p  ON (i.preference_id = p.pref_id AND i.domain_id = p.domain_id) WHERE i.domain_id = :domain_id ORDER BY i.id";
-		$sth = dbQuery($sql, ':domain_id', $domain_id);
-
-        return $sth->fetchAll();
-
-    }
-
 	public function getInvoiceItems($id, $domain_id='') {
 	
 		global $logger;

@@ -9,11 +9,6 @@ $defaults = getSystemDefaults();
 
 if ($_GET["submit"] == "line_items") {
 
-	jsBegin();
-	jsFormValidationBegin("frmpost");
-	jsValidateifNum("def_num_line_items","Default number of line items");
-	jsFormValidationEnd();
-	jsEnd();
 
 	$default = "line_items";
 
@@ -61,11 +56,6 @@ EOD;
 	/*end drop down list section */
 	/*start validataion section */
 
-	jsBegin();
-	jsFormValidationBegin("frmpost");
-	jsValidateRequired("def_inv_template","{$LANG['default_inv_template']}");
-	jsFormValidationEnd();
-	jsEnd();
 	/*end validataion section */
 
 
@@ -108,11 +98,6 @@ EOD;
 
 	$display_block_export_templates .= "</select>";
 
-	jsBegin();
-	jsFormValidationBegin("frmpost");
-	jsValidateRequired("def_export_template", "{$LANG['default_export_template']}");
-	jsFormValidationEnd();
-	jsEnd();
 
 	$description = $LANG['default_export_template'] ?? 'Default export template (xlsx/docx)';
 	$value = $display_block_export_templates;
@@ -344,13 +329,6 @@ else if ($_GET['submit'] == "product_attributes") {
 	$array = array(0 => $LANG['disabled'], 1=>$LANG['enabled']);
 	$default = "product_attributes";
 	$description = $LANG['product_attributes'];
-	$value = dropDown($array, $defaults[$default]);
-}
-else if ($_GET['submit'] == "large_dataset") {
-
-	$array = array(0 => $LANG['disabled'], 1=>$LANG['enabled']);
-	$default = "large_dataset";
-	$description = $LANG['large_dataset'];
 	$value = dropDown($array, $defaults[$default]);
 }
 elseif ($_GET['submit'] == 'pdfpapersize') {

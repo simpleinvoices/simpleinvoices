@@ -188,7 +188,7 @@
 						<option value="{{ $lng->shortname }}" @if($instLangDefault === (string) $lng->shortname) selected @endif>{{ $lng->name }} ({{ $lng->shortname }})</option>
 						@endforeach
 					</select>
-					<p class="text-secondary small mt-1 mb-0">The currency and locale defaults on your new installation will match this choice.</p>
+					<p class="text-secondary small mt-1 mb-0">{{ $LANG['install_language_hint'] ?? '' }}</p>
 				</div>
 				@endif
 				<h2 class="h4 mb-2"><i class="ti ti-user-shield me-1 text-secondary"></i>{{ $LANG['install_section_admin'] ?? 'First administrator' }}</h2>
@@ -202,7 +202,7 @@
 					<div class="col-sm-6">
 						<label class="form-label" for="install_admin_password">{{ $LANG['password'] ?? 'Password' }}</label>
 						<input type="password" class="form-control" id="install_admin_password" name="install_admin_password"
-							placeholder="Choose a strong password" required minlength="4" maxlength="255" autocomplete="new-password" />
+							placeholder="{{ $LANG['choose_strong_password'] ?? '' }}" required minlength="4" maxlength="255" autocomplete="new-password" />
 					</div>
 				</div>
 				<div class="d-flex flex-wrap align-items-center gap-2">

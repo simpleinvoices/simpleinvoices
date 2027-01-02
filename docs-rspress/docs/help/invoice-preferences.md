@@ -154,9 +154,9 @@ Available gateways:
 - Mollie
 - Authorize.net
 - eWay Rapid
-- Payments Gateway
+- Forte
 - Ko-fi
-- Coinbase Commerce
+- Coinbase Business
 - Adyen
 
 You must configure each gateway separately under **Settings** before it can process payments.

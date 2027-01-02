@@ -1,3 +1,5 @@
+> For AI agents: the complete documentation index is available at /docs/llms.txt, the full documentation bundle is available at /docs/llms-full.txt.
+
 # Help Topics
 
 This section provides detailed explanations for specific features and settings within Simple Invoices.

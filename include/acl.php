@@ -113,7 +113,7 @@ $acl->addResource('expense_account');
 $acl->allow(null, 'auth');
 $acl->allow(null, 'api', 'cron');
 // Payment notices arrive without a login; see include/auth/auth.php.
-foreach (['adyen', 'authorizenet', 'coinbase', 'mollie', 'paypal', 'stripe'] as $gateway) {
+foreach (['adyen', 'authorizenet', 'coinbase', 'mollie', 'paymentsgateway', 'paypal', 'stripe'] as $gateway) {
     $acl->allow(null, 'api', $gateway . '_webhook');
 }
 // Limited logins get named pages only, so a new page is closed to them until it is listed here.
@@ -129,7 +129,7 @@ foreach (['customer', 'biller'] as $limitedRole) {
     foreach (['adyen', 'authorizenet', 'coinbase', 'eway', 'kofi', 'mollie', 'paymentsgateway', 'paypal', 'stripe'] as $gateway) {
         $acl->allow($limitedRole, 'api', $gateway . '_checkout');
     }
-    foreach (['ach', 'eway_return', 'mollie_return', 'paypal_capture'] as $page) {
+    foreach (['eway_return', 'mollie_return', 'paypal_capture'] as $page) {
         $acl->allow($limitedRole, 'api', $page);
     }
 }

@@ -11,9 +11,8 @@
     "@fontsource/inter": "6.0.2",
     "@tabler/core": "1.8.8",
     "@tabler/icons-webfont": "3.65.0",
-    "apexcharts": "8.11.0",
+    "chart.js": "4.6.5",
     "hugerte": "1.0.16",
-    "litepicker": "2.0.12",
     "tom-select": "2.7.0"
   }
 }

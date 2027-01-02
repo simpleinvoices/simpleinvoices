@@ -8,8 +8,8 @@
 
 @include('shared.save_alert', [
 	'success' => ($saved == true),
-	'title' => ($saved == true) ? 'Currency saved' : 'Currency not saved',
-	'message' => outhtml(($saved == true) ? 'Currency has been created successfully.' : 'Failed to create currency. Please check all required fields.')
+	'title' => ($saved == true) ? ($LANG['saved'] ?? '') : ($LANG['not_saved'] ?? ''),
+	'message' => outhtml(($saved == true) ? ($LANG['saved_successfully'] ?? '') : ($LANG['check_required_fields'] ?? ''))
 ])
 @if($saved == true)
 <meta http-equiv="refresh" content="2;URL=index.php?module=currencies&amp;view=manage" />

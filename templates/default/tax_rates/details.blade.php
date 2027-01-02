@@ -67,7 +67,7 @@
 			</th>
 			<td>
 				<input type="text" name="tax_percentage" value="{{ siLocal::number($tax['tax_percentage'] ?? '') }}" size="10" class="form-control" />
-				{html_options name=type options=$types selected=$tax['type'] class="form-select"}
+				{!! blade_html_options(['name' => 'type', 'options' => $types, 'selected' => $tax['type'], 'class' => "form-select"]) !!}
 			</td>
 		</tr>
 		<tr>

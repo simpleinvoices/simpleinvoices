@@ -121,7 +121,7 @@
 			@endforeach
 			@if($lastGroup !== null) </optgroup> @endif
 			@if(!empty($otherCurrencies))
-				<optgroup label="Other">
+				<optgroup label="{{ $LANG['other'] ?? '' }}">
 					@foreach($otherCurrencies as $c)
 						@php
 							$displaySign = CurrencySignHelper::forDisplay($c['currency_sign'] ?? '');

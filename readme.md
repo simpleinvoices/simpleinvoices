@@ -18,7 +18,7 @@ If a [non-release download](https://github.com/simpleinvoices/simpleinvoices/arc
 **Note**: It is advised to use the Bleeding Edge Code as that has been stable for quite some time now.
 
 ## Local development with DDEV
-[DDEV](https://ddev.com) runs Simple Invoices in Docker with everything it needs: PHP 8.2, nginx, Composer, Node, a mail catcher and all three supported databases (MariaDB, PostgreSQL and SQLite). Code changes show up as soon as you refresh the page. It is for development only; use the `Dockerfile` for production.
+[DDEV](https://ddev.com) runs Simple Invoices in Docker with everything it needs: PHP 8.4, nginx, Composer, Node, a mail catcher and all three supported databases (MariaDB, PostgreSQL and SQLite). Code changes show up as soon as you refresh the page. It is for development only; use the `Dockerfile` for production.
 
 ### Install
 1. Install Docker and DDEV by following the [DDEV installation guide](https://docs.ddev.com/en/stable/users/install/). It covers Linux, macOS and Windows.

@@ -1,3 +1,5 @@
+> For AI agents: the complete documentation index is available at /docs/llms.txt, the full documentation bundle is available at /docs/llms-full.txt.
+
 # Docker Installation <span class="badge bg-success">Recommended</span>
 
 There are two ways to run Simple Invoices with Docker:
@@ -18,19 +20,19 @@ docker run -d --name simpleinvoices \
 
 Open `http://localhost:8080`. The first page is the installer, where you choose the admin email and password.
 
-The image runs on Intel/AMD and ARM computers, including Apple Silicon Macs. To use MySQL, MariaDB or PostgreSQL instead, copy an example from the [installation page](/guide/installation).
+The image runs on Intel/AMD and ARM computers, including Apple Silicon Macs. To use MySQL, MariaDB or PostgreSQL instead, copy an example from the [installation page](/docs/guide/installation.md).
 
 ### Image Versions
 
 | Tag | Use it for |
-|-----|------------|
+| - | - |
 | `latest` | The newest version. It is updated after each change to the `master` branch, once it has passed an install test on SQLite, MySQL and PostgreSQL |
 | `sha-<commit>` | One fixed version, for example to stay on a version or go back to it. See the [list of tags](https://hub.docker.com/r/simpleinvoices/simpleinvoices/tags) |
 
 ### Database Settings
 
 | Variable | Description |
-|----------|-------------|
+| - | - |
 | `DB_ENGINE` | `sqlite`, `mysql`, `mariadb` or `pgsql` |
 | `DB_HOST` | Database hostname (not used by SQLite) |
 | `DB_PORT` | Port of the database server. Default `3306`, or `5432` for PostgreSQL |
@@ -45,7 +47,7 @@ These are short names for the `SI_...` settings [below](#environment-configurati
 The image starts with settings that are fine for a trial. Before real use, add these to the `docker run` command (or under `environment:` in `docker-compose.yml`):
 
 | Variable | Why |
-|----------|-----|
+| - | - |
 | `SI_NONCE_KEY` | Helps protect forms from forged requests. The built-in value is public, so use your own. Create one with `openssl rand -hex 32` |
 | `SI_GATEWAY_SECRETS_KEY` | Encrypts payment gateway keys in the database. Create one with `openssl rand -hex 32`, and **keep a copy**: the saved keys cannot be read without it |
 | `SI_PHP_DATE_TIMEZONE` | Your timezone, for example `Australia/Melbourne` |
@@ -57,11 +59,11 @@ Use the same values each time you recreate the container. If the app can be reac
 Anything that is not in a volume is deleted when the container is removed, which includes updates.
 
 | What | Path in the container |
-|------|-----------------------|
+| - | - |
 | SQLite database | `/var/www/html/databases/sqlite` |
 | Uploaded biller logos (unless you use [S3](#s3-storage-optional)) | `/var/www/html/templates/invoices/logos` |
 
-MySQL, MariaDB and PostgreSQL keep their data in the database container, so give that one a volume, as the [installation page](/guide/installation) examples do.
+MySQL, MariaDB and PostgreSQL keep their data in the database container, so give that one a volume, as the [installation page](/docs/guide/installation.md) examples do.
 
 Already running SQLite without a volume? Copy the database out **before** you remove the container:
 
@@ -159,7 +161,7 @@ Copy `.env.example` to `.env` and adjust the following key settings:
 ### Database
 
 | Variable | Description | Default |
-|----------|-------------|---------|
+| - | - | - |
 | `SI_DATABASE_ADAPTER` | `pdo_mysql`, `pdo_pgsql`, or `pdo_sqlite` | `pdo_mysql` |
 | `SI_DB_HOST` | Database hostname | `db` |
 | `SI_DB_PORT` | Database port | `3306` |
@@ -170,7 +172,7 @@ Copy `.env.example` to `.env` and adjust the following key settings:
 ### Application
 
 | Variable | Description | Default |
-|----------|-------------|---------|
+| - | - | - |
 | `APP_ENV` | Environment (`local`, `production`) | `local` |
 | `APP_DEBUG` | Enable debug mode | `true` |
 | `SI_APP_PORT` | Host port for the web app | `8888` |
@@ -180,7 +182,7 @@ Copy `.env.example` to `.env` and adjust the following key settings:
 ### Authentication
 
 | Variable | Description | Default |
-|----------|-------------|---------|
+| - | - | - |
 | `SI_AUTHENTICATION_ENABLED` | Enable user login | `true` |
 | `SI_AUTHENTICATION_ALLOW_PUBLIC_DOMAIN_REGISTRATION` | Allow self-registration | `false` |
 | `SI_NONCE_KEY` | CSRF protection key | Random string |
@@ -188,7 +190,7 @@ Copy `.env.example` to `.env` and adjust the following key settings:
 ### Email
 
 | Variable | Description | Default |
-|----------|-------------|---------|
+| - | - | - |
 | `SI_EMAIL_HOST` | SMTP server hostname | `localhost` |
 | `SI_EMAIL_SMTP_AUTH` | Require SMTP authentication | `false` |
 | `SI_EMAIL_USERNAME` | SMTP username | (empty) |
@@ -200,7 +202,7 @@ Copy `.env.example` to `.env` and adjust the following key settings:
 ### Debug & Logging
 
 | Variable | Description | Default |
-|----------|-------------|---------|
+| - | - | - |
 | `SI_DEBUG_LEVEL` | Log level (`ALL`, `DEBUG`, `INFO`, `WARN`, `ERROR`, `FATAL`, `OFF`) | `All` |
 | `SI_DEBUG_ERROR_REPORTING` | PHP error reporting level | `E_ERROR` |
 | `SI_PHP_DATE_TIMEZONE` | Server timezone | `Europe/London` |
@@ -212,7 +214,7 @@ Copy `.env.example` to `.env` and adjust the following key settings:
 ### Security
 
 | Variable | Description |
-|----------|-------------|
+| - | - |
 | `SI_GATEWAY_SECRETS_KEY` | 32-byte hex key for encrypting payment gateway credentials. Generate with: `php -r 'echo bin2hex(random_bytes(32)), PHP_EOL;'` |
 
 ### S3 Storage (optional)
@@ -220,7 +222,7 @@ Copy `.env.example` to `.env` and adjust the following key settings:
 For storing biller logos on S3-compatible object storage:
 
 | Variable | Description | Default |
-|----------|-------------|---------|
+| - | - | - |
 | `SI_S3_ENABLED` | Enable S3 logo upload | `false` |
 | `SI_S3_ENDPOINT` | S3 endpoint URL | (empty) |
 | `SI_S3_KEY` | Access key | (empty) |
@@ -233,7 +235,7 @@ For storing biller logos on S3-compatible object storage:
 ## Included Services
 
 | Service | Description | Port |
-|---------|-------------|------|
+| - | - | - |
 | **simpleinvoices** | PHP-FPM + Nginx serving the application | `8888` |
 | **db** | MariaDB database (optional with SQLite) | `3307` |
 | **adminer** | Web-based database management tool | `8081` |
@@ -246,7 +248,7 @@ The Docker image is built with a **multi-stage Dockerfile**:
 
 1. **Stage 1 (Node.js)**: Installs npm dependencies and copies frontend vendor assets into `templates/default/vendor/`. This stage is throwaway: only the built assets are kept.
 
-2. **Stage 2 (PHP-FPM + Nginx)**: Alpine Linux with PHP 8.2, Nginx, and all required PHP extensions. Copies frontend assets from Stage 1, installs Composer dependencies, and configures Nginx to serve the application.
+2. **Stage 2 (PHP-FPM + Nginx)**: Alpine Linux with PHP 8.4, Nginx, and all required PHP extensions. Copies frontend assets from Stage 1, installs Composer dependencies, and configures Nginx to serve the application.
 
 The final image contains **no Node.js**: only the compiled vendor assets. This keeps the image small and secure.
 

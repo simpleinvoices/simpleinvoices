@@ -37,7 +37,7 @@ $bladeView -> assign("invoiceItems",$invoiceItems);
 
 /*If delete is disabled - dont allow people to view this page*/
 if ( ($defaults['delete'] ?? '') != '1' ) {
-	die('Invoice deletion has been disabled, you are not supposed to be here');
+	die(htmlsafe($LANG['invoice_delete_disabled'] ?? ''));
 }
 
 

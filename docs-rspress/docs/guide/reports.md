@@ -32,7 +32,7 @@ Generate financial and operational reports to track your business performance.
 
 ## Charts
 
-Most reports include interactive charts powered by ApexCharts:
+Most reports include interactive charts powered by Chart.js:
 - **Bar charts** for comparisons
 - **Line charts** for trends over time
 - **Pie/Donut charts** for distribution

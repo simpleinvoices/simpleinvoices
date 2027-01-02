@@ -66,12 +66,4 @@ class product_attributes
 
     }
 
-	public static function getAll()
-    {
-        $domain_id = domain_id::get();
-        $sql = "SELECT * FROM ".TB_PREFIX."products_attributes WHERE domain_id = :domain_id";
-        $sth = dbQuery($sql, ':domain_id', $domain_id);
-        $attributes = $sth->fetchAll();
-        return $attributes;
-    }
 }

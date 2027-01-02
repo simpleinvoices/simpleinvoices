@@ -188,7 +188,7 @@
 			<div class="ms-auto d-flex flex-wrap gap-2">
 				@if(!empty($showCustomerPortalLink) && !empty($customerPortalUrl) && !$isCustomerPortal)
 				<a href="{{ $customerPortalUrl }}" target="_blank" rel="noopener" class="btn btn-outline-secondary">
-					<i class="ti ti-login me-1"></i>Customer portal
+					<i class="ti ti-login me-1"></i>{{ $LANG['customer_portal'] ?? '' }}
 				</a>
 				@endif
 				@if(!$isCustomerPortal)
@@ -257,7 +257,7 @@
 				</div>
 				<div class="mb-3">
 					<label class="form-label">{{ $LANG['enabled'] ?? '' }}</label>
-					{html_options name=enabled options=$enabled selected=$customer['enabled'] class="form-select"}
+					{!! blade_html_options(['name' => 'enabled', 'options' => $enabled, 'selected' => $customer['enabled'], 'class' => "form-select"]) !!}
 				</div>
 			</div>
 			<div id="cust-edit-address" class="tab-pane" role="tabpanel">
@@ -327,7 +327,6 @@
 					</label>
 					<input type="text" name="custom_field4" value="{{ $customer['custom_field4'] ?? '' }}" class="form-control" />
 				</div>
-				@showCustomFields(2, get('customer'))
 			</div>
 			<div id="cust-edit-taxids" class="tab-pane" role="tabpanel">
 				<div class="row g-3">

@@ -185,12 +185,6 @@
 					'edit_param' => 'product_attributes',
 					'icon' => 'ti-tags',
 				])
-				@include('system_defaults.manage_row', [
-					'label' => $LANG['large_dataset'] ?? '',
-					'value' => $defaultLargeDataset ?? '',
-					'edit_param' => 'large_dataset',
-					'icon' => 'ti-database',
-				])
 			</div>
 		</div>
 	</div>

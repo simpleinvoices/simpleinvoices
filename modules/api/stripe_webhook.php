@@ -33,7 +33,10 @@ try {
     exit;
 }
 
-if ($event->type === 'checkout.session.completed') {
+// Bank debits complete the checkout first and are paid days later, with a notice of their own.
+$paid = in_array($event->type, ['checkout.session.completed', 'checkout.session.async_payment_succeeded'], true)
+    && ($event->data->object->payment_status ?? 'paid') === 'paid';
+if ($paid) {
     $session        = $event->data->object;
     $invoice_id     = (int) ($session->metadata->invoice_id ?? 0);
     $payment_intent = (string) ($session->payment_intent ?? $session->id);
@@ -41,7 +44,7 @@ if ($event->type === 'checkout.session.completed') {
     if ($invoice_id > 0) {
         gatewayRecordPayment(
             $invoice_id,
-            $session->amount_total / 100,
+            StripeGateway::fromMinorUnits((int) $session->amount_total, (string) ($session->currency ?? '')),
             'Stripe Payment Intent: ' . $payment_intent,
             $payment_intent,
             $domain_id,
