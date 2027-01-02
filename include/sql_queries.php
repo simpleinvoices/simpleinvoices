@@ -1005,6 +1005,12 @@ function updateProduct($domain_id='') {
     $show_description =  (($_POST['show_description'] ?? '') == 'true' ? 'Y' : NULL) ;
     $update_default_tax_id = ($_POST['default_tax_id'] !== '' ? $_POST['default_tax_id'] : NULL);
 
+	// The form leaves these out when their setting is off, so keep what is saved
+	$current = getProduct($editId, $domain_id);
+	$cost = $_POST['cost'] ?? $current['cost'] ?? '';
+	$reorder_level = $_POST['reorder_level'] ?? $current['reorder_level'] ?? '';
+	$attribute = (getSystemDefaults($domain_id)['product_attributes'] ?? '') ? json_encode($attr) : ($current['attribute'] ?? null);
+
 	$sql = "UPDATE ".TB_PREFIX."products
 			SET
 				description = :description,
@@ -1036,9 +1042,9 @@ function updateProduct($domain_id='') {
 		':custom_field3', $_POST['custom_field3'],
 		':custom_field4', $_POST['custom_field4'],
 		':unit_price', $_POST['unit_price'],
-		':cost', ($_POST['cost'] ?? '') !== '' ? $_POST['cost'] : NULL,
-		':reorder_level', ($_POST['reorder_level'] ?? '') !== '' ? $_POST['reorder_level'] : NULL,
-		':attribute', json_encode($attr),
+		':cost', $cost !== '' ? $cost : NULL,
+		':reorder_level', $reorder_level !== '' ? $reorder_level : NULL,
+		':attribute', $attribute,
 		':notes_as_description', $notes_as_description,
 		':show_description', $show_description,
 		':id', $_GET['id']
