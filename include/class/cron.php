@@ -120,7 +120,7 @@ class cron {
 		$qtype = $_POST['qtype'] ?? null;
 		if ( ! (empty($qtype) || empty($query)) ) {
 			if ( in_array($qtype, $valid_search_fields) ) {
-				$where = " AND $qtype LIKE :query ";
+				$where = " AND " . si_sql_search($qtype) . " ";
 			} else {
 				$qtype = null;
 				$query = null;
@@ -184,15 +184,7 @@ class cron {
 
     public function select_crons_to_run()
     {
-        global $db_server;
-        // SQLite has no NOW(); keep semantics aligned with MySQL (BETWEEN + NULL end_date => unknown, row excluded).
-        if ($db_server === 'mysql') {
-            $cron_active_dates = 'NOW() BETWEEN cron.start_date AND cron.end_date';
-        } elseif ($db_server === 'pgsql') {
-            $cron_active_dates = 'CURRENT_DATE BETWEEN cron.start_date AND cron.end_date::date';
-        } else {
-            $cron_active_dates = "date('now') BETWEEN date(cron.start_date) AND date(cron.end_date)";
-        }
+        $today = date('Y-m-d');
 
         $sql = "SELECT
                   cron.*
@@ -202,10 +194,11 @@ class cron {
                 ".TB_PREFIX."cron cron 
                 INNER JOIN ".TB_PREFIX."invoices iv 
                     ON (cron.invoice_id = iv.id AND cron.domain_id = iv.domain_id)
-            WHERE $cron_active_dates
+            WHERE cron.start_date <= :today
+              AND (cron.end_date IS NULL OR cron.end_date = '' OR cron.end_date >= :today2)
         ";
 
-        $sth = dbQuery($sql);
+        $sth = dbQuery($sql, ':today', $today, ':today2', $today);
 
         return $sth->fetchAll();
 
@@ -240,6 +233,28 @@ class cron {
 		return implode(";", $email_to_addresses);
 	}
 
+	/**
+	 * Is an invoice that recurs every $every days, weeks, months or years due today?
+	 * A monthly or yearly date that a shorter month does not have falls on that month's last day.
+	 */
+	public static function is_due(string $start, string $today, string $type, $every): bool
+	{
+		$start = new DateTimeImmutable(substr($start, 0, 10));
+		$today = new DateTimeImmutable($today);
+		if ($today < $start) {
+			return false;
+		}
+		$every = max(1, (int) $every);
+		if ($type === 'day' || $type === 'week') {
+			return $start->diff($today)->days % ($type === 'week' ? 7 * $every : $every) === 0;
+		}
+		$months = 12 * ($today->format('Y') - $start->format('Y')) + $today->format('n') - $start->format('n');
+		$day = min((int) $start->format('j'), (int) $today->format('t'));
+		return ($type === 'month' || $type === 'year')
+			&& $months % ($type === 'year' ? 12 * $every : $every) === 0
+			&& (int) $today->format('j') === $day;
+	}
+
 	public function run()
 	{
         global $db;
@@ -249,7 +264,9 @@ class cron {
         $data = $cron->select_crons_to_run();
 
         $return['cron_message'] ="Cron started";
-        $number_of_crons_run = "0";
+        $number_of_crons_run = 0;
+        $i = 0;
+        $domain_id = $this->domain_id;
 
         $cron_log = new cronlog();
         $cron_log->run_date = $today;
@@ -262,103 +279,34 @@ class cron {
             $cron_log->domain_id = $domain_id = $value['domain_id'];
             $check_cron_log      = $cron_log->check();        	
 
-            $i="0";
             if ($check_cron_log == 0)
             {
 				//only proceed if cron has not been run for today
-                $run_cron   = false;
-                $start_date = date('Y-m-d', strtotime( $value['start_date'] ) );
-                $end_date   = $value['end_date'] ;
+                $end_date = (string) $value['end_date'];
+                $diff = (int) round((strtotime($today) - strtotime(substr($value['start_date'], 0, 10))) / 86400);
 
-				// Seconds in a day = 60 * 60 * 24 = 86400
-                $diff = number_format((strtotime($today) - strtotime($start_date)) / 86400, 0);
-                
-
-                //only check if diff is positive
-                if (($diff >= 0) AND ($end_date =="" OR $end_date >= $today))
+                if ($diff >= 0 && ($end_date === '' || $end_date >= $today))
                 {
+                    $run_cron = self::is_due($value['start_date'], $today, $value['recurrence_type'], $value['recurrence']);
 
-                    if($value['recurrence_type'] == 'day')
-                    {
-                        $modulus = $diff % $value['recurrence'] ;
-                        if($modulus == 0)
-                        { 
-                            $run_cron = true;
-                        } else {
-                            #$return .= "cron does not runs TODAY-days";
-
-                        }
-
-                    }
-
-                    if($value['recurrence_type'] == 'week')
-                    {
-                        $period = 7 * $value['recurrence'];
-                        $modulus = $diff % $period ;
-                        if($modulus == 0)
-                        { 
-                            $run_cron = true;
-                        } else {
-                            #$return .= "cron is not runs TODAY-week";
-                        }
-
-                    }
-                    if($value['recurrence_type'] == 'month')
-                    {
-                        $start_day   = date('d', strtotime( $value['start_date'] ) );
-                        $start_month = date('m', strtotime( $value['start_date'] ) );
-                        $start_year  = date('Y', strtotime( $value['start_date'] ) );
-                        $today_day   = date('d');	
-                        $today_month = date('m');	
-                        $today_year  = date('Y'); 	
-
-                        $months = ($today_month-$start_month)+12*($today_year-$start_year);
-                        $modulus =  $months % $value['recurrence']  ;
-                        if( ($modulus == 0) AND ( $start_day == $today_day ) )
-                        { 
-                            $run_cron = true;
-                        } else {
-                            #$return .= "cron is not runs TODAY-month";
-                        }
-
-                    }
-                    if($value['recurrence_type'] == 'year')
-                    {
-                        $start_day = date('d', strtotime( $value['start_date'] ) );
-                        $start_month = date('m', strtotime( $value['start_date'] ) );
-                        $start_year = date('Y', strtotime( $value['start_date'] ) );
-                        $today_day = date('d');	
-                        $today_month = date('m');	
-                        $today_year = date('Y'); 	
-
-                        $years = $today_year-$start_year;
-                        $modulus =  $years % $value['recurrence']  ;
-                        if( ($modulus == 0) AND ( $start_day == $today_day ) AND  ( $start_month == $today_month ) )
-                        { 
-                            $run_cron = true;
-                        } else {
-                            #$return .= "cron is not runs TODAY-year";
-                        }
-                    }
                     //run the recurrence for this invoice
                     if ($run_cron)
                     {
-                        $number_of_crons_run++;	
-                        $return['cron_message_'.$value['cron_id']] = "Cron ID: ". $value['cron_id'] ." - Cron for ".$value['index_name']." with start date of ".$value['start_date'].", end date of ".$value['end_date']." where it runs each ".$value['recurrence']." ".$value['recurrence_type']." was run today :: Info diff=".$diff;
-                        $i++;
-
                         $ni = new invoice();
                         $ni->id = $value['invoice_id'];
                         $ni->domain_id = $domain_id;
-						// $domain_id gets propagated from invoice to be copied from
+                        // Save the invoice and the record of it together, so that it is never made twice.
+                        $transaction = si_begin();
                         $new_invoice_id = $ni->recur();
+                        if (!si_finish($transaction, $new_invoice_id && $cron_log->insert())) {
+                            $return['cron_message_'.$value['cron_id']] = "Cron ID: ". $value['cron_id'] ." - The invoice could not be created. See tmp/log/php.log";
+                            continue;
+                        }
+                        dashboard_cache_clear((int) $domain_id);
 
-                        //insert into cron_log date of run
-                        //$cron_log = new cronlog();
-                        //$cron_log->run_date = $today;
-                        //$cron_log->domain_id = $domain_id;
-                        //$cron_log->cron_id = $value['cron_id'];
-                        $cron_log->insert();
+                        $number_of_crons_run++;
+                        $return['cron_message_'.$value['cron_id']] = "Cron ID: ". $value['cron_id'] ." - Cron for ".$value['index_name']." with start date of ".$value['start_date'].", end date of ".$value['end_date']." where it runs each ".$value['recurrence']." ".$value['recurrence_type']." was run today :: Info diff=".$diff;
+                        $i++;
 
                         ## email the people
                         
@@ -429,7 +377,7 @@ class cron {
         }
 
         // no crons scheduled for today	
-        if ($number_of_crons_run  == '0')
+        if ($number_of_crons_run === 0)
         {
             $return['id'] = $i;
             $return['cron_message'] = "No invoices recurred for this cron run for domain: ".$domain_id." for the date: ".$today;

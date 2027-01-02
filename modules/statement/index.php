@@ -67,9 +67,10 @@ if (isset($_POST['submit']))
 	}
 
 	$invoice->sort = "date";
-	$invoice_all = $invoice->select_all();
+	$invoice_all = $invoice->select_all('count');
 
 	$invoices = $invoice_all->fetchAll();
+	$statement = ['total' => 0, 'owing' => 0, 'paid' => 0];
 
 	foreach ($invoices as $i => $row) {
 		if ($row['status'] > 0) {

@@ -55,63 +55,36 @@ class index
 
     }
 
+    /**
+     * Claim the next number. Inside a transaction the row stays locked until it ends,
+     * so two people saving at once cannot get the same number.
+     */
     public static function increment($node, $sub_node=0, $domain_id='', $sub_node_2=0)
     {
-    
-       $domain_id = domain_id::get($domain_id);
-        $next = index::next($node, $sub_node, $domain_id, $sub_node_2);
+        global $db_server;
+        $domain_id = domain_id::get($domain_id);
 
+        $where = "node = :node AND sub_node = :sub_node AND domain_id = :domain_id";
+        $binds = [':node', $node, ':sub_node', $sub_node, ':domain_id', $domain_id];
         if ($sub_node_2 != 0) {
-            $sql = "UPDATE ".TB_PREFIX."index 
-                    SET   id = :id 
-                    WHERE node = :node
-                    AND   sub_node = :sub_node
-                    AND   sub_node_2 = :sub_node_2
-                    AND   domain_id = :domain_id";
-
-            $sth = dbQuery($sql,
-                        ':id',$next,
-                      ':node',$node,
-                 ':sub_node', $sub_node,
-               ':sub_node_2', $sub_node_2,
-                 ':domain_id',$domain_id);
-
-            if ($sth && $sth->rowCount() == 0) {
-                $sql = "INSERT INTO ".TB_PREFIX."index (id, node, sub_node, sub_node_2, domain_id) 
-                        VALUES (:id, :node, :sub_node, :sub_node_2, :domain_id)";
-                dbQuery($sql,
-                            ':id',$next,
-                          ':node',$node,
-                     ':sub_node', $sub_node,
-                   ':sub_node_2', $sub_node_2,
-                     ':domain_id',$domain_id);
-            }
-        } else {
-            $sql = "UPDATE ".TB_PREFIX."index 
-                    SET   id = :id 
-                    WHERE node = :node
-                    AND   sub_node = :sub_node
-                    AND   domain_id = :domain_id";
-
-            $sth = dbQuery($sql,
-                        ':id',$next,
-                      ':node',$node,
-                 ':sub_node', $sub_node,
-                 ':domain_id',$domain_id);
-
-            if ($sth && $sth->rowCount() == 0) {
-                $sql = "INSERT INTO ".TB_PREFIX."index (id, node, sub_node, sub_node_2, domain_id) 
-                        VALUES (:id, :node, :sub_node, '0', :domain_id)";
-                dbQuery($sql,
-                            ':id',$next,
-                          ':node',$node,
-                     ':sub_node', $sub_node,
-                     ':domain_id',$domain_id);
-            }
+            $where .= " AND sub_node_2 = :sub_node_2";
+            array_push($binds, ':sub_node_2', $sub_node_2);
         }
 
-        return $next;
+        // MySQL remembers the value it set, which is right even if the table is not transactional.
+        $next = $db_server === 'mysql' ? 'LAST_INSERT_ID(COALESCE(id, 0) + 1)' : 'COALESCE(id, 0) + 1';
+        $sth = dbQuery("UPDATE ".TB_PREFIX."index SET id = $next WHERE $where", ...$binds);
 
+        if ($sth && $sth->rowCount() == 0) {
+            dbQuery("INSERT INTO ".TB_PREFIX."index (id, node, sub_node, sub_node_2, domain_id)
+                     VALUES (1, :node, :sub_node, :sub_node_2, :domain_id)",
+                ':node', $node, ':sub_node', $sub_node, ':sub_node_2', $sub_node_2, ':domain_id', $domain_id);
+            return 1;
+        }
+
+        return (int) ($db_server === 'mysql'
+            ? lastInsertId()
+            : dbQuery("SELECT id FROM ".TB_PREFIX."index WHERE $where", ...$binds)->fetchColumn());
     }
 
     public static function rewind($node, $sub_node=0, $domain_id='', $sub_node_2=0)

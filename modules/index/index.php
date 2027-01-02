@@ -172,8 +172,7 @@ $chart_current_year = (int) date('Y');
 
 $r = dbQuery(
     "SELECT MIN(iv.date) AS min_date FROM " . TB_PREFIX . "invoices iv
-     INNER JOIN " . TB_PREFIX . "preferences pr ON (pr.pref_id=iv.preference_id AND pr.domain_id=iv.domain_id)
-     WHERE pr.status='1' AND iv.domain_id=:domain_id",
+     WHERE iv.denorm_preference_status=1 AND iv.domain_id=:domain_id",
     ':domain_id', $domain_id
 )->fetch();
 
@@ -195,39 +194,36 @@ $inv_month_sql = '';
 $pmt_month_sql = '';
 switch ($db_server) {
     case 'pgsql':
-        $inv_month_sql = "SELECT to_char(iv.date::timestamp, 'YYYY-MM') AS ym, iv.currency_sign, iv.denorm_currency_code, SUM(iv.denorm_invoice_total) AS t
+        $inv_month_sql = "SELECT to_char(iv.date::timestamp, 'YYYY-MM') AS ym, iv.currency_sign, iv.denorm_currency_code, SUM(iv.denorm_invoice_total) AS t, COUNT(*) AS c
             FROM " . TB_PREFIX . "invoices iv
-            INNER JOIN " . TB_PREFIX . "preferences pr ON (pr.pref_id=iv.preference_id AND pr.domain_id=iv.domain_id)
-            WHERE pr.status='1' AND iv.domain_id=:domain_id
+            WHERE iv.denorm_preference_status=1 AND iv.domain_id=:domain_id
               AND iv.date >= :d_start AND iv.date < :d_end
             GROUP BY 1, iv.currency_sign, iv.denorm_currency_code";
-        $pmt_month_sql = "SELECT to_char(ap.ac_date::timestamp, 'YYYY-MM') AS ym, ap.denorm_currency_sign AS currency_sign, ap.denorm_currency_code AS currency_code, SUM(ap.ac_amount) AS t
+        $pmt_month_sql = "SELECT to_char(ap.ac_date::timestamp, 'YYYY-MM') AS ym, ap.denorm_currency_sign AS currency_sign, ap.denorm_currency_code AS currency_code, SUM(ap.ac_amount) AS t, COUNT(*) AS c
             FROM " . TB_PREFIX . "payment ap
             WHERE ap.domain_id=:domain_id
               AND ap.ac_date >= :d_start AND ap.ac_date < :d_end
             GROUP BY 1, ap.denorm_currency_sign, ap.denorm_currency_code";
         break;
     case 'sqlite':
-        $inv_month_sql = "SELECT strftime('%Y-%m', iv.date) AS ym, iv.currency_sign, iv.denorm_currency_code, SUM(iv.denorm_invoice_total) AS t
+        $inv_month_sql = "SELECT strftime('%Y-%m', iv.date) AS ym, iv.currency_sign, iv.denorm_currency_code, SUM(iv.denorm_invoice_total) AS t, COUNT(*) AS c
             FROM " . TB_PREFIX . "invoices iv
-            INNER JOIN " . TB_PREFIX . "preferences pr ON (pr.pref_id=iv.preference_id AND pr.domain_id=iv.domain_id)
-            WHERE pr.status='1' AND iv.domain_id=:domain_id
-              AND date(iv.date) >= date(:d_start) AND date(iv.date) < date(:d_end)
+            WHERE iv.denorm_preference_status=1 AND iv.domain_id=:domain_id
+              AND iv.date >= :d_start AND iv.date < :d_end
             GROUP BY 1, iv.currency_sign, iv.denorm_currency_code";
-        $pmt_month_sql = "SELECT strftime('%Y-%m', ap.ac_date) AS ym, ap.denorm_currency_sign AS currency_sign, ap.denorm_currency_code AS currency_code, SUM(ap.ac_amount) AS t
+        $pmt_month_sql = "SELECT strftime('%Y-%m', ap.ac_date) AS ym, ap.denorm_currency_sign AS currency_sign, ap.denorm_currency_code AS currency_code, SUM(ap.ac_amount) AS t, COUNT(*) AS c
             FROM " . TB_PREFIX . "payment ap
             WHERE ap.domain_id=:domain_id
-              AND datetime(ap.ac_date) >= datetime(:d_start) AND datetime(ap.ac_date) < datetime(:d_end)
+              AND ap.ac_date >= :d_start AND ap.ac_date < :d_end
             GROUP BY 1, ap.denorm_currency_sign, ap.denorm_currency_code";
         break;
     default:
-        $inv_month_sql = "SELECT DATE_FORMAT(iv.date, '%Y-%m') AS ym, iv.currency_sign, iv.denorm_currency_code, SUM(iv.denorm_invoice_total) AS t
+        $inv_month_sql = "SELECT DATE_FORMAT(iv.date, '%Y-%m') AS ym, iv.currency_sign, iv.denorm_currency_code, SUM(iv.denorm_invoice_total) AS t, COUNT(*) AS c
             FROM " . TB_PREFIX . "invoices iv
-            INNER JOIN " . TB_PREFIX . "preferences pr ON (pr.pref_id=iv.preference_id AND pr.domain_id=iv.domain_id)
-            WHERE pr.status='1' AND iv.domain_id=:domain_id
+            WHERE iv.denorm_preference_status=1 AND iv.domain_id=:domain_id
               AND iv.date >= :d_start AND iv.date < :d_end
             GROUP BY DATE_FORMAT(iv.date, '%Y-%m'), iv.currency_sign, iv.denorm_currency_code";
-        $pmt_month_sql = "SELECT DATE_FORMAT(ap.ac_date, '%Y-%m') AS ym, ap.denorm_currency_sign AS currency_sign, ap.denorm_currency_code AS currency_code, SUM(ap.ac_amount) AS t
+        $pmt_month_sql = "SELECT DATE_FORMAT(ap.ac_date, '%Y-%m') AS ym, ap.denorm_currency_sign AS currency_sign, ap.denorm_currency_code AS currency_code, SUM(ap.ac_amount) AS t, COUNT(*) AS c
             FROM " . TB_PREFIX . "payment ap
             WHERE ap.domain_id=:domain_id
               AND ap.ac_date >= :d_start AND ap.ac_date < :d_end
@@ -240,6 +236,8 @@ switch ($db_server) {
 $currencies_map  = [];
 $inv_by_curr_ym  = [];
 $pmt_by_curr_ym  = [];
+$inv_count_by_ym = [];
+$pmt_count_by_ym = [];
 
 require_once __DIR__ . '/../../include/class/CurrencySignHelper.php';
 
@@ -254,6 +252,7 @@ foreach (
         if (! isset($currencies_map[$curr_key])) {
             $currencies_map[$curr_key] = ['sign' => $sign, 'code' => $code, 'decoded_sign' => \CurrencySignHelper::forDisplay($sign)];
         }
+        $inv_count_by_ym[$row['ym']] = ($inv_count_by_ym[$row['ym']] ?? 0) + (int) $row['c'];
         $inv_by_curr_ym[$curr_key][$row['ym']] = round((float) ($row['t'] ?? 0), 2);
     }
 }
@@ -264,11 +263,12 @@ foreach (
 ) {
     if (! empty($row['ym'])) {
         $sign = $row['currency_sign'] ?? '';
-        $code = $row['denorm_currency_code'] ?? '';
+        $code = $row['currency_code'] ?? '';
         $curr_key = ($code ?: '') . '||' . ($sign ?: '');
         if (! isset($currencies_map[$curr_key])) {
             $currencies_map[$curr_key] = ['sign' => $sign, 'code' => $code, 'decoded_sign' => \CurrencySignHelper::forDisplay($sign)];
         }
+        $pmt_count_by_ym[$row['ym']] = ($pmt_count_by_ym[$row['ym']] ?? 0) + (int) $row['c'];
         $pmt_by_curr_ym[$curr_key][$row['ym']] = round((float) ($row['t'] ?? 0), 2);
     }
 }
@@ -390,8 +390,7 @@ switch ($db_server) {
             END AS bucket,
             iv.denorm_amount_owing AS owing
             FROM " . TB_PREFIX . "invoices iv
-            LEFT JOIN " . TB_PREFIX . "preferences pr ON (iv.preference_id = pr.pref_id AND pr.domain_id = iv.domain_id)
-            WHERE pr.status = 1 AND iv.domain_id = :domain_id
+            WHERE iv.denorm_preference_status = 1 AND iv.domain_id = :domain_id
               AND iv.denorm_amount_owing > 0
         ) x GROUP BY bucket";
         break;
@@ -406,8 +405,7 @@ switch ($db_server) {
             END AS bucket,
             iv.denorm_amount_owing AS owing
             FROM " . TB_PREFIX . "invoices iv
-            LEFT JOIN " . TB_PREFIX . "preferences pr ON (iv.preference_id = pr.pref_id AND pr.domain_id = iv.domain_id)
-            WHERE pr.status = 1 AND iv.domain_id = :domain_id
+            WHERE iv.denorm_preference_status = 1 AND iv.domain_id = :domain_id
               AND iv.denorm_amount_owing > 0
         ) x GROUP BY bucket";
         break;
@@ -422,8 +420,7 @@ switch ($db_server) {
             END AS bucket,
             iv.denorm_amount_owing AS owing
             FROM " . TB_PREFIX . "invoices iv
-            LEFT JOIN " . TB_PREFIX . "preferences pr ON (iv.preference_id = pr.pref_id AND pr.domain_id = iv.domain_id)
-            WHERE pr.status = 1 AND iv.domain_id = :domain_id
+            WHERE iv.denorm_preference_status = 1 AND iv.domain_id = :domain_id
               AND iv.denorm_amount_owing > 0
         ) x GROUP BY bucket";
         break;
@@ -451,16 +448,11 @@ foreach ($aging_buckets as $label => $amount) {
 $bladeView->assign('aging_chart', $aging_chart);
 $bladeView->assign('aging_total', round($aging_total, 2));
 
-// Invoice paid percentage - denorm_amount_owing; only invoices with ≥1 line row (prior INNER JOIN semantics)
+// Invoice paid percentage
 $paid_sql = "SELECT COUNT(*) AS total_count,
     SUM(CASE WHEN iv.denorm_amount_owing <= 0 THEN 1 ELSE 0 END) AS paid_count
     FROM " . TB_PREFIX . "invoices iv
-    INNER JOIN " . TB_PREFIX . "preferences pr ON (pr.pref_id = iv.preference_id AND pr.domain_id = iv.domain_id)
-    WHERE pr.status = 1 AND iv.domain_id = :domain_id
-      AND EXISTS (
-          SELECT 1 FROM " . TB_PREFIX . "invoice_items ii
-          WHERE ii.invoice_id = iv.id AND ii.domain_id = iv.domain_id
-      )";
+    WHERE iv.denorm_preference_status = 1 AND iv.domain_id = :domain_id";
 $paid_row      = dbQuery($paid_sql, ':domain_id', $domain_id)->fetch();
 $dash_paid_pct = ($paid_row['total_count'] > 0)
     ? round(($paid_row['paid_count'] ?? 0) / $paid_row['total_count'] * 100, 1) : 0;
@@ -488,84 +480,6 @@ $bladeView->assign('alltime_inv_monthly', $alltime_inv_monthly);
 $bladeView->assign('alltime_pmt_monthly', $alltime_pmt_monthly);
 $bladeView->assign('dash_alltime_inv_total', round(array_sum($alltime_inv_monthly), 2));
 $bladeView->assign('dash_alltime_pmt_total', round(array_sum($alltime_pmt_monthly), 2));
-
-// Monthly volume counts - two aggregate queries
-$inv_count_sql = '';
-$pmt_count_sql = '';
-switch ($db_server) {
-    case 'pgsql':
-        $inv_count_sql = "SELECT to_char(iv.date::timestamp, 'YYYY-MM') AS ym, COUNT(DISTINCT iv.id) AS c
-            FROM " . TB_PREFIX . "invoices iv
-            INNER JOIN " . TB_PREFIX . "preferences pr ON (pr.pref_id = iv.preference_id AND pr.domain_id = iv.domain_id)
-            WHERE pr.status = '1' AND iv.domain_id = :domain_id
-              AND iv.date >= :d_start AND iv.date < :d_end
-            GROUP BY 1";
-        $pmt_count_sql = "SELECT to_char(ap.ac_date::timestamp, 'YYYY-MM') AS ym, COUNT(*) AS c
-            FROM " . TB_PREFIX . "payment ap
-            WHERE ap.domain_id = :domain_id
-              AND ap.ac_date >= :d_start AND ap.ac_date < :d_end
-            GROUP BY 1";
-        break;
-    case 'sqlite':
-        $inv_count_sql = "SELECT strftime('%Y-%m', iv.date) AS ym, COUNT(DISTINCT iv.id) AS c
-            FROM " . TB_PREFIX . "invoices iv
-            INNER JOIN " . TB_PREFIX . "preferences pr ON (pr.pref_id = iv.preference_id AND pr.domain_id = iv.domain_id)
-            WHERE pr.status = '1' AND iv.domain_id = :domain_id
-              AND date(iv.date) >= date(:d_start) AND date(iv.date) < date(:d_end)
-            GROUP BY 1";
-        $pmt_count_sql = "SELECT strftime('%Y-%m', ap.ac_date) AS ym, COUNT(*) AS c
-            FROM " . TB_PREFIX . "payment ap
-            WHERE ap.domain_id = :domain_id
-              AND datetime(ap.ac_date) >= datetime(:d_start) AND datetime(ap.ac_date) < datetime(:d_end)
-            GROUP BY 1";
-        break;
-    default:
-        $inv_count_sql = "SELECT DATE_FORMAT(iv.date, '%Y-%m') AS ym, COUNT(DISTINCT iv.id) AS c
-            FROM " . TB_PREFIX . "invoices iv
-            INNER JOIN " . TB_PREFIX . "preferences pr ON (pr.pref_id = iv.preference_id AND pr.domain_id = iv.domain_id)
-            WHERE pr.status = '1' AND iv.domain_id = :domain_id
-              AND iv.date >= :d_start AND iv.date < :d_end
-            GROUP BY DATE_FORMAT(iv.date, '%Y-%m')";
-        $pmt_count_sql = "SELECT DATE_FORMAT(ap.ac_date, '%Y-%m') AS ym, COUNT(*) AS c
-            FROM " . TB_PREFIX . "payment ap
-            WHERE ap.domain_id = :domain_id
-              AND ap.ac_date >= :d_start AND ap.ac_date < :d_end
-            GROUP BY DATE_FORMAT(ap.ac_date, '%Y-%m')";
-        break;
-}
-
-$inv_count_by_ym = [];
-foreach (
-    dbQuery(
-        $inv_count_sql,
-        ':domain_id',
-        $domain_id,
-        ':d_start',
-        $range_start,
-        ':d_end',
-        $range_end
-    )->fetchAll(PDO::FETCH_ASSOC) as $row
-) {
-    if (! empty($row['ym'])) {
-        $inv_count_by_ym[$row['ym']] = (int) ($row['c'] ?? 0);
-    }
-}
-$pmt_count_by_ym = [];
-foreach (
-    dbQuery(
-        $pmt_count_sql,
-        ':domain_id',
-        $domain_id,
-        ':d_start',
-        $range_start,
-        ':d_end',
-        $range_end
-    )->fetchAll(PDO::FETCH_ASSOC) as $row
-) {
-    if (! empty($row['ym'])) {
-        $pmt_count_by_ym[$row['ym']] = (int) ($row['c'] ?? 0);
-    }
-}
 
 $alltime_inv_counts = [];
 $alltime_pmt_counts = [];
@@ -607,7 +521,7 @@ switch ($db_server) {
 // Recent payments: same join shape as Manage Payments grid (LEFT JOIN payment_types); order by date then id
 $latest_payments_sth = dbQuery(
     "SELECT ap.id, ap.ac_inv_id, ap.ac_amount,
-            ap.denorm_currency_code, ap.denorm_currency_locale,
+            ap.denorm_currency_sign, ap.denorm_currency_code, ap.denorm_currency_locale,
             iv.currency_sign AS currency_sign,
             c.name AS cname,
             b.name AS bname,
@@ -655,7 +569,7 @@ $bladeView->assign('dash_currency_position', $dash_currency_position);
             'chart_data'             => $chart_data,
             'annual_totals'          => $annual_totals,
             'aging_chart'            => $aging_chart,
-            'aging_total'            => $aging_total,
+            'aging_total'            => round($aging_total, 2),
             'dash_paid_pct'          => $dash_paid_pct,
             'dash_total_inv_count'   => $dash_total_inv_count,
             'dash_paid_inv_count'    => $dash_paid_inv_count,
@@ -672,6 +586,8 @@ $bladeView->assign('dash_currency_position', $dash_currency_position);
             'latest_invoices'        => $latest_invoices,
             'latest_payments'        => $latest_payments,
             'dash_currency_sign'     => $dash_currency_sign,
+            'dash_currency_code'     => $dash_currency_code,
+            'dash_currency_locale'   => $dash_currency_locale,
             'dash_currency_position' => $dash_currency_position,
             'chart_last12_by_curr'   => $chart_last12_by_curr,
             'chart_data_by_curr'     => $chart_data_by_curr,

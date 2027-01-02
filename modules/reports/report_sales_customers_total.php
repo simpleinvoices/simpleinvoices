@@ -11,7 +11,7 @@ $__rpt_snap = array_keys($bladeView->getAssigns());
     WHERE
            pr.status = \'1\'
        AND c.domain_id = :domain_id
-    GROUP BY c.name, iv.currency_sign, iv.denorm_currency_code;';
+    GROUP BY c.id, c.name, iv.currency_sign, iv.denorm_currency_code;';
 
   $customer_sales = dbQuery($sql, ':domain_id', $auth_session->domain_id) or die(htmlsafe(end($dbh->errorInfo())));
 

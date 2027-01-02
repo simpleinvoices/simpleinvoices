@@ -8,7 +8,19 @@ class db
 
 //	public $connection = null;
 
-	function __construct()
+	/** The app's main connection, or a new one if it is not open yet. */
+	private function connection()
+	{
+		if (($GLOBALS['dbh'] ?? null) instanceof PDO) {
+			return $GLOBALS['dbh'];
+		}
+		if (!$this->_db) {
+			$this->connect();
+		}
+		return $this->_db;
+	}
+
+	private function connect()
 	{
 
 		global $config;
@@ -118,7 +130,7 @@ class db
 		$binds = func_get_args();
 		//$sth = false;
 		// PDO SQL Preparation
-		$sth = $this->_db->prepare($sqlQuery);
+		$sth = $this->connection()->prepare($sqlQuery);
 		if ($argc > 1) {
 			array_shift($binds);
 			for ($i = 0; $i < count($binds); $i++) {
@@ -136,7 +148,7 @@ class db
 			}
 		} catch(Exception $e){
 			echo $e->getMessage();
-			echo "Dude, what happened to your query?:<br /><br /> ".htmlsafe($sqlQuery)."<br />".htmlsafe(end($this->_db->errorInfo()));
+			echo "Dude, what happened to your query?:<br /><br /> ".htmlsafe($sqlQuery)."<br />".htmlsafe(end($this->connection()->errorInfo()));
 			$sth = NULL;
 		}
 		//$this->connection->closeCursor();
@@ -165,7 +177,7 @@ class db
             return $sth->fetchColumn();
         } elseif ($pdoAdapter == 'sqlite') {
             // PDO::lastInsertId() works natively for SQLite
-            return $this->_db->lastInsertId();
+            return $this->connection()->lastInsertId();
         } else {
             // MySQL
             $sql = 'SELECT last_insert_id()';

@@ -177,11 +177,11 @@ if (($module == "options") && ($view == "database_sqlpatches")) {
 		//var_dump($config->authentication->enable);
 		if ( ($config->authentication->enabled == 1 AND isset($auth_session->id)) OR ($config->authentication->enabled == false) )	
 		{
-			include_once('./include/sql_patches.php');
 			// Allow AJAX/API requests through even when patches are pending
 			// (e.g. the backup download endpoint used by the upgrade wizard)
 			$is_ajax_request = strstr($view, 'ajax') || strstr($view, 'xml') || strstr($module, 'api') || $module === 'export';
 			if (!$is_ajax_request && getNumberOfPatches() > 0 ) {
+				include_once('./include/sql_patches.php');
 				$view = "database_sqlpatches";
 				$module = "options";
 

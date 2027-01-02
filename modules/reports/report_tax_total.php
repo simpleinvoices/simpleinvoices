@@ -7,8 +7,7 @@ $sql = "
 SELECT iv.currency_sign, iv.denorm_currency_code, SUM(ii.tax_amount) AS sum_tax_total
 FROM ".TB_PREFIX."invoice_items ii
 	INNER JOIN ".TB_PREFIX."invoices iv ON (ii.invoice_id = iv.id AND ii.domain_id = iv.domain_id)
-	INNER JOIN ".TB_PREFIX."preferences pr ON (pr.pref_id = iv.preference_id AND pr.domain_id = iv.domain_id)
-WHERE pr.status = 1 AND ii.domain_id = :domain_id
+WHERE iv.denorm_preference_status = 1 AND ii.domain_id = :domain_id
 GROUP BY iv.currency_sign, iv.denorm_currency_code
 ORDER BY iv.denorm_currency_code, iv.currency_sign
 ";

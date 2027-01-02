@@ -14,7 +14,7 @@ if ($q === '') {
 	$states = dbQuery($sql, ':domain_id', $auth_session->domain_id);
 } else {
 	$sql = "SELECT id, description FROM " . TB_PREFIX . "products "
-	     . "WHERE enabled != 0 AND domain_id = :domain_id AND description LIKE :q "
+	     . "WHERE enabled != 0 AND domain_id = :domain_id AND " . si_sql_search('description', ':q') . " "
 	     . "ORDER BY description LIMIT 10000";
 	$states = dbQuery($sql, ':domain_id', $auth_session->domain_id, ':q', '%' . $q . '%');
 }

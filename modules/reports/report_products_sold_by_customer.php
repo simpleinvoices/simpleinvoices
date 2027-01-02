@@ -4,23 +4,24 @@ if (($__rpt = report_cache_get($__rpt_name, (int)$auth_session->domain_id)) !== 
 $__rpt_snap = array_keys($bladeView->getAssigns());
 
 	$sql = "SELECT
-		  SUM(ii.quantity) AS sum_quantity
+		  x.sum_quantity
 		, c.id AS customer_id
 		, c.name
-		, p.id AS product_id
 		, p.description
-	FROM ".TB_PREFIX."customers c 
-		INNER JOIN ".TB_PREFIX."invoices iv      ON (c.id  = iv.customer_id AND c.domain_id  = iv.domain_id) 
-        INNER JOIN ".TB_PREFIX."invoice_items ii ON (iv.id = ii.invoice_id  AND iv.domain_id = ii.domain_id) 
-        INNER JOIN ".TB_PREFIX."products p       ON (p.id  = ii.product_id  AND p.domain_id  = ii.domain_id)
-        INNER JOIN ".TB_PREFIX."preferences pr   ON (pr.pref_id = iv.preference_id AND pr.domain_id = iv.domain_id)
-      WHERE p.visible != 0
-	    AND pr.status = 1
-	    AND c.domain_id = :domain_id
-      GROUP BY c.id, c.name, p.id, p.description
-      ORDER BY c.name";
+	FROM (
+		SELECT iv.customer_id, ii.product_id, SUM(ii.quantity) AS sum_quantity
+		FROM ".TB_PREFIX."invoice_items ii
+			INNER JOIN ".TB_PREFIX."invoices iv ON (iv.id = ii.invoice_id AND iv.domain_id = ii.domain_id)
+		WHERE ii.domain_id = :domain_id AND iv.denorm_preference_status = 1
+		GROUP BY iv.customer_id, ii.product_id
+	) x
+		INNER JOIN ".TB_PREFIX."customers c ON (c.id = x.customer_id AND c.domain_id = :domain_id2)
+		INNER JOIN ".TB_PREFIX."products p  ON (p.id = x.product_id AND p.domain_id = :domain_id3)
+	WHERE p.visible != 0
+	ORDER BY c.name, c.id";
 
-   $product_result = dbQuery($sql, ':domain_id', $auth_session->domain_id);
+   $domain_id = $auth_session->domain_id;
+   $product_result = dbQuery($sql, ':domain_id', $domain_id, ':domain_id2', $domain_id, ':domain_id3', $domain_id);
 
    $customers = array();
 
@@ -29,15 +30,16 @@ $__rpt_snap = array_keys($bladeView->getAssigns());
       $p['description'] = $product['description'];
       $p['sum_quantity'] = $product['sum_quantity'];
 
-      $customers[$product['name']]['name'] = $product['name'];
+      $customers[$product['customer_id']]['name'] = $product['name'];
 
-      if (!array_key_exists('products', $customers[$product['name']])) {
-         $customers[$product['name']]['products'] = array();
+      if (!array_key_exists('products', $customers[$product['customer_id']])) {
+         $customers[$product['customer_id']]['products'] = array();
+         $customers[$product['customer_id']]['total_quantity'] = 0;
       }
 
-      array_push($customers[$product['name']]['products'], $p);
+      array_push($customers[$product['customer_id']]['products'], $p);
 
-      $customers[$product['name']]['total_quantity'] += $product['sum_quantity'];
+      $customers[$product['customer_id']]['total_quantity'] += $product['sum_quantity'];
    }
 
    $product_series = 0;

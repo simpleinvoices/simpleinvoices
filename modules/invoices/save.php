@@ -55,13 +55,15 @@ if (($_POST['action'] ?? '') === 'edit') {
 	}
 }
 
+// Save the whole invoice or none of it.
+$transaction = si_begin();
+
 if ($_POST['action'] == "insert" ) {
 
 	if (!$block_insert_duplicate_total_product && insertInvoice($type)) {
 		$id = lastInsertId();
 		//saveCustomFieldValues($_POST['categorie'],$invoice_id);
 		$saved = true;
-		dashboard_cache_clear((int) $auth_session->domain_id);
 	}
 
     /*
@@ -100,7 +102,6 @@ if ($_POST['action'] == "insert" ) {
 	if (updateInvoice($_POST['id'])) {
 		//updateCustomFieldValues($_POST['categorie'],$_POST['invoice_id']);
 		$saved = true;
-		dashboard_cache_clear((int) $auth_session->domain_id);
 	}
 
 	if($type == total_invoice && $saved) {
@@ -130,6 +131,7 @@ if ($_POST['action'] == "insert" ) {
 
 		if($_POST["delete$i"] == "yes")
 		{
+			delete('invoice_item_tax','invoice_item_id',$_POST["line_item$i"]);
 			delete('invoice_items','id',$_POST["line_item$i"]);
 		}
 		if($_POST["delete$i"] !== "yes")
@@ -164,6 +166,11 @@ if ($_POST['action'] == "insert" ) {
 if ($saved && $id) {
 	invoice_denorm::refreshForInvoice((int) $id, $auth_session->domain_id);
 }
+if (!si_finish($transaction, $saved)) {
+	$saved = false;
+	$id = $_POST['action'] === 'edit' ? $id : null;
+}
+dashboard_cache_clear((int) $auth_session->domain_id);
 $bladeView->assign('saved', $saved);
 $bladeView->assign('id', $id);
 $bladeView->assign('save_error', $save_error);

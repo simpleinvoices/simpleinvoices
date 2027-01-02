@@ -30,7 +30,6 @@ $_inv_cache_key  = md5(serialize([
     $dir, $sort, $rp, $page, $having,
     $_REQUEST['query'] ?? '',
     $_REQUEST['qtype'] ?? '',
-    getDefaultLargeDataset(),
 ]));
 $_inv_cache_file = $_inv_cache_dir . '/inv_' . (int) $auth_session->domain_id . '_' . $_inv_cache_key . '.xml';
 $_inv_cache_ttl  = 300; // 5 minutes; also cleared immediately on any invoice/payment write
@@ -55,19 +54,8 @@ if($auth_session->role_name =='customer') {
 $invoice->query=$_REQUEST['query'] ?? null;
 $invoice->qtype=$_REQUEST['qtype'] ?? null;
 
-$large_dataset = getDefaultLargeDataset();
-if($large_dataset == $LANG['enabled'])
-{
-  $sth = $invoice->select_all('large', $dir, $rp, $page, $having);
-  $sth_count_rows = $invoice->count();
-  $invoice_count = $sth_count_rows->fetch(PDO::FETCH_ASSOC);
-  $invoice_count = $invoice_count['count'];
-} else {
-  $sth = $invoice->select_all('', $dir, $rp, $page, $having);
-  $sth_count_rows = $invoice->select_all('grid_total', $dir, $rp, $page, $having);
-  $cnt_row = $sth_count_rows->fetch(PDO::FETCH_ASSOC);
-  $invoice_count = (int) ($cnt_row['cnt'] ?? 0);
-}
+$sth = $invoice->select_all('', $dir, $rp, $page, $having);
+$invoice_count = (int) $invoice->select_all('grid_total', $dir, $rp, $page, $having)->fetchColumn();
 $invoices = $sth->fetchAll(PDO::FETCH_ASSOC);
 
 $xml ="";

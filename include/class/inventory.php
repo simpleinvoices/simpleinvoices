@@ -104,7 +104,7 @@ class inventory {
 		$qtype = isset($_POST['qtype']) && is_scalar($_POST['qtype']) ? (string) $_POST['qtype'] : null;
 		if ( ! (empty($qtype) || empty($query)) ) {
 			if ( is_string($qtype) && in_array($qtype, $valid_search_fields, true) ) {
-				$where = " AND $qtype LIKE :query ";
+				$where = " AND " . si_sql_search($qtype) . " ";
 			} else {
 				$qtype = null;
 				$query = null;
@@ -164,6 +164,7 @@ class inventory {
         //select qty and reorder level
 
         $inventory = new product();
+        $inventory->domain_id = $this->domain_id;
         $sth = $inventory->select_all('count', '', '', '', '');
 
         $inventory_all = $sth->fetchAll(PDO::FETCH_ASSOC);

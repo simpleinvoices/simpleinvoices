@@ -31,7 +31,7 @@ class cronlog {
         	$sth  = dbQuery($sql,
 				  ':domain_id',$this->domain_id, 
 				  ':cron_id',  $this->cron_id, 
-				  ':run_date', $this->run_date
+				  ':run_date', $run_date
 			);
 
  	       return $sth;
@@ -40,7 +40,7 @@ class cronlog {
 	public function check()
 	{
 
-		$run_date = empty($this->run_date) ? $today : $this->run_date;
+		$run_date = empty($this->run_date) ? date('Y-m-d') : $this->run_date;
 		$sql = "SELECT count(*) AS count 
                 FROM ".TB_PREFIX."cron_log 
                 WHERE cron_id   = :cron_id
@@ -49,7 +49,7 @@ class cronlog {
                 ";
         	$sth = dbQuery($sql,
 				 ':cron_id',  $this->cron_id, 
-				 ':run_date', $this->run_date, 
+				 ':run_date', $run_date, 
 				 ':domain_id',$this->domain_id
 			);
 

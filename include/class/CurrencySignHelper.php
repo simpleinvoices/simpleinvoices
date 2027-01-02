@@ -226,7 +226,8 @@ class CurrencySignHelper
 
         // Use ICU NumberFormatter when both locale and currency code are available
         if ($locale !== '' && $code !== '' && extension_loaded('intl')) {
-            $formatter = new \NumberFormatter($locale, \NumberFormatter::CURRENCY);
+            static $formatters = [];
+            $formatter = $formatters[$locale] ??= new \NumberFormatter($locale, \NumberFormatter::CURRENCY);
             $result = $formatter->formatCurrency((float) $amount, $code);
             if ($result === false) {
                 return self::fallbackFormat($amount, $sign, $position, $code, $showCode);

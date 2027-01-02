@@ -42,9 +42,7 @@ if ( $defaults['delete'] == 'N' ) {
 
 
 if ( ($_GET['stage'] == 2 ) AND ($_POST['doDelete'] == 'y') ) {
-	global $dbh;
-
-	$dbh->beginTransaction();
+	$transaction = si_begin();
 	$error = false;
 
     //delete line item taxes
@@ -65,8 +63,9 @@ if ( ($_GET['stage'] == 2 ) AND ($_POST['doDelete'] == 'y') ) {
 	//delete products from products table for total style
 	if ($invoice['type_id'] == 1) 
 	{
-		if ($error || ! delete('products','id',$invoiceItems['0']['product']['id'])) {
-			$error = true;
+		// Refused while a copy of this invoice still uses the product, which is fine.
+		if (! $error) {
+			delete('products','id',$invoiceItems['0']['product']['id']);
 		}
 	}
 
@@ -74,10 +73,7 @@ if ( ($_GET['stage'] == 2 ) AND ($_POST['doDelete'] == 'y') ) {
 	if ($error || ! delete('invoices','id',$invoice_id)) {
 		$error = true;
 	} 
-	if ($error) {
-		$dbh->rollBack();
-	} else {
-		$dbh->commit();
+	if (si_finish($transaction, ! $error)) {
 		dashboard_cache_clear((int) $auth_session->domain_id);
 	}
 	//TODO - what about the stuff in the products table for the total style invoices?

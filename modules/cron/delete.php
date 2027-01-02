@@ -7,11 +7,6 @@ checkLogin();
 		or die(htmlsafe(end($dbh->errorInfo())));
 	$saved = !empty($sth) ? "true" : "false";
 
-$invoices = new invoice();
-$invoices->sort='id';
-$invoice_all = $invoices->select_all('count');
-
-$bladeView -> assign('invoice_all',$invoice_all);
 $bladeView -> assign('saved',$saved);
 
 $bladeView -> assign('pageActive', 'cron');

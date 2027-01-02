@@ -27,17 +27,8 @@ if(isset($_GET['id'])) {
 	$invoiceobj = new invoice();
 	$invoice = $invoiceobj->select($master_invoice_id);
 } else {
-	$sql = "SELECT * FROM ".TB_PREFIX."invoices WHERE domain_id = :domain_id";
-/*
-	$sql = "SELECT iv.* FROM ".TB_PREFIX."invoices iv 
-				LEFT JOIN ".TB_PREFIX."preferences pr 
-					ON (pr.pref_id = iv.preference_id AND pr.domain_id = iv.domain_id)
-			WHERE pr.status = '1'";
-*/
-	$sth = dbQuery($sql, ':domain_id', domain_id::get());
-    $invoice = $sth->fetch();
-    #$sth = new invoice();
-    #$invoice = $sth->select_all();
+	// Only for the currency shown until an invoice is chosen
+	$invoice = dbQuery("SELECT * FROM ".TB_PREFIX."invoices WHERE domain_id = :domain_id ORDER BY id LIMIT 1", ':domain_id', domain_id::get())->fetch();
 }
 $customer = getCustomer($invoice['customer_id']);
 $biller = getBiller($invoice['biller_id']);
@@ -45,13 +36,6 @@ $preference = getPreference($invoice['preference_id']);
 $defaults = getSystemDefaults();
 $pt = getPaymentType($defaults['payment_type']);
 
-$invoices = new invoice();
-$invoices->sort='id';
-$invoices->having='money_owed';
-$invoices->having_and='real';
-$invoice_all = $invoices->select_all('count');
-
-$bladeView -> assign('invoice_all',$invoice_all);
 $paymentTypes = getActivePaymentTypes();
 
 $bladeView -> assign("paymentTypes",$paymentTypes);

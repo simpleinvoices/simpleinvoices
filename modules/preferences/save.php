@@ -120,7 +120,7 @@ VALUES
 	  ':status', $_POST['status'],
 	  ':locale', $_POST['locale'],
 	  ':language', $_POST['locale'],
-	  ':index_group', empty($_POST['index_group']) ? lastInsertId() : $_POST['index_group']  ,
+	  ':index_group', empty($_POST['index_group']) ? 0 : $_POST['index_group']  , // set below
 	  ':include_online_payment', $include_online_payment,
 	  ':enabled', $_POST['pref_enabled'],
 	  ':payment_term_id', $payment_term_id,
@@ -154,7 +154,6 @@ VALUES
                 ':domain_id', $auth_session->domain_id
             );
 		}
-		invoice_denorm::refreshAllForPreference($new_pref_id, $auth_session->domain_id);
         //$display_block = $LANG['save_preference_success'];
 	} ELSE {
 		$saved = false;
@@ -242,6 +241,7 @@ VALUES
 		  ':domain_id', $auth_session->domain_id))
 	    {
 			invoice_denorm::refreshAllForPreference((int)$_GET['id'], $auth_session->domain_id);
+			dashboard_cache_clear((int) $auth_session->domain_id);
 
 			$start_err = null;
 			$start_num = trim($_POST['set_starting_invoice_number'] ?? '');

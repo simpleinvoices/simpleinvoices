@@ -1,39 +1,28 @@
 <?php
 
 /*
-* Script: auto_complete_search.php
+* Script: process_ajax.php
 * 	Do the autocomplete of invoice id in the process payment page
 *
 * License:
 *	 GPL v2 or above
 */
 
-define("BROWSE","browse");
-//if this page has error with auth remove the above line and figure out how to do it right
+checkLogin();
 
-$domain_id = domain_id::get();
+$q = is_string($_GET['q'] ?? null) ? trim($_GET['q']) : '';
+if ($q === '') return;
 
-#$sql = "SELECT * FROM ".TB_PREFIX."invoices where domain_id = ".$domain_id;
-
-#global $dbh;
-#$sth = dbQuery($sql) or die(htmlsafe(end($dbh->errorInfo())));
-
-//$sql = "SELECT * FROM ".TB_PREFIX."invoices LIMIT $start, $limit";
 $invoice = new invoice();
-$sth = $invoice->select_all();
+$invoice->query = $q;
+$invoice->qtype = 'iv.index_id';
 
-$q = strtolower($_GET["q"]);
-if (!$q) return;
-
-while ($invoice = getInvoices($sth)) {
-
-	$invoiceType = getInvoiceType($invoice['type_id']);
-
-	if (strpos(strtolower($invoice['index_id']), $q) !== false) {
-		$invoice['id'] = htmlsafe($invoice['id']);
-		$invoice['total'] = htmlsafe(number_format($invoice['total'],2));
-		$invoice['paid'] = htmlsafe(number_format($invoice['paid'],2));
-		$invoice['owing'] = htmlsafe(number_format($invoice['owing'],2));
-		echo "$invoice['id']|<table><tr><td class='details_screen'></td><td>$invoice['index_name']</td><td  class='details_screen'>Total: </td><td>$invoice['total'] </td></tr><tr><td class='details_screen'>Biller: </td><td>$invoice['biller'] </td><td class='details_screen'>Paid: </td><td>$invoice['paid'] </td></tr><tr><td class='details_screen'>Customer: </td><td>$invoice['customer'] </td><td class='details_screen'>Owing: </td><td><u>$invoice['owing']</u></td></tr></table>\n";
-	}
+foreach ($invoice->select_all('', 'DESC', 50)->fetchAll() as $row) {
+	$row = array_map('htmlsafe', array_merge($row, [
+		'total' => number_format($row['invoice_total'], 2),
+		'paid'  => number_format($row['INV_PAID'], 2),
+		'owing' => number_format($row['owing'], 2),
+	]));
+	echo "{$row['id']}|<table><tr><td class='details_screen'></td><td>{$row['index_name']}</td><td  class='details_screen'>Total: </td><td>{$row['total']} </td></tr><tr><td class='details_screen'>Biller: </td><td>{$row['biller']} </td><td class='details_screen'>Paid: </td><td>{$row['paid']} </td></tr><tr><td class='details_screen'>Customer: </td><td>{$row['customer']} </td><td class='details_screen'>Owing: </td><td><u>{$row['owing']}</u></td></tr></table>\n";
 }
+exit;

@@ -186,6 +186,16 @@ function upgrade_test(callable $check): void
     }
 }
 
+/** The current session's next request, for running it alongside others. */
+function http_handle(string $query, array $post): CurlHandle
+{
+    $curl = http('module=options&view=help')[2];
+    curl_setopt_array($curl, [
+        CURLOPT_URL => "http://localhost/index.php?$query", CURLOPT_POST => true, CURLOPT_POSTFIELDS => http_build_query($post),
+    ]);
+    return $curl;
+}
+
 /** Small HTTP client that keeps the session cookie between requests. */
 function http(string $query, ?array $post = null, bool $reset = false, array $headers = [], ?string $json = null): array
 {
@@ -208,7 +218,7 @@ function http(string $query, ?array $post = null, bool $reset = false, array $he
         curl_setopt($curl, CURLOPT_POSTFIELDS, $json === 'multipart' ? $post : ($json ?? http_build_query($post)));
     }
     $body = curl_exec($curl);
-    return [(int) curl_getinfo($curl, CURLINFO_RESPONSE_CODE), $body === false ? curl_error($curl) : $body];
+    return [(int) curl_getinfo($curl, CURLINFO_RESPONSE_CODE), $body === false ? curl_error($curl) : $body, $curl];
 }
 
 /** The newest email in Mailpit that matches a search. */
@@ -504,6 +514,108 @@ function logo_test(PDO $pdo, int $invoice, callable $check): void
     }
 }
 
+/** Totals, numbering, recurring invoices, lists and reports. */
+function billing_test(PDO $pdo, int $invoice, callable $check): void
+{
+    require_once 'include/class/cron.php';
+    require_once 'include/class/siLocal.php';
+    $value = fn (string $sql) => $pdo->query($sql)->fetchColumn();
+    $newest = fn () => (int) $value('SELECT MAX(id) FROM si_invoices');
+    $totals = fn (int $id) => array_map(floatval(...), $pdo->query("SELECT denorm_invoice_total, denorm_amount_owing,
+        (SELECT SUM(total) FROM si_invoice_items WHERE invoice_id = $id) FROM si_invoices WHERE id = $id")->fetch(PDO::FETCH_NUM));
+    $right = fn (array $t) => $t[0] > 0 && $t[0] === $t[1] && $t[0] === $t[2];
+    $first = $pdo->query("SELECT * FROM si_invoices WHERE id = $invoice")->fetch(PDO::FETCH_ASSOC);
+    $customer = (int) $first['customer_id'];
+
+    $numbers = array_map(fn ($n) => siLocal::number_clean($n), ['100', '140.500', '100.00', '0', '0.25']);
+    $check('trailing zeros', $numbers === ['100', '140.5', '100', '0', '.25'] ? null : implode(', ', $numbers));
+
+    $dates = [
+        ['2026-01-31', '2026-02-28', 'month', 1, true], ['2026-01-31', '2026-03-28', 'month', 1, false],
+        ['2026-01-31', '2026-03-31', 'month', 1, true], ['2026-01-15', '2026-02-15', 'month', 2, false],
+        ['2024-02-29', '2027-02-28', 'year', 1, true], ['2024-01-01', '2026-09-28', 'week', 1, true],
+        ['2024-01-01', '2026-09-29', 'week', 1, false], ['2024-01-01', '2026-09-28', 'day', 3, false],
+    ];
+    $bad = array_filter($dates, fn ($d) => cron::is_due(...array_slice($d, 0, 4)) !== $d[4]);
+    $check('recurring dates', $bad ? json_encode(array_values($bad)) : null);
+
+    $term = (int) $value('SELECT MAX(term_id) FROM si_payment_terms WHERE domain_id = 1');
+    $pdo->exec("UPDATE si_invoices SET payment_term_id = $term WHERE id = $invoice");
+    [$status, $body] = http("module=invoices&view=duplicate&id=$invoice");
+    $copy = $newest();
+    $due = $value("SELECT due_date FROM si_invoices WHERE id = $copy");
+    $check('duplicate has its total and due date', page_error($status, $body) ?? ($copy > $invoice && $right($totals($copy)) && $due ? null : json_encode([$totals($copy), $due])));
+
+    // A weekly schedule that is 1,001 days old, and one whose last day is today.
+    $pdo->exec('DELETE FROM si_cron');
+    $add = $pdo->prepare("INSERT INTO si_cron (domain_id, invoice_id, start_date, end_date, recurrence, recurrence_type, email_biller, email_customer) VALUES (1, $invoice, ?, ?, 1, ?, 0, 0)");
+    $add->execute([date('Y-m-d', strtotime('-1001 days')), date('Y-m-d', strtotime('+1 year')), 'week']);
+    $add->execute([date('Y-m-d'), date('Y-m-d'), 'day']);
+    http('module=api&view=cron');
+    [$status, $body] = http('module=api&view=cron');
+    $made = $newest() - $copy;
+    $check('old and last-day schedules run once', page_error($status, $body) ?? ($made === 2 ? null : "$made invoices, expected 2"));
+    $check('recurring invoice has its total', $right($totals($newest())) ? null : json_encode($totals($newest())));
+    $pdo->exec('DELETE FROM si_cron');
+
+    // Separate logins, because requests that share a session wait for each other.
+    $before = $newest();
+    $multi = curl_multi_init();
+    $form = ['action' => 'insert', 'type' => '2', 'biller_id' => $first['biller_id'], 'customer_id' => $customer,
+        'preference_id' => $first['preference_id'], 'date' => date('Y-m-d'), 'note' => '', 'max_items' => '0', 'quantity0' => '1',
+        'products0' => $value("SELECT product_id FROM si_invoice_items WHERE invoice_id = $invoice"), 'description0' => '', 'unit_price0' => '5',
+        'customField1' => '', 'customField2' => '', 'customField3' => '', 'customField4' => ''];
+    for ($i = 0; $i < 6; $i++) {
+        log_in('demo@simpleinvoices.org', 'demo');
+        curl_multi_add_handle($multi, $handles[] = http_handle('module=invoices&view=save', $form));
+    }
+    do {
+        curl_multi_exec($multi, $running);
+        curl_multi_select($multi, 0.1);
+    } while ($running);
+    $numbers = $pdo->query("SELECT index_id FROM si_invoices WHERE id > $before")->fetchAll(PDO::FETCH_COLUMN);
+    $check('six invoices saved at once get their own numbers', count($numbers) === 6 && count(array_unique($numbers)) === 6 ? failed_query() : implode(', ', $numbers));
+
+    log_in('demo@simpleinvoices.org', 'demo');
+    for ($i = 0; $i < 20; $i++) {
+        http("module=invoices&view=duplicate&id=$invoice");
+    }
+    $count = (int) $value('SELECT COUNT(*) FROM si_invoices');
+    clear_data_cache();
+    [$status, $body] = http('module=reports&view=report_invoice_profit', ['submit' => '1', 'filter_by_date' => 'yes', 'start_date' => '2000-01-01', 'end_date' => date('Y-m-d')]);
+    $rows = substr_count($body, '<tr');
+    $check('profit report lists more than 25 invoices', page_error($status, $body) ?? ($rows >= $count ? null : "$rows rows for $count invoices"));
+
+    $fields = $pdo->query("SELECT * FROM si_customers WHERE id = $customer")->fetch(PDO::FETCH_ASSOC);
+    [$status, $body] = http("module=customers&view=save&id=$customer", ['op' => 'edit_customer', 'save_customer' => '1', 'name' => 'Renamed Ltd'] + $fields);
+    $name = $value("SELECT denorm_customer_name FROM si_invoices WHERE id = $invoice");
+    $check('renamed customer on old invoices', page_error($status, $body) ?? ($name === 'Renamed Ltd' ? null : "it still says $name"));
+
+    clear_data_cache();
+    foreach (['invoices' => 'c.name', 'customers' => 'c.name'] as $module => $field) {
+        [$status, $body] = http("module=$module&view=xml&qtype=$field&query=renamed");
+        $check("search $module in lower case", page_error($status, $body) ?? (preg_match("/<row id='\d+'/", $body) ? null : 'nothing found'));
+    }
+
+    // A draft and a paid invoice
+    $pdo->exec("UPDATE si_invoices SET denorm_preference_status = 0, denorm_amount_owing = 0 WHERE id = $copy");
+    clear_data_cache();
+    [$status, $body] = http('module=invoices&view=xml&having=paid&rp=100');
+    $check('paid filter leaves out drafts', page_error($status, $body) ?? (str_contains($body, "<row id='$copy'") ? 'the draft is listed' : null));
+    $pdo->exec("UPDATE si_invoices SET denorm_preference_status = 1 WHERE id = $copy");
+    clear_data_cache();
+    foreach (['amount', 'aging'] as $report) {
+        [$status, $body] = http("module=reports&view=report_debtors_by_$report");
+        $check("debtors by $report lists only debts", page_error($status, $body) ?? (str_contains($body, "id=$copy\"") || str_contains($body, "id=$copy&") ? 'a paid invoice is listed' : null));
+    }
+
+    [$status, $body] = http('module=payments&view=invoice_search_ajax&owing=1&q=renamed');
+    $found = json_decode($body, true);
+    $check('invoice search box', page_error($status, $body) ?? (is_int($found[0]['id'] ?? null) && (float) $found[0]['owing'] > 0 && !in_array($copy, array_column($found, 'id'), true) ? null : substr($body, 0, 200)));
+    [$status, $body] = http('module=invoices&view=search', ['biller' => '', 'customer' => 'renamed']);
+    $check('invoice search page', page_error($status, $body) ?? (str_contains($body, 'Renamed Ltd') ? null : 'nothing found'));
+}
+
 function smoke_test(string $db, bool $upgrade): int
 {
     $failed = 0;
@@ -690,6 +802,7 @@ function smoke_test(string $db, bool $upgrade): int
     [$status, $body] = http("module=export&view=invoice&id=$invoice&format=pdf");
     $check('invoice PDF', page_error($status, $body) ?? (str_starts_with($body, '%PDF') ? null : 'not a PDF: ' . substr(trim(strip_tags($body)), 0, 150)));
 
+    billing_test($pdo, $invoice, $check);
     security_test($pdo, $invoice, $check);
     payment_notice_test($pdo, $invoice, $check);
     if ($upgrade) {

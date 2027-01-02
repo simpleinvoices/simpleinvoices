@@ -171,7 +171,8 @@ CREATE TABLE IF NOT EXISTS `si_index` (
   `node` varchar(255) NOT NULL,
   `sub_node` varchar(255) DEFAULT NULL,
   `sub_node_2` varchar(255) DEFAULT NULL,
-  `domain_id` int(11) NOT NULL
+  `domain_id` int(11) NOT NULL,
+  KEY `si_index_lookup` (`domain_id`, `node`(20), `sub_node`(20))
 ) ENGINE=MyISAM;
 
 INSERT INTO `si_index` (`id`, `node`, `sub_node`, `sub_node_2`, `domain_id`) VALUES
@@ -185,7 +186,8 @@ CREATE TABLE IF NOT EXISTS `si_inventory` (
   `cost` decimal(25,6) DEFAULT NULL,
   `date` date NOT NULL,
   `note` text,
-  PRIMARY KEY (`domain_id`,`id`)
+  PRIMARY KEY (`domain_id`,`id`),
+  KEY `si_invt_dom_product` (`domain_id`, `product_id`)
 ) ENGINE=MyISAM;
 
 CREATE TABLE IF NOT EXISTS `si_invoice_item_tax` (
@@ -221,7 +223,8 @@ CREATE TABLE IF NOT EXISTS `si_invoice_items` (
   PRIMARY KEY (`id`),
   KEY `invoice_id` (`invoice_id`),
   KEY `DomainInv` (`invoice_id`, `domain_id`),
-  KEY `si_ii_dom_invoice` (`domain_id`, `invoice_id`)
+  KEY `si_ii_dom_invoice` (`domain_id`, `invoice_id`),
+  KEY `si_ii_dom_product` (`domain_id`, `product_id`, `invoice_id`, `quantity`)
 ) ENGINE=MyISAM;
 
 INSERT INTO `si_invoice_items` (`id`, `invoice_id`, `domain_id`, `quantity`, `product_id`, `unit_price`, `tax_amount`, `gross_total`, `description`, `total`) VALUES
@@ -304,6 +307,7 @@ CREATE TABLE IF NOT EXISTS `si_invoices` (
   KEY `si_inv_dom_cust` (`domain_id`, `customer_id`),
   KEY `si_inv_dom_biller` (`domain_id`, `biller_id`),
   KEY `si_inv_dom_idxid` (`domain_id`, `index_id`),
+  KEY `si_inv_dom_date` (`domain_id`, `date`),
   KEY `si_inv_dom_pstat_owing` (`domain_id`, `denorm_preference_status`, `denorm_amount_owing`)
 ) ENGINE=MyISAM;
 

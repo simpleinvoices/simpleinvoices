@@ -70,7 +70,6 @@ if ( $op === 'insert_biller') {
 	
 	if (insertBiller()) {
  		$saved = true;
- 		invoice_denorm::refreshAllForBiller((int) lastInsertId());
  	}
 }
 
@@ -78,6 +77,7 @@ if ($op === 'edit_biller' ) {
 	if (isset($_POST['save_biller']) && updateBiller()) {
 		$saved = true;
 		invoice_denorm::refreshAllForBiller((int) $_GET['id']);
+		dashboard_cache_clear((int) $auth_session->domain_id);
 	}
 }
 

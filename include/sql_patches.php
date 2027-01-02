@@ -3284,3 +3284,7 @@ PRIMARY KEY ( `domain_id`, `id` )
     $patch['386']['name'] = "si_invoices: finish earlier upgrades (date default, InnoDB, indexes) and fill in missing currencies";
     $patch['386']['patch'] = "PHP: si_patch386_repair_invoices()";
     $patch['386']['date'] = "20270101";
+
+    $patch['387']['name'] = "Add indexes for large databases and correct the totals of recurring invoices";
+    $patch['387']['patch'] = "PHP: si_patch387_indexes_and_totals()";
+    $patch['387']['date'] = "20270102";

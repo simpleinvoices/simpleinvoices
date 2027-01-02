@@ -19,10 +19,6 @@ if ($_POST['op'] =='edit' AND !empty($_POST['product_id']))
 	$saved = !empty($result) ? "true" : "false";
 }      
 
-$invoices = new invoice();
-$invoices->sort='id';
-$invoice_all = $invoices->select_all('count');
-
 $get_inventory = new inventory();
 $get_inventory->id = (int)$_GET['id'];
 $inventory = $get_inventory->select();

@@ -135,6 +135,7 @@ CREATE TABLE IF NOT EXISTS si_index (
   sub_node_2 VARCHAR(255) DEFAULT NULL,
   domain_id  INTEGER NOT NULL
 );
+CREATE INDEX IF NOT EXISTS si_index_lookup ON si_index (domain_id, node, sub_node);
 
 CREATE TABLE IF NOT EXISTS si_inventory (
   id         SERIAL,
@@ -146,6 +147,7 @@ CREATE TABLE IF NOT EXISTS si_inventory (
   note       TEXT,
   PRIMARY KEY (domain_id, id)
 );
+CREATE INDEX IF NOT EXISTS si_invt_dom_product ON si_inventory (domain_id, product_id);
 
 CREATE TABLE IF NOT EXISTS si_invoice_item_tax (
   id              SERIAL,
@@ -175,6 +177,7 @@ CREATE TABLE IF NOT EXISTS si_invoice_items (
 CREATE INDEX IF NOT EXISTS si_invoice_items_invoice_id ON si_invoice_items (invoice_id);
 CREATE INDEX IF NOT EXISTS si_invoice_items_domain_inv ON si_invoice_items (invoice_id, domain_id);
 CREATE INDEX IF NOT EXISTS si_ii_dom_invoice ON si_invoice_items (domain_id, invoice_id);
+CREATE INDEX IF NOT EXISTS si_ii_dom_product ON si_invoice_items (domain_id, product_id, invoice_id, quantity);
 
 CREATE TABLE IF NOT EXISTS si_invoice_type (
   inv_ty_id          SERIAL,
@@ -234,6 +237,7 @@ CREATE INDEX IF NOT EXISTS si_inv_dom_pref_date ON si_invoices (domain_id, prefe
 CREATE INDEX IF NOT EXISTS si_inv_dom_cust ON si_invoices (domain_id, customer_id);
 CREATE INDEX IF NOT EXISTS si_inv_dom_biller ON si_invoices (domain_id, biller_id);
 CREATE INDEX IF NOT EXISTS si_inv_dom_idxid ON si_invoices (domain_id, index_id);
+CREATE INDEX IF NOT EXISTS si_inv_dom_date ON si_invoices (domain_id, date);
 CREATE INDEX IF NOT EXISTS si_inv_dom_pstat_owing ON si_invoices (domain_id, denorm_preference_status, denorm_amount_owing);
 
 CREATE TABLE IF NOT EXISTS si_log (

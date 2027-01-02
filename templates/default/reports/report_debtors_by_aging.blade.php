@@ -60,12 +60,13 @@
 				<i class="ti ti-clock me-1"></i>{{ $LANG['aging'] ?? '' }}: {{ $period['name'] ?? $bucket }}
 			</span>
 			<span class="text-secondary small">
-				{{ count($period['invoices'] ?? []) }} {{ $LANG['invoices'] ?? '' }}
+				{{ $period['count'] ?? 0 }} {{ $LANG['invoices'] ?? '' }}
 				&mdash; {{ $LANG['total'] ?? '' }}: <strong>{{ siLocal::number($period['sum_total'] ?? 0) ?: '-' }}</strong>
 			</span>
 		</div>
 	</div>
 
+	@if(!empty($period['invoices']))
 	<div class="table-responsive">
 		<table class="table table-sm table-vcenter table-hover card-table mb-0">
 			<thead>
@@ -107,7 +108,9 @@
 			</tfoot>
 		</table>
 	</div>
+	@endif
 	@endforeach
+	@include('templates.default.reports.pager', ['report_view' => 'report_debtors_by_aging'])
 
 	@if(empty($data))
 	<div class="card-body text-center text-secondary py-5">

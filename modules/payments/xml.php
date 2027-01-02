@@ -57,7 +57,7 @@ function sql($type = '', $dir, $sort, $rp, $page)
 	$qtype = $_REQUEST['qtype'] ?? null;
 	if (! (empty($qtype) || empty($query))) {
 		if (isset($search_map[$qtype])) {
-			$where = ' AND ' . $search_map[$qtype] . ' LIKE :query ';
+			$where = ' AND ' . si_sql_search($search_map[$qtype]) . ' ';
 		} else {
 			$qtype = null;
 			$query = null;

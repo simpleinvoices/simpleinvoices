@@ -11,208 +11,169 @@ class invoice_denorm
      */
     public static function refreshForInvoice(int $invoiceId, $domainId = null): void
     {
-        $domainId = domain_id::get($domainId);
-        if ($invoiceId < 1) {
-            return;
+        if ($invoiceId > 0) {
+            self::refresh('id', $invoiceId, $domainId, true);
         }
-
-        $sqlInv = 'SELECT id, index_id, biller_id, customer_id, preference_id, type_id, date, currency_id
-            FROM ' . TB_PREFIX . 'invoices
-            WHERE id = :id AND domain_id = :domain_id';
-        $sth = dbQuery($sqlInv, ':id', $invoiceId, ':domain_id', $domainId);
-        $inv = $sth->fetch(PDO::FETCH_ASSOC);
-        if (!$inv) {
-            return;
-        }
-
-        $sqlItems = 'SELECT COALESCE(SUM(total), 0) AS s FROM ' . TB_PREFIX . 'invoice_items
-            WHERE invoice_id = :id AND domain_id = :domain_id';
-        $total = (float) (dbQuery($sqlItems, ':id', $invoiceId, ':domain_id', $domainId)->fetch(PDO::FETCH_ASSOC)['s'] ?? 0);
-
-        $sqlPay = 'SELECT COALESCE(SUM(ac_amount), 0) AS s FROM ' . TB_PREFIX . 'payment
-            WHERE ac_inv_id = :id AND domain_id = :domain_id';
-        $paid = (float) (dbQuery($sqlPay, ':id', $invoiceId, ':domain_id', $domainId)->fetch(PDO::FETCH_ASSOC)['s'] ?? 0);
-
-        $owing = $total - $paid;
-
-        $billerName = '';
-        $billerPrefix = '';
-        $sqlB = 'SELECT name, biller_invoice_prefix FROM ' . TB_PREFIX . 'biller WHERE id = :id AND domain_id = :domain_id';
-        $rb = dbQuery($sqlB, ':id', $inv['biller_id'], ':domain_id', $domainId)->fetch(PDO::FETCH_ASSOC);
-        if ($rb) {
-            $billerName = (string) $rb['name'];
-            $billerPrefix = $rb['biller_invoice_prefix'] ?? '';
-        }
-
-        $custName = '';
-        $sqlC = 'SELECT name FROM ' . TB_PREFIX . 'customers WHERE id = :id AND domain_id = :domain_id';
-        $rc = dbQuery($sqlC, ':id', $inv['customer_id'], ':domain_id', $domainId)->fetch(PDO::FETCH_ASSOC);
-        if ($rc) {
-            $custName = (string) $rc['name'];
-        }
-
-        $prefDesc = '';
-        $prefWording = '';
-        $prefStatus = 0;
-        $sqlP = 'SELECT pref_description, pref_inv_wording, status, locale, pref_invoice_id_prefix, pref_invoice_id_format FROM ' . TB_PREFIX . 'preferences
-            WHERE pref_id = :pid AND domain_id = :domain_id';
-        $rp = dbQuery($sqlP, ':pid', $inv['preference_id'], ':domain_id', $domainId)->fetch(PDO::FETCH_ASSOC);
-        if ($rp) {
-            $prefDesc = (string) $rp['pref_description'];
-            $prefWording = (string) $rp['pref_inv_wording'];
-            $prefStatus = (int) $rp['status'];
-        }
-
-        $prefPrefix = $rp['pref_invoice_id_prefix'] ?? '';
-        $format = $rp['pref_invoice_id_format'] ?? '';
-        $formattedId = $format !== '' ? sprintf($format, (int)$inv['index_id']) : (string)$inv['index_id'];
-        $indexName = trim($prefWording . ' ' . $billerPrefix . $prefPrefix . $formattedId);
-        $index = trim($billerPrefix . $prefPrefix . $formattedId);
-
-        $currencyCode = '';
-        $currencyLocale = '';
-        $currencySign = '';
-        if (!empty($inv['currency_id'])) {
-            $sqlCur = 'SELECT currency_code, currency_sign FROM ' . TB_PREFIX . 'currency WHERE id = :cid AND domain_id = :domain_id';
-            $rcCur = dbQuery($sqlCur, ':cid', $inv['currency_id'], ':domain_id', $domainId)->fetch(PDO::FETCH_ASSOC);
-            if ($rcCur) {
-                $currencyCode = (string) ($rcCur['currency_code'] ?? '');
-                $currencySign = (string) ($rcCur['currency_sign'] ?? '');
-            }
-        }
-        if ($rp['locale'] ?? '') {
-            $currencyLocale = (string) $rp['locale'];
-        }
-
-        $setClauses = [
-            'denorm_invoice_total = :tot',
-            'denorm_amount_paid = :paid',
-            'denorm_amount_owing = :owing',
-            'denorm_biller_name = :bname',
-            'denorm_customer_name = :cname',
-            'denorm_index_name = :iname',
-            'denorm_index_id = :indexval',
-            'denorm_preference_description = :pdesc',
-            'denorm_preference_status = :pstat',
-            'denorm_currency_locale = :clocale',
-        ];
-        $flatParams = [
-            ':tot', $total,
-            ':paid', $paid,
-            ':owing', $owing,
-            ':bname', $billerName,
-            ':cname', $custName,
-            ':iname', $indexName,
-            ':indexval', $index,
-            ':pdesc', $prefDesc,
-            ':pstat', $prefStatus,
-            ':clocale', $currencyLocale,
-            ':id', $invoiceId,
-            ':domain_id', $domainId,
-        ];
-
-        if ($currencySign !== '' && $currencyCode !== '') {
-            $setClauses[] = 'currency_sign = :csign';
-            $setClauses[] = 'denorm_currency_code = :ccode';
-            $flatParams[] = ':csign';
-            $flatParams[] = $currencySign;
-            $flatParams[] = ':ccode';
-            $flatParams[] = $currencyCode;
-        }
-
-        $sqlUp = 'UPDATE ' . TB_PREFIX . 'invoices SET ' . implode(', ', $setClauses)
-            . ' WHERE id = :id AND domain_id = :domain_id';
-        dbQuery($sqlUp, ...$flatParams);
-
-        self::syncPaymentDenormForInvoice($invoiceId, $domainId);
     }
 
-    /**
-     * Copy display denorm fields from invoice onto all payment rows for that invoice.
-     */
-    public static function syncPaymentDenormForInvoice(int $invoiceId, $domainId = null): void
-    {
-        $domainId = domain_id::get($domainId);
-        global $db_server;
-
-        if ($db_server === 'mysql') {
-            $sql = 'UPDATE ' . TB_PREFIX . 'payment p
-                INNER JOIN ' . TB_PREFIX . 'invoices iv
-                    ON (p.ac_inv_id = iv.id AND p.domain_id = iv.domain_id)
-                SET p.denorm_invoice_index_name = iv.denorm_index_name,
-                    p.denorm_biller_name = iv.denorm_biller_name,
-                    p.denorm_customer_name = iv.denorm_customer_name,
-                    p.denorm_currency_sign = COALESCE(iv.currency_sign, \'\'),
-                    p.denorm_currency_code = COALESCE(iv.denorm_currency_code, \'\'),
-                    p.denorm_currency_locale = COALESCE(iv.denorm_currency_locale, \'\')
-                WHERE p.ac_inv_id = :iid AND p.domain_id = :domain_id';
-        } elseif ($db_server === 'pgsql') {
-            $sql = 'UPDATE ' . TB_PREFIX . 'payment p SET
-                    denorm_invoice_index_name = iv.denorm_index_name,
-                    denorm_biller_name = iv.denorm_biller_name,
-                    denorm_customer_name = iv.denorm_customer_name,
-                    denorm_currency_sign = COALESCE(iv.currency_sign, \'\'),
-                    denorm_currency_code = COALESCE(iv.denorm_currency_code, \'\'),
-                    denorm_currency_locale = COALESCE(iv.denorm_currency_locale, \'\')
-                FROM ' . TB_PREFIX . 'invoices iv
-                WHERE p.ac_inv_id = iv.id AND p.domain_id = iv.domain_id
-                AND p.ac_inv_id = :iid AND p.domain_id = :domain_id';
-        } else {
-            $sql = 'UPDATE ' . TB_PREFIX . 'payment AS p SET
-                denorm_invoice_index_name = (SELECT iv.denorm_index_name FROM ' . TB_PREFIX . 'invoices iv
-                    WHERE iv.id = p.ac_inv_id AND iv.domain_id = p.domain_id),
-                denorm_biller_name = (SELECT iv.denorm_biller_name FROM ' . TB_PREFIX . 'invoices iv
-                    WHERE iv.id = p.ac_inv_id AND iv.domain_id = p.domain_id),
-                denorm_customer_name = (SELECT iv.denorm_customer_name FROM ' . TB_PREFIX . 'invoices iv
-                    WHERE iv.id = p.ac_inv_id AND iv.domain_id = p.domain_id),
-                denorm_currency_sign = COALESCE((SELECT iv.currency_sign FROM ' . TB_PREFIX . 'invoices iv
-                    WHERE iv.id = p.ac_inv_id AND iv.domain_id = p.domain_id), \'\'),
-                denorm_currency_code = COALESCE((SELECT iv.denorm_currency_code FROM ' . TB_PREFIX . 'invoices iv
-                    WHERE iv.id = p.ac_inv_id AND iv.domain_id = p.domain_id), \'\'),
-                denorm_currency_locale = COALESCE((SELECT iv.denorm_currency_locale FROM ' . TB_PREFIX . 'invoices iv
-                    WHERE iv.id = p.ac_inv_id AND iv.domain_id = p.domain_id), \'\')
-                WHERE p.ac_inv_id = :iid AND p.domain_id = :domain_id';
-        }
-        dbQuery($sql, ':iid', $invoiceId, ':domain_id', $domainId);
-    }
-
+    /** Update the biller's name and number prefix on all of its invoices. */
     public static function refreshAllForBiller(int $billerId, $domainId = null): void
     {
-        $domainId = domain_id::get($domainId);
-        $sth = dbQuery(
-            'SELECT id FROM ' . TB_PREFIX . 'invoices WHERE biller_id = :b AND domain_id = :d',
-            ':b', $billerId,
-            ':d', $domainId
-        );
-        while ($row = $sth->fetch(PDO::FETCH_ASSOC)) {
-            self::refreshForInvoice((int) $row['id'], $domainId);
-        }
+        self::refresh('biller_id', $billerId, $domainId, false);
     }
 
     public static function refreshAllForCustomer(int $customerId, $domainId = null): void
     {
-        $domainId = domain_id::get($domainId);
-        $sth = dbQuery(
-            'SELECT id FROM ' . TB_PREFIX . 'invoices WHERE customer_id = :c AND domain_id = :d',
-            ':c', $customerId,
-            ':d', $domainId
-        );
-        while ($row = $sth->fetch(PDO::FETCH_ASSOC)) {
-            self::refreshForInvoice((int) $row['id'], $domainId);
-        }
+        self::refresh('customer_id', $customerId, $domainId, false);
     }
 
     public static function refreshAllForPreference(int $prefId, $domainId = null): void
     {
+        self::refresh('preference_id', $prefId, $domainId, false);
+    }
+
+    public static function rebuildDomain($domainId = null): void
+    {
         $domainId = domain_id::get($domainId);
-        $sth = dbQuery(
-            'SELECT id FROM ' . TB_PREFIX . 'invoices WHERE preference_id = :p AND domain_id = :d',
-            ':p', $prefId,
-            ':d', $domainId
-        );
-        while ($row = $sth->fetch(PDO::FETCH_ASSOC)) {
-            self::refreshForInvoice((int) $row['id'], $domainId);
+        self::refresh('domain_id', $domainId, $domainId, true);
+    }
+
+    /**
+     * Refresh every invoice where $column = $value, with one set of queries however many there are.
+     *
+     * @param string $column trusted column name of si_invoices
+     */
+    private static function refresh(string $column, $value, $domainId, bool $totals): void
+    {
+        $domainId = domain_id::get($domainId);
+        $t = TB_PREFIX . 'invoices';
+        $where = "domain_id = :domain_id AND $column = :value";
+        $binds = [':domain_id', $domainId, ':value', $value];
+
+        $prefIds = dbQuery("SELECT DISTINCT preference_id FROM $t WHERE $where", ...$binds)->fetchAll(PDO::FETCH_COLUMN);
+        if (!$prefIds) {
+            return;
         }
+
+        if ($totals) {
+            dbQuery("UPDATE $t SET
+                    denorm_invoice_total = COALESCE((SELECT SUM(ii.total) FROM " . TB_PREFIX . "invoice_items ii
+                        WHERE ii.invoice_id = $t.id AND ii.domain_id = $t.domain_id), 0),
+                    denorm_amount_paid = COALESCE((SELECT SUM(ap.ac_amount) FROM " . TB_PREFIX . "payment ap
+                        WHERE ap.ac_inv_id = $t.id AND ap.domain_id = $t.domain_id), 0)
+                WHERE $where", ...$binds);
+            dbQuery("UPDATE $t SET denorm_amount_owing = ROUND(denorm_invoice_total - denorm_amount_paid, 6) WHERE $where", ...$binds);
+        }
+
+        foreach ($prefIds as $prefId) {
+            self::refreshNames("$where AND preference_id = :pref", [...$binds, ':pref', $prefId], $prefId, $domainId);
+        }
+
+        self::syncPayments($column, $value, $domainId);
+    }
+
+    /** Names, number, status and currency of invoices that share a preference. */
+    private static function refreshNames(string $where, array $binds, $prefId, $domainId): void
+    {
+        global $db_server;
+        $t = TB_PREFIX . 'invoices';
+        $pref = dbQuery('SELECT pref_description, pref_inv_wording, status, locale, pref_invoice_id_prefix, pref_invoice_id_format
+            FROM ' . TB_PREFIX . 'preferences WHERE pref_id = :pid AND domain_id = :domain_id',
+            ':pid', $prefId, ':domain_id', $domainId)->fetch(PDO::FETCH_ASSOC) ?: [];
+
+        $format = (string) ($pref['pref_invoice_id_format'] ?? '');
+        $number = $db_server === 'mysql' ? 'CAST(index_id AS CHAR)' : 'CAST(index_id AS TEXT)';
+        if (preg_match('/^%0(\d{1,2})d$/', $format, $m)) {
+            $n = (int) $m[1];
+            $number = $db_server === 'sqlite'
+                ? "printf('%0{$n}d', index_id)"
+                : "CASE WHEN LENGTH($number) >= $n THEN $number ELSE LPAD($number, $n, '0') END";
+        } elseif ($format !== '' && !str_contains($where, ':one')) {
+            // Only PHP can apply any other format, so do these one at a time.
+            foreach (dbQuery("SELECT id FROM $t WHERE $where", ...$binds)->fetchAll(PDO::FETCH_COLUMN) as $id) {
+                self::refreshNames("$where AND id = :one", [...$binds, ':one', $id], $prefId, $domainId);
+            }
+            return;
+        } elseif ($format !== '') {
+            $indexId = (int) dbQuery("SELECT index_id FROM $t WHERE $where", ...$binds)->fetchColumn();
+            try {
+                $formatted = sprintf($format, $indexId);
+            } catch (ValueError | ArgumentCountError $e) {
+                $formatted = (string) $indexId;
+            }
+            $number = ':number';
+            array_push($binds, ':number', $formatted);
+        }
+
+        $lookup = fn (string $table, string $field, string $key) =>
+            '(SELECT x.' . $field . ' FROM ' . TB_PREFIX . "$table x WHERE x.id = $t.$key AND x.domain_id = $t.domain_id)";
+        $concat = fn (string ...$parts) => $db_server === 'mysql' ? 'CONCAT(' . implode(', ', $parts) . ')' : implode(' || ', $parts);
+        $prefix = 'COALESCE(' . $lookup('biller', 'biller_invoice_prefix', 'biller_id') . ", '')";
+        // A currency without a sign or code leaves what the invoice already shows.
+        $currency = fn (string $field) => "(SELECT cur.$field FROM " . TB_PREFIX . "currency cur
+            WHERE cur.id = $t.currency_id AND cur.domain_id = $t.domain_id AND cur.currency_sign <> '' AND cur.currency_code <> '')";
+
+        $indexBinds = $number === ':number' ? [':number2', end($binds)] : [];
+        $number2 = $number === ':number' ? ':number2' : $number;
+
+        dbQuery("UPDATE $t SET
+                denorm_biller_name = COALESCE(" . $lookup('biller', 'name', 'biller_id') . ", ''),
+                denorm_customer_name = COALESCE(" . $lookup('customers', 'name', 'customer_id') . ", ''),
+                denorm_index_name = TRIM(" . $concat(':wording', "' '", $prefix, ':prefix1', $number) . "),
+                denorm_index_id = TRIM(" . $concat($prefix, ':prefix2', $number2) . "),
+                denorm_preference_description = :pdesc,
+                denorm_preference_status = :pstat,
+                denorm_currency_locale = :locale,
+                currency_sign = COALESCE(" . $currency('currency_sign') . ", currency_sign),
+                denorm_currency_code = COALESCE(" . $currency('currency_code') . ", denorm_currency_code)
+            WHERE $where",
+            ':wording', (string) ($pref['pref_inv_wording'] ?? ''),
+            ':prefix1', (string) ($pref['pref_invoice_id_prefix'] ?? ''),
+            ':prefix2', (string) ($pref['pref_invoice_id_prefix'] ?? ''),
+            ':pdesc', (string) ($pref['pref_description'] ?? ''),
+            ':pstat', (int) ($pref['status'] ?? 0),
+            ':locale', (string) ($pref['locale'] ?? ''),
+            ...$binds, ...$indexBinds
+        );
+    }
+
+    /**
+     * Copy display denorm fields from invoices onto their payments.
+     */
+    private static function syncPayments(string $column, $value, $domainId): void
+    {
+        global $db_server;
+        $fields = [
+            'denorm_invoice_index_name' => 'iv.denorm_index_name',
+            'denorm_biller_name'        => 'iv.denorm_biller_name',
+            'denorm_customer_name'      => 'iv.denorm_customer_name',
+            'denorm_currency_sign'      => "COALESCE(iv.currency_sign, '')",
+            'denorm_currency_code'      => "COALESCE(iv.denorm_currency_code, '')",
+            'denorm_currency_locale'    => "COALESCE(iv.denorm_currency_locale, '')",
+        ];
+        $p = TB_PREFIX . 'payment';
+        $iv = TB_PREFIX . 'invoices';
+        $match = 'iv.id = p.ac_inv_id AND iv.domain_id = p.domain_id';
+        $set = [];
+        foreach ($fields as $field => $source) {
+            $set[] = match ($db_server) {
+                'mysql'  => "p.$field = $source",
+                'pgsql'  => "$field = $source",
+                default  => "$field = COALESCE((SELECT $source FROM $iv iv WHERE $match), '')",
+            };
+        }
+        $set = implode(', ', $set);
+        $scope = "iv.domain_id = :domain_id AND iv.$column = :value";
+        $sql = match ($db_server) {
+            'mysql' => "UPDATE $p p INNER JOIN $iv iv ON ($match) SET $set WHERE $scope",
+            'pgsql' => "UPDATE $p p SET $set FROM $iv iv WHERE $match AND $scope",
+            default => "UPDATE $p AS p SET $set WHERE p.domain_id = :domain_id2 AND p.ac_inv_id IN (SELECT iv.id FROM $iv iv WHERE $scope)",
+        };
+        $binds = [':domain_id', $domainId, ':value', $value];
+        if ($db_server === 'sqlite') {
+            array_push($binds, ':domain_id2', $domainId);
+        }
+        dbQuery($sql, ...$binds);
     }
 
     /**
@@ -273,14 +234,5 @@ class invoice_denorm
         $n = (int) (dbQuery($sqlN, ':domain_id', $domainId)->fetch(PDO::FETCH_ASSOC)['n'] ?? 0);
 
         return ['checked' => $n, 'mismatches' => $bad];
-    }
-
-    public static function rebuildDomain($domainId = null): void
-    {
-        $domainId = domain_id::get($domainId);
-        $sth = dbQuery('SELECT id FROM ' . TB_PREFIX . 'invoices WHERE domain_id = :d ORDER BY id', ':d', $domainId);
-        while ($row = $sth->fetch(PDO::FETCH_ASSOC)) {
-            self::refreshForInvoice((int) $row['id'], $domainId);
-        }
     }
 }

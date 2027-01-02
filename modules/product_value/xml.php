@@ -31,7 +31,7 @@ if (!preg_match('/^(asc|desc)$/iD', $dir)) {
 	$qtype = $_REQUEST['qtype'] ?? null;
 	if ( ! (empty($qtype) || empty($query)) ) {
 		if ( in_array($qtype, $valid_search_fields) ) {
-			$where = " AND $qtype LIKE :query ";
+			$where = " AND " . si_sql_search($qtype) . " ";
 		} else {
 			$qtype = null;
 			$query = null;

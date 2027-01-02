@@ -53,11 +53,17 @@ function sql($type='', $start, $dir, $sort, $rp, $page )
 	$qtype = $_REQUEST['qtype'] ?? null;
 	if ( ! (empty($qtype) || empty($query)) ) {
 		if ( in_array($qtype, $valid_search_fields) ) {
-			$where = " AND $qtype LIKE :query ";
+			$where = " AND " . si_sql_search($qtype) . " ";
 		} else {
 			$qtype = null;
 			$query = null;
 		}
+	}
+
+	if ($type == "count") {
+		$binds = empty($query) ? [] : [':query', "%$query%"];
+		return dbQuery("SELECT COUNT(*) FROM ".TB_PREFIX."customers c WHERE c.domain_id = :domain_id $where",
+			':domain_id', $auth_session->domain_id, ...$binds);
 	}
 
 	/*Check that the sort field is OK*/
@@ -69,24 +75,27 @@ function sql($type='', $start, $dir, $sort, $rp, $page )
 		$sort = "CID";
 	}
 
-	//$sql = "SELECT * FROM ".TB_PREFIX."customers ORDER BY $sort $dir LIMIT $start, $limit";
-	$sql = "SELECT 
-					c.id as CID 
-					, c.name as name 
-					, c.department as department
-					, (SELECT (CASE  WHEN c.enabled = 0 THEN '".$LANG['disabled']."' ELSE '".$LANG['enabled']."' END )) AS enabled
-					, SUM(CASE WHEN COALESCE(iv.denorm_preference_status, 0) = 1 THEN COALESCE(iv.denorm_invoice_total, 0) ELSE 0 END) AS customer_total
-					, COALESCE(SUM(COALESCE(iv.denorm_amount_paid, 0)), 0) AS paid
-					, (SUM(CASE WHEN COALESCE(iv.denorm_preference_status, 0) = 1 THEN COALESCE(iv.denorm_invoice_total, 0) ELSE 0 END) - COALESCE(SUM(COALESCE(iv.denorm_amount_paid, 0)), 0)) AS owing
+	$sort = $sort === 'CID' ? 'id' : $sort;
+	// Sorting by a customer column needs the totals of only the customers on this page.
+	$sort_by_total = in_array($sort, ['customer_total', 'paid', 'owing'], true);
+	$page_first = $sort_by_total ? '' : "ORDER BY c.$sort $dir, c.id $dir $limit";
+	$page_last = $sort_by_total ? $limit : '';
+
+	// Drafts are left out of every total, as they are on the customer's own page.
+	$sql = "SELECT c.id, c.name, c.department, c.enabled
+				, COALESCE(SUM(iv.denorm_invoice_total), 0) AS customer_total
+				, COALESCE(SUM(iv.denorm_amount_paid), 0) AS paid
+				, COALESCE(SUM(iv.denorm_amount_owing), 0) AS owing
 			FROM
-					".TB_PREFIX."customers c
-					LEFT JOIN ".TB_PREFIX."invoices iv ON (c.id = iv.customer_id AND iv.domain_id = c.domain_id)
-			WHERE c.domain_id = :domain_id
-					$where
+				(SELECT c.id, c.domain_id, c.name, c.department, c.enabled
+					FROM ".TB_PREFIX."customers c
+					WHERE c.domain_id = :domain_id $where
+					$page_first) c
+				LEFT JOIN ".TB_PREFIX."invoices iv
+					ON (iv.customer_id = c.id AND iv.domain_id = c.domain_id AND iv.denorm_preference_status = 1)
 			GROUP BY c.id, c.name, c.department, c.enabled
-			ORDER BY
-					$sort $dir
-				$limit";
+			ORDER BY ".($sort_by_total ? $sort : "c.$sort")." $dir, c.id $dir
+			$page_last";
 
 	if (empty($query)) {
 		$result = dbQuery($sql, ':domain_id', $auth_session->domain_id);
@@ -103,21 +112,22 @@ $sth_count_rows = sql('count', $start, $dir, $sort, $rp, $page);
 
 $customers = $sth->fetchAll(PDO::FETCH_ASSOC);
 
-$count = count($sth_count_rows->fetchAll());
+$count = (int) $sth_count_rows->fetchColumn();
 
 	$xml .= "<rows>";
 	$xml .= "<page>$page</page>";
 	$xml .= "<total>$count</total>";
 
 	foreach ($customers as $row) {
+		$row['enabled'] = $row['enabled'] == 0 ? $LANG['disabled'] : $LANG['enabled'];
 		$name_esc = htmlspecialchars($row['name']);
 		$action  = '<div class="dropdown">';
 		$action .= '<a class="btn btn-outline-secondary dropdown-toggle btn-sm-mobile" data-bs-toggle="dropdown" aria-expanded="false"><span class="d-none d-sm-inline-flex align-items-center"><i class="ti ti-settings me-1"></i>'.$LANG['actions'].'</span><span class="d-sm-none"><i class="ti ti-dots-vertical" aria-hidden="true"></i></span></a>';
 		$action .= '<div class="dropdown-menu dropdown-menu-end">';
-		$action .= '<a class="dropdown-item" href="index.php?module=customers&amp;view=details&amp;id='.$row['CID'].'&amp;action=view"><i class="ti ti-eye me-2"></i>'.$LANG['view'].' '.$name_esc.'</a>';
-		$action .= '<a class="dropdown-item" href="index.php?module=customers&amp;view=details&amp;id='.$row['CID'].'&amp;action=edit"><i class="ti ti-edit me-2"></i>'.$LANG['edit'].' '.$name_esc.'</a>';
+		$action .= '<a class="dropdown-item" href="index.php?module=customers&amp;view=details&amp;id='.$row['id'].'&amp;action=view"><i class="ti ti-eye me-2"></i>'.$LANG['view'].' '.$name_esc.'</a>';
+		$action .= '<a class="dropdown-item" href="index.php?module=customers&amp;view=details&amp;id='.$row['id'].'&amp;action=edit"><i class="ti ti-edit me-2"></i>'.$LANG['edit'].' '.$name_esc.'</a>';
 		$action .= '</div></div>';
-		$xml .= "<row id='".$row['CID']."'>";
+		$xml .= "<row id='".$row['id']."'>";
 		$xml .= "<cell><![CDATA[".$action."]]></cell>";
 		$xml .= "<cell>" . siGridXmlCell($row['name']) . "</cell>";
 		$xml .= "<cell><![CDATA[".siLocal::number($row['customer_total'])."]]></cell>";

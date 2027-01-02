@@ -118,8 +118,7 @@ if (! function_exists('si_report_active_invoice_count')) {
         if (! array_key_exists($k, $cache)) {
             $r = dbQuery(
                 'SELECT COUNT(*) AS cnt FROM ' . TB_PREFIX . 'invoices iv
-                 INNER JOIN ' . TB_PREFIX . 'preferences pr ON (pr.pref_id = iv.preference_id AND pr.domain_id = iv.domain_id)
-                 WHERE pr.status = \'1\' AND iv.domain_id = :domain_id',
+                 WHERE iv.denorm_preference_status = 1 AND iv.domain_id = :domain_id',
                 ':domain_id',
                 $domain_id
             )->fetch();
@@ -188,5 +187,30 @@ if (! function_exists('si_report_dominant_currency')) {
                 LIMIT 1';
         $row = dbQuery($sql, ':domain_id', $domain_id)->fetch();
         return $row ? (string) ($row['currency_sign'] ?? '') : '';
+    }
+}
+
+if (! function_exists('si_report_page')) {
+    /**
+     * Which page of a long report to show.
+     *
+     * @return array{page: int, pages: int, total: int, sql: string} sql is the LIMIT clause
+     */
+    function si_report_page(int $total, int $per_page = 200): array
+    {
+        $pages = max(1, (int) ceil($total / $per_page));
+        $page  = min($pages, si_report_page_requested());
+
+        return [
+            'page'  => $page,
+            'pages' => $pages,
+            'total' => $total,
+            'sql'   => " LIMIT $per_page OFFSET " . ($page - 1) * $per_page,
+        ];
+    }
+
+    function si_report_page_requested(): int
+    {
+        return is_scalar($_GET['page'] ?? 1) ? max(1, min(1000000, (int) ($_GET['page'] ?? 1))) : 1;
     }
 }

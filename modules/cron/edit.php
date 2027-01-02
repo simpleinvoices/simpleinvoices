@@ -18,16 +18,12 @@ if ($_POST['op'] =='edit' AND !empty($_POST['invoice_id']))
 	$saved = !empty($result) ? "true" : "false";
 }      
 
-$invoices = new invoice();
-$invoices->sort='id';
-$invoice_all = $invoices->select_all('count');
-
 $get_cron = new cron();
 $get_cron->id = (int)$_GET['id'];
 $cron = $get_cron->select();
 si_check_record_access($cron);
+$bladeView -> assign('cron_invoice', getInvoice((int) $cron['invoice_id']));
 
-$bladeView -> assign('invoice_all',$invoice_all);
 $bladeView -> assign('saved',$saved);
 $bladeView -> assign('cron',$cron);
 

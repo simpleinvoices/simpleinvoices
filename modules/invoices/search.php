@@ -66,30 +66,36 @@ echo <<<EOD
 
 EOD;
 
-$sth = null;
-
-if(isset($_POST['biller']) || isset($_POST['customer'])) {
-	$sth = searchBillerAndCustomerInvoice($_POST['biller'],$_POST['customer']);
+$where = '';
+$binds = [];
+if (isset($_POST['startdate'], $_POST['enddate'])) {
+	$where = ' AND iv.date >= :start AND iv.date < :end';
+	$day = fn ($value) => date('Y-m-d', strtotime((string) $value) ?: 0);
+	$binds = [':start', $day($startdate), ':end', date('Y-m-d', strtotime($day($enddate) . ' +1 day'))];
+} elseif (isset($_POST['biller']) || isset($_POST['customer'])) {
+	$where = ' AND ' . si_sql_search('iv.denorm_biller_name', ':biller') . ' AND ' . si_sql_search('iv.denorm_customer_name', ':customer');
+	$binds = [':biller', '%' . ($_POST['biller'] ?? '') . '%', ':customer', '%' . ($_POST['customer'] ?? '') . '%'];
 }
 
-
-
-if(isset($_POST['startdate']) && isset($_POST['enddate'])) {
-	$sth = searchInvoiceByDate($startdate, $enddate);
-}
-
-
-if($sth != null) {
+if ($where !== '') {
+	// Biller and customer logins only see their own invoices.
+	if (in_array($auth_session->role_name ?? '', ['biller', 'customer'], true)) {
+		$where .= " AND iv.{$auth_session->role_name}_id = " . (int) $auth_session->user_id;
+	}
+	$sth = dbQuery("SELECT iv.id, iv.denorm_index_name, iv.date, iv.denorm_biller_name, iv.denorm_customer_name, ty.inv_ty_description
+		FROM ".TB_PREFIX."invoices iv LEFT JOIN ".TB_PREFIX."invoice_type ty ON (ty.inv_ty_id = iv.type_id)
+		WHERE iv.domain_id = :domain_id $where ORDER BY iv.id DESC LIMIT 500", ':domain_id', $auth_session->domain_id, ...$binds);
 	echo "<b>Result</b>";
 	echo "<table border=1 cellpadding=2 cellspacing=2>";
 	echo "<tr><td>&nbsp;Invoice Number&nbsp;</td><td>&nbsp;Date</td><td>&nbsp;Biller</td><td>&nbsp;Customer</td><td>&nbsp;Type</td></tr>";
-	while($res = $sth->fetch()) {
+	while ($res = $sth->fetch(PDO::FETCH_ASSOC)) {
+		$res = array_map('htmlsafe', $res);
 		echo "<tr>";
-		echo "<td>&nbsp;<a href='index.php?module=invoices&view=quick_view&invoice=$res['invoice']'>$res['invoice']</a></td>
-		<td>&nbsp; $res['date'] &nbsp;</td>
-		<td>&nbsp; $res['biller'] &nbsp;</td>
-		<td>&nbsp; $res['customer'] &nbsp;</td>
-		<td>&nbsp; $res['type'] &nbsp;</td>";
+		echo "<td>&nbsp;<a href='index.php?module=invoices&amp;view=quick_view&amp;id={$res['id']}'>{$res['denorm_index_name']}</a></td>
+		<td>&nbsp; {$res['date']} &nbsp;</td>
+		<td>&nbsp; {$res['denorm_biller_name']} &nbsp;</td>
+		<td>&nbsp; {$res['denorm_customer_name']} &nbsp;</td>
+		<td>&nbsp; {$res['inv_ty_description']} &nbsp;</td>";
 		echo "</tr>";
 	}
 	echo "</table>";
@@ -98,7 +104,6 @@ if($sth != null) {
 echo "</div>";
 
 $pageActive = "invoices";
-$bladeView -> assign("invoices",$invoices);
 //getMenuStructure();
 // till template is made
 exit();

@@ -3,7 +3,7 @@
 	$chart_data = $report_chart_data ?? $data;
 	$rg = $report_chart_guard ?? ['enabled' => true];
 	$total_owed = $total_owed ?? 0;
-	$invoice_count = count($data);
+	$invoice_count = $report_page['total'] ?? count($data);
 	$chartHeight = max(200, min(480, count($chart_data) * 36 + 60));
 	$showChart = count($chart_data) > 0 && !empty($rg['enabled']);
 @endphp
@@ -70,6 +70,7 @@
 			</tfoot>
 		</table>
 	</div>
+	@include('templates.default.reports.pager', ['report_view' => 'report_debtors_by_amount'])
 </div>
 
 @if($showChart)
@@ -77,7 +78,7 @@
 (function () {
 	var chartRows = @json(array_map(function($r){
 		return [
-			($r['index_name'] ?? $r['pref_inv_wording'] . ' ' . ($r['index_id'] ?? $r['id'] ?? '')),
+			($r['index_name'] ?? $r['index_id'] ?? ''),
 			(float)($r['inv_owing'] ?? 0)
 		];
 	}, $chart_data));

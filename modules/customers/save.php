@@ -32,7 +32,6 @@ if ($op === "insert_customer") {
 
 	if (insertCustomer()) {
 		$saved = true;
-		invoice_denorm::refreshAllForCustomer((int) lastInsertId());
 	} elseif (customerNameExists(trim((string) ($_POST['name'] ?? '')))) {
 		$save_error = 'duplicate_customer_name';
 	}
@@ -45,7 +44,8 @@ if ( $op === 'edit_customer' ) {
 		if (updateCustomer()) {
 
 			$saved = true;
-			invoice_denorm::refreshAllForCustomer((int) $_GET['customer']);
+			invoice_denorm::refreshAllForCustomer((int) $_GET['id']);
+			dashboard_cache_clear((int) $auth_session->domain_id);
 		} elseif (customerNameExists(trim((string) ($_POST['name'] ?? '')), (int) ($_GET['id'] ?? 0))) {
 			$save_error = 'duplicate_customer_name';
 		}

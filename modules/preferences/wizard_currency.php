@@ -68,6 +68,7 @@ if (($_POST['op'] ?? '') === 'wizard_currency_sign') {
 			}
 			$saved = true;
 			invoice_denorm::refreshAllForPreference($pref_id, $auth_session->domain_id);
+			dashboard_cache_clear((int) $auth_session->domain_id);
 
 			$start_num = trim($_POST['set_starting_invoice_number'] ?? '');
 			if ($start_num !== '' && ctype_digit($start_num)) {

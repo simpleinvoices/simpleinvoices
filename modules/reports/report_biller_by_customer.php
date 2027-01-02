@@ -5,11 +5,13 @@ $__rpt_snap = array_keys($bladeView->getAssigns());
 
   $sql = '
 SELECT
-      b.name  AS Biller
-	, c.name AS Customer
+      b.id AS biller_id
+	, b.name AS biller
+	, c.id AS customer_id
+	, c.name AS customer
 	, iv.currency_sign
 	, iv.denorm_currency_code
-	, SUM(iv.denorm_invoice_total) AS SUM_TOTAL
+	, SUM(iv.denorm_invoice_total) AS sum_total
 FROM ' . TB_PREFIX . 'biller b
     INNER JOIN ' . TB_PREFIX . 'invoices iv ON (b.id = iv.biller_id AND b.domain_id = iv.domain_id)
     INNER JOIN ' . TB_PREFIX . 'preferences pr ON (pr.pref_id = iv.preference_id AND pr.domain_id = iv.domain_id)
@@ -18,7 +20,7 @@ WHERE
 	    pr.status =\'1\'
 	AND b.domain_id = :domain_id
 GROUP BY
-	b.name, c.name, iv.currency_sign, iv.denorm_currency_code
+	b.id, b.name, c.id, c.name, iv.currency_sign, iv.denorm_currency_code
 ';
 
 	$customer_result = dbQuery($sql, ':domain_id', $auth_session->domain_id);
@@ -28,22 +30,23 @@ GROUP BY
 
 	while($customer = $customer_result->fetch()) {
 	  $c = array();
-	  $c['name'] = $customer['Customer'];
+	  $c['name'] = $customer['customer'];
 	  $c['currency_sign'] = $customer['currency_sign'];
 	  $c['currency_code'] = $customer['denorm_currency_code'] ?? '';
-	  $c['sum_total'] = $customer['SUM_TOTAL'];
+	  $c['sum_total'] = $customer['sum_total'];
 
-	  $billers[$customer['Biller']]['name'] = $customer['Biller'];
+	  $billers[$customer['biller_id']]['name'] = $customer['biller'];
 
-	  if (!array_key_exists('customers', $billers[$customer['Biller']])) {
-	     $billers[$customer['Biller']]['customers'] = array();
+	  if (!array_key_exists('customers', $billers[$customer['biller_id']])) {
+	     $billers[$customer['biller_id']]['customers'] = array();
+	     $billers[$customer['biller_id']]['total_sales'] = 0;
 	  }
 
-	  array_push($billers[$customer['Biller']]['customers'], $c);
+	  array_push($billers[$customer['biller_id']]['customers'], $c);
 
-	  $billers[$customer['Biller']]['total_sales'] += $customer['SUM_TOTAL'];
+	  $billers[$customer['biller_id']]['total_sales'] += $customer['sum_total'];
 
-	  $total_sales += $customer['SUM_TOTAL'];
+	  $total_sales += $customer['sum_total'];
 	}
 
 	$seen_cust = [];

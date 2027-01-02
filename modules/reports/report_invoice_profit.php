@@ -30,7 +30,7 @@ $invoice->start_date = $start_date;
 $invoice->end_date   = $end_date;
 $invoice->having     = 'date_between';
 $invoice->having_and = 'real';
-$invoice_all         = $invoice->select_all();
+$invoice_all         = $invoice->select_all('count');
 
 $invoices = $invoice_all->fetchAll();
 

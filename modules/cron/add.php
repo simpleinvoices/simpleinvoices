@@ -17,11 +17,6 @@ if ($_POST['op'] =='add' AND !empty($_POST['invoice_id']))
 	$saved = !empty($result) ? "true" : "false";
 }      
 
-$invoices = new invoice();
-$invoices->sort='id';
-$invoice_all = $invoices->select_all('count');
-
-$bladeView -> assign('invoice_all',$invoice_all);
 $bladeView -> assign('saved',$saved);
 
 $bladeView -> assign('pageActive', 'cron');

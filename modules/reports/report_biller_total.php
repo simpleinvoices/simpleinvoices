@@ -15,7 +15,7 @@ WHERE
 	    pr.status =\'1\'
 	AND b.domain_id = :domain_id
 GROUP BY
-	b.name, iv.currency_sign, iv.denorm_currency_code
+	b.id, b.name, iv.currency_sign, iv.denorm_currency_code
 ';
 
   $biller_sales = dbQuery($sql, ':domain_id', $auth_session->domain_id);

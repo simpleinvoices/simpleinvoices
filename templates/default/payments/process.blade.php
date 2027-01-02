@@ -48,11 +48,8 @@
 				<label class="form-label">{{ $LANG['invoice'] ?? '' }}
 					<a class="cluetip" href="#" rel="index.php?module=documentation&amp;view=view&amp;page=help_process_payment_inv_id" title="{{ $LANG['process_payment_inv_id'] ?? '' }}"><i class="ti ti-asterisk text-danger"></i></a>
 				</label>
-				<select name="invoice_id" id="payment-invoice-id" class="form-select" required>
+				<select name="invoice_id" id="payment-invoice-id" class="form-select" data-search-url="index.php?module=payments&amp;view=invoice_search_ajax&amp;owing=1" required>
 					<option value=''></option>
-					@foreach(($invoice_all ?? []) as $invoice)
-						<option value="{{ siLocal::number($invoice['id'] ?? '') }}" data-owing="{{ siLocal::number($invoice['owing'] ?? 0) }}" data-currency-sign="{{ CurrencySignHelper::forDisplay($invoice['currency_sign'] ?? '') }}">{{ $invoice['index_name'] ?? '' }} ({{ $invoice['biller'] ?? '' }}, {{ $invoice['customer'] ?? '' }}, {{ $LANG['total'] ?? '' }} {{ $invoice['invoice_total'] ?? '' }} : {{ $LANG['owing'] ?? '' }} {{ siLocal::number($invoice['owing'] ?? 0) }})</option>
-					@endforeach
 				</select>
 				<div class="invalid-feedback">{{ $LANG['required_field'] ?? 'Required' }}</div>
 			</div>
@@ -117,11 +114,11 @@
 		}
 
 		function syncAmountFromInvoice() {
-			var selectedOption = invoiceSelect.options[invoiceSelect.selectedIndex];
-			amountInput.value = selectedOption ? (selectedOption.getAttribute('data-owing') || '') : '';
-			if (curAddon && selectedOption) {
-				var s = selectedOption.getAttribute('data-currency-sign') || '';
-				curAddon.textContent = s;
+			var ts = invoiceSelect.tomselect;
+			var invoice = (ts && ts.options[invoiceSelect.value]) || null;
+			amountInput.value = invoice ? invoice.owing : '';
+			if (curAddon && invoice) {
+				curAddon.textContent = invoice.currency_sign;
 			}
 		}
 

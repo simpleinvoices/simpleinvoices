@@ -13,6 +13,7 @@ class invoice {
 	public $custom_field2;
 	public $custom_field3;
 	public $custom_field4;
+	public $payment_term_id;
 
 	public $invoice_id;
 	public $quantity;
@@ -87,19 +88,23 @@ class invoice {
 		}
 		$currency_locale = trim($pref_group['locale'] ?? '');
 
+		$term = $this->payment_term_id ? getPaymentTerm((int) $this->payment_term_id, $this->domain_id) : false;
+		$due_date = $term ? PaymentTermCalculator::dueDateFromTerm(substr($this->date, 0, 10), $term) : null;
+		$index_id = index::increment('invoice', $pref_group['index_group'], $this->domain_id);
+
 		if ($db_server == 'pgsql' || $db_server == 'sqlite') {
 			$sql = "INSERT INTO ".TB_PREFIX."invoices (
 					index_id, domain_id, biller_id, customer_id,
 					type_id, preference_id, date, note,
 					custom_field1, custom_field2, custom_field3, custom_field4,
 					currency_sign, denorm_currency_code, denorm_currency_locale,
-					currency_id
+					currency_id, payment_term_id, due_date
 				) VALUES (
 					:index_id, :domain_id, :biller_id, :customer_id,
 					:type_id, :preference_id, :date, :note,
 					:customField1, :customField2, :customField3, :customField4,
 					:currency_sign, :currency_code, :currency_locale,
-					:currency_id
+					:currency_id, :payment_term_id, :due_date
 				)";
 		} else {
 			$sql = "INSERT INTO ".TB_PREFIX."invoices (
@@ -107,18 +112,18 @@ class invoice {
 					type_id, preference_id, date, note,
 					custom_field1, custom_field2, custom_field3, custom_field4,
 					currency_sign, denorm_currency_code, denorm_currency_locale,
-					currency_id
+					currency_id, payment_term_id, due_date
 				) VALUES (
 					NULL, :index_id, :domain_id, :biller_id, :customer_id,
 					:type_id, :preference_id, :date, :note,
 					:customField1, :customField2, :customField3, :customField4,
 					:currency_sign, :currency_code, :currency_locale,
-					:currency_id
+					:currency_id, :payment_term_id, :due_date
 				)";
 		}
 
 		$sth = dbQuery($sql,
-			':index_id',       index::next('invoice', $pref_group['index_group'], $this->domain_id),
+			':index_id',       $index_id,
 			':domain_id',      $this->domain_id,
 			':biller_id',      $this->biller_id,
 			':customer_id',    $this->customer_id,
@@ -133,10 +138,10 @@ class invoice {
 			':currency_sign',  $currency_sign,
 			':currency_code',  $currency_code,
 			':currency_locale', $currency_locale,
-			':currency_id',    $currency_id
+			':currency_id',    $currency_id,
+			':payment_term_id', $term ? (int) $term['term_id'] : null,
+			':due_date',       $due_date
 		);
-
-	    index::increment('invoice', $pref_group['index_group'], $this->domain_id);
 
 	    return lastInsertID();
 	}
@@ -293,442 +298,136 @@ class invoice {
         return $sth;
 
     }
+    /**
+     * @param string $type 'count' for every row, 'grid_total' for the number of rows, otherwise one page
+     */
     function select_all($type='', $dir='DESC', $rp='25', $page='1', $having='')
     {
-        global $config;
+        global $db_server;
 
-		    $domain_id = domain_id::get($this->domain_id);
+        $domain_id = domain_id::get($this->domain_id);
+        $table = TB_PREFIX . 'invoices iv';
+        $where = 'iv.domain_id = :domain_id';
+        $binds = [':domain_id', $domain_id];
+
         // Grid search: map legacy qtypes to denormalised columns on si_invoices
         $search_field_map = [
             'iv.index_id' => 'iv.index_id',
             'b.name'      => 'iv.denorm_biller_name',
             'c.name'      => 'iv.denorm_customer_name',
         ];
-
-        if(empty($having)) $having = $this->having;
-        $having_and = ($this->having_and) ? $this->having_and : false;
-
-        $sort = $this->sort;
-
-        /*SQL Limit - start*/
-        // LIMIT cannot be bound, and some callers pass request values.
-        $rp = is_scalar($rp) ? max(1, (int) $rp) : 25;
-        $page = is_scalar($page) ? max(1, min(1000000, (int) $page)) : 1;
-        $start = (($page-1) * $rp);
-        $limit = "LIMIT ".$rp." OFFSET ".$start;
-        /*SQL Limit - end*/
-
-
-        /*SQL where - start*/
-        $query = $this->query;
-        $qtype = $this->qtype;
-        $where = "";
-        if (!(empty($query) || empty($qtype))) {
-          if (isset($search_field_map[$qtype])) {
-            $where .= ' AND ' . $search_field_map[$qtype] . ' LIKE :query ';
-          } else {
-            $this->query = $qtype = null;
-            $this->qtype = $query = null;
-          }
+        if (!empty($this->query) && is_string($this->qtype) && isset($search_field_map[$this->qtype])) {
+            $where .= ' AND ' . si_sql_search($search_field_map[$this->qtype]);
+            array_push($binds, ':query', "%$this->query%");
         }
         if ($this->biller) {
-            $where .= ' AND iv.biller_id = ' . (int) $this->biller . ' ';
+            $where .= ' AND iv.biller_id = ' . (int) $this->biller;
         }
         if ($this->customer) {
-            $where .= ' AND iv.customer_id = ' . (int) $this->customer . ' ';
+            $where .= ' AND iv.customer_id = ' . (int) $this->customer;
         }
-        /*SQL where - end*/
-	
-
-        /*Check that the sort field is OK*/
-        $validFields = array('index_id','index_name','iv.id', 'biller', 'customer', 'invoice_total','owing','date','aging','type','preference','type_id');
-
-        if (!in_array($sort, $validFields))
-            $sort = "iv.id";
-
-        if (strstr($type, "count") || $type === 'grid_total') {
-            $limit = '';
-        }
-
-		$sql_having = '';
-
-        switch ($having) 
-        {   
-            case "date_between":
-                $sql_having = "HAVING date between '" . preg_replace('/[^-0-9 :]/', '', (string)$this->start_date) . "' and '" . preg_replace('/[^-0-9 :]/', '', (string)$this->end_date) . "'";
-                break;
-            case "money_owed":
-                $sql_having = "HAVING ( owing > 0 ) ";
-				$having_and = "real";
-                break;
-            case "paid":
-                $sql_having = "HAVING ( owing = 0 )  OR ( owing < 0 )";
-				$having_and = "real";
-                break;
-            case "draft":
-                $sql_having = "HAVING ( status = 0 )";
-                break;
-            case "real":
-                $sql_having = "HAVING ( status = 1 )";
-                break;
-        }
-
-        switch ($having_and) 
-        {   
-            case "date_between":
-                $sql_having .= "AND ( date between '" . preg_replace('/[^-0-9 :]/', '', (string)$this->start_date) . "' and '" . preg_replace('/[^-0-9 :]/', '', (string)$this->end_date) . "' )";
-                break;
-            case "money_owed":
-                $sql_having .= "AND ( owing > 0 ) AND ( status = 1 ) ";
-                break;
-            case "paid":
-                $sql_having .= "AND (( owing = 0 ) OR ( owing < 0 )) AND ( status = 1 ) ";
-                break;
-            case "draft":
-                $sql_having .= "AND ( status = 0 )";
-                break;
-            case "real":
-                $sql_having .= "AND ( status = 1 )";
-                break;
-        }
-
-        // List/grid uses denormalised columns on si_invoices (maintained by invoice_denorm).
-        // Former HAVING filters apply on the outer query as WHERE (same semantics as HAVING did per invoice).
-        $post_from_filter = '';
-        if (trim($sql_having) !== '') {
-            $post_from_filter = ' ' . str_replace('HAVING', 'WHERE', trim($sql_having));
-        }
-        $sort_outer = $sort;
-        if ($sort_outer === 'iv.id') {
-            $sort_outer = 'id';
-        } elseif ($sort_outer === 'type') {
-            $sort_outer = 'type_id';
-        }
-
-        // Paginate ids first (all DB backends); detail rows read denorm fields only - no line-item aggregate joins.
-        $dirSql = (strtoupper((string) $dir) === 'ASC') ? 'ASC' : 'DESC';
-        $can_fast_page = (
-            $type !== 'grid_total'
-            && !strstr($type, 'count')
-            && trim($post_from_filter) === ''
-            && empty($query)
-            && in_array($sort, ['index_id', 'iv.id'], true)
-            && $limit !== ''
-        );
-        $orderCol = ($sort === 'iv.id') ? 'iv.id' : 'iv.index_id';
-        $fast_ids = [];
-        if ($can_fast_page) {
-            $sql_ids = "SELECT iv.id FROM " . TB_PREFIX . "invoices iv
-                        WHERE iv.domain_id = :domain_id
-                        $where
-                        ORDER BY $orderCol $dirSql
-                        $limit";
-            $ids_sth = dbQuery($sql_ids, ':domain_id', $domain_id);
-            $fast_ids = $ids_sth->fetchAll(PDO::FETCH_COLUMN, 0);
-        }
-
-        global $db_server;
-
-        switch ($config->database->adapter)
-        {
-            case "pdo_pgsql":
-                $pgsql_age = "
-                     EXTRACT(day FROM (now() - iv.date::timestamp))::int AS Age,
-                     (CASE WHEN EXTRACT(day FROM (now() - iv.date::timestamp))::int <= 0 THEN ''
-                           WHEN EXTRACT(day FROM (now() - iv.date::timestamp))::int <= 30 THEN '0-30'
-                           WHEN EXTRACT(day FROM (now() - iv.date::timestamp))::int <= 60 THEN '31-60'
-                           WHEN EXTRACT(day FROM (now() - iv.date::timestamp))::int <= 90 THEN '61-90'
-                           ELSE '90+'
-                     END) AS aging,";
-                if ($can_fast_page) {
-                    if (count($fast_ids) === 0) {
-                        $sql = "
-                SELECT
-                     iv.id,
-                     iv.index_id AS index_id,
-                     iv.denorm_biller_name AS biller,
-                     iv.denorm_customer_name AS customer,
-                     iv.denorm_invoice_total AS invoice_total,
-                     iv.denorm_amount_paid AS \"INV_PAID\",
-                     iv.denorm_amount_owing AS owing,
-                     TO_CHAR(iv.date, 'YYYY-MM-DD') AS date,
-                     $pgsql_age
-                     iv.type_id AS type_id,
-                     iv.denorm_preference_description AS preference,
-                     iv.denorm_preference_status AS status,
-                     iv.denorm_index_name AS index_name,
-                     iv.currency_sign,
-                     iv.denorm_currency_code,
-                     iv.denorm_currency_locale
-                FROM " . TB_PREFIX . "invoices iv
-                WHERE iv.domain_id = :domain_id AND 1 = 0";
-                    } else {
-                        $inList = implode(',', array_map('intval', $fast_ids));
-                        $sql = "
-                SELECT
-                     iv.id,
-                     iv.index_id AS index_id,
-                     iv.denorm_biller_name AS biller,
-                     iv.denorm_customer_name AS customer,
-                     iv.denorm_invoice_total AS invoice_total,
-                     iv.denorm_amount_paid AS \"INV_PAID\",
-                     iv.denorm_amount_owing AS owing,
-                     TO_CHAR(iv.date, 'YYYY-MM-DD') AS date,
-                     $pgsql_age
-                     iv.type_id AS type_id,
-                     iv.denorm_preference_description AS preference,
-                     iv.denorm_preference_status AS status,
-                     iv.denorm_index_name AS index_name,
-                     iv.currency_sign,
-                     iv.denorm_currency_code,
-                     iv.denorm_currency_locale
-                FROM " . TB_PREFIX . "invoices iv
-                WHERE iv.domain_id = :domain_id
-                    AND iv.id IN ($inList)
-                ORDER BY $orderCol $dirSql";
-                    }
-                } else {
-                    $inner_sql = "
-                SELECT
-                     iv.id,
-                     iv.index_id AS index_id,
-                     iv.denorm_biller_name AS biller,
-                     iv.denorm_customer_name AS customer,
-                     iv.denorm_invoice_total AS invoice_total,
-                     iv.denorm_amount_paid AS \"INV_PAID\",
-                     iv.denorm_amount_owing AS owing,
-                     TO_CHAR(iv.date, 'YYYY-MM-DD') AS date,
-                     EXTRACT(day FROM (now() - iv.date::timestamp))::int AS Age,
-                     (CASE WHEN EXTRACT(day FROM (now() - iv.date::timestamp))::int <= 0 THEN ''
-                           WHEN EXTRACT(day FROM (now() - iv.date::timestamp))::int <= 30 THEN '0-30'
-                           WHEN EXTRACT(day FROM (now() - iv.date::timestamp))::int <= 60 THEN '31-60'
-                           WHEN EXTRACT(day FROM (now() - iv.date::timestamp))::int <= 90 THEN '61-90'
-                           ELSE '90+'
-                     END) AS aging,
-                     iv.type_id AS type_id,
-                     iv.denorm_preference_description AS preference,
-                     iv.denorm_preference_status AS status,
-                     iv.denorm_index_name AS index_name,
-                     iv.currency_sign,
-                     iv.denorm_currency_code,
-                     iv.denorm_currency_locale
-                FROM " . TB_PREFIX . "invoices iv
-                WHERE iv.domain_id = :domain_id
-                    $where";
-                    $sql = "
-                SELECT * FROM (
-                $inner_sql
-                ) AS si_invoice_grid
-                $post_from_filter
-                ORDER BY $sort_outer $dirSql
-                $limit";
-                }
-                break;
-
-            case "pdo_sqlite":
-                $sqlite_age = "
-                     CAST(julianday('now') - julianday(iv.date) AS INTEGER) AS Age,
-                     (CASE WHEN CAST(julianday('now') - julianday(iv.date) AS INTEGER) <= 0 THEN ''
-                           WHEN CAST(julianday('now') - julianday(iv.date) AS INTEGER) <= 30 THEN '0-30'
-                           WHEN CAST(julianday('now') - julianday(iv.date) AS INTEGER) <= 60 THEN '31-60'
-                           WHEN CAST(julianday('now') - julianday(iv.date) AS INTEGER) <= 90 THEN '61-90'
-                           ELSE '90+'
-                     END) AS aging,";
-                if ($can_fast_page) {
-                    if (count($fast_ids) === 0) {
-                        $sql = "
-                SELECT
-                     iv.id,
-                     iv.index_id AS index_id,
-                     iv.denorm_biller_name AS biller,
-                     iv.denorm_customer_name AS customer,
-                     iv.denorm_invoice_total AS invoice_total,
-                     iv.denorm_amount_paid AS INV_PAID,
-                     iv.denorm_amount_owing AS owing,
-                     strftime('%Y-%m-%d', iv.date) AS date,
-                     $sqlite_age
-                     iv.type_id AS type_id,
-                     iv.denorm_preference_description AS preference,
-                     iv.denorm_preference_status AS status,
-                     iv.denorm_index_name AS index_name,
-                     iv.currency_sign,
-                     iv.denorm_currency_code,
-                     iv.denorm_currency_locale
-                FROM " . TB_PREFIX . "invoices iv
-                WHERE iv.domain_id = :domain_id AND 1 = 0";
-                    } else {
-                        $inList = implode(',', array_map('intval', $fast_ids));
-                        $sql = "
-                SELECT
-                     iv.id,
-                     iv.index_id AS index_id,
-                     iv.denorm_biller_name AS biller,
-                     iv.denorm_customer_name AS customer,
-                     iv.denorm_invoice_total AS invoice_total,
-                     iv.denorm_amount_paid AS INV_PAID,
-                     iv.denorm_amount_owing AS owing,
-                     strftime('%Y-%m-%d', iv.date) AS date,
-                     $sqlite_age
-                     iv.type_id AS type_id,
-                     iv.denorm_preference_description AS preference,
-                     iv.denorm_preference_status AS status,
-                     iv.denorm_index_name AS index_name,
-                     iv.currency_sign,
-                     iv.denorm_currency_code,
-                     iv.denorm_currency_locale
-                FROM " . TB_PREFIX . "invoices iv
-                WHERE iv.domain_id = :domain_id
-                    AND iv.id IN ($inList)
-                ORDER BY $orderCol $dirSql";
-                    }
-                } else {
-                    $inner_sql = "
-                SELECT
-                     iv.id,
-                     iv.index_id AS index_id,
-                     iv.denorm_biller_name AS biller,
-                     iv.denorm_customer_name AS customer,
-                     iv.denorm_invoice_total AS invoice_total,
-                     iv.denorm_amount_paid AS INV_PAID,
-                     iv.denorm_amount_owing AS owing,
-                     strftime('%Y-%m-%d', iv.date) AS date,
-                     CAST(julianday('now') - julianday(iv.date) AS INTEGER) AS Age,
-                     (CASE WHEN CAST(julianday('now') - julianday(iv.date) AS INTEGER) <= 0 THEN ''
-                           WHEN CAST(julianday('now') - julianday(iv.date) AS INTEGER) <= 30 THEN '0-30'
-                           WHEN CAST(julianday('now') - julianday(iv.date) AS INTEGER) <= 60 THEN '31-60'
-                           WHEN CAST(julianday('now') - julianday(iv.date) AS INTEGER) <= 90 THEN '61-90'
-                           ELSE '90+'
-                     END) AS aging,
-                     iv.type_id AS type_id,
-                     iv.denorm_preference_description AS preference,
-                     iv.denorm_preference_status AS status,
-                     iv.denorm_index_name AS index_name,
-                     iv.currency_sign,
-                     iv.denorm_currency_code,
-                     iv.denorm_currency_locale
-                FROM " . TB_PREFIX . "invoices iv
-                WHERE iv.domain_id = :domain_id
-                    $where";
-                    $sql = "
-                SELECT * FROM (
-                $inner_sql
-                ) AS si_invoice_grid
-                $post_from_filter
-                ORDER BY $sort_outer $dirSql
-                $limit";
-                }
-                break;
-
-            case "pdo_mysql":
-            default:
-                // Pre-aggregated joins; outer WHERE replaces former HAVING (one row per invoice).
-                if ($type == '') {
-                    $age_expr    = "DATEDIFF(NOW(), iv.date)";
-                    $age_columns = "
-                       $age_expr AS Age,
-                       CASE WHEN $age_expr <= 0 THEN ''
-                            WHEN $age_expr <= 30 THEN '0-30'
-                            WHEN $age_expr <= 60 THEN '31-60'
-                            WHEN $age_expr <= 90 THEN '61-90'
-                            ELSE '90+'
-                       END AS aging,";
-                } else {
-                    $age_columns = "
-                       '' AS Age,
-                       '' AS aging,";
-                }
-
-                if ($can_fast_page) {
-                    if (count($fast_ids) === 0) {
-                        $sql = "
-                SELECT
-                     iv.id,
-                     iv.index_id AS index_id,
-                     iv.denorm_biller_name AS biller,
-                     iv.denorm_customer_name AS customer,
-                     iv.denorm_invoice_total AS invoice_total,
-                     iv.denorm_amount_paid AS INV_PAID,
-                     iv.denorm_amount_owing AS owing,
-                     DATE_FORMAT(iv.date,'%Y-%m-%d') AS date,
-                     $age_columns
-                     iv.type_id AS type_id,
-                     iv.denorm_preference_description AS preference,
-                     iv.denorm_preference_status AS status,
-                     iv.denorm_index_name AS index_name,
-                     iv.currency_sign,
-                     iv.denorm_currency_code,
-                     iv.denorm_currency_locale
-                FROM " . TB_PREFIX . "invoices iv
-                WHERE iv.domain_id = :domain_id AND 1 = 0";
-                    } else {
-                        $inList = implode(',', array_map('intval', $fast_ids));
-                        $sql = "
-                SELECT
-                     iv.id,
-                     iv.index_id AS index_id,
-                     iv.denorm_biller_name AS biller,
-                     iv.denorm_customer_name AS customer,
-                     iv.denorm_invoice_total AS invoice_total,
-                     iv.denorm_amount_paid AS INV_PAID,
-                     iv.denorm_amount_owing AS owing,
-                     DATE_FORMAT(iv.date,'%Y-%m-%d') AS date,
-                     $age_columns
-                     iv.type_id AS type_id,
-                     iv.denorm_preference_description AS preference,
-                     iv.denorm_preference_status AS status,
-                     iv.denorm_index_name AS index_name,
-                     iv.currency_sign,
-                     iv.denorm_currency_code,
-                     iv.denorm_currency_locale
-                FROM " . TB_PREFIX . "invoices iv
-                WHERE iv.domain_id = :domain_id
-                    AND iv.id IN ($inList)
-                ORDER BY $orderCol $dirSql";
-                    }
-                } else {
-                    $inner_sql = "
-                SELECT
-                     iv.id,
-                     iv.index_id AS index_id,
-                     iv.denorm_biller_name AS biller,
-                     iv.denorm_customer_name AS customer,
-                     iv.denorm_invoice_total AS invoice_total,
-                     iv.denorm_amount_paid AS INV_PAID,
-                     iv.denorm_amount_owing AS owing,
-                     DATE_FORMAT(iv.date,'%Y-%m-%d') AS date,
-                     $age_columns
-                     iv.type_id AS type_id,
-                     iv.denorm_preference_description AS preference,
-                     iv.denorm_preference_status AS status,
-                     iv.denorm_index_name AS index_name,
-                     iv.currency_sign,
-                     iv.denorm_currency_code,
-                     iv.denorm_currency_locale
-                FROM " . TB_PREFIX . "invoices iv
-                WHERE iv.domain_id = :domain_id
-                    $where";
-                    $sql = "
-                SELECT * FROM (
-                $inner_sql
-                ) AS si_invoice_grid
-                $post_from_filter
-                ORDER BY $sort_outer $dirSql
-                $limit";
-                }
-                break;
-        }
+        $where .= $this->filter_sql($having ?: $this->having) . $this->filter_sql($this->having_and);
 
         if ($type === 'grid_total') {
-            $sql = 'SELECT COUNT(*) AS cnt FROM (' . "\n" . $inner_sql . "\n"
-                . ') AS si_invoice_grid ' . trim($post_from_filter);
+            return dbQuery("SELECT COUNT(*) AS cnt FROM $table WHERE $where", ...$binds);
         }
-        
-        if ($query) {
-			$result =  dbQuery($sql,':domain_id', $domain_id, ':query', "%$query%");
-		} else {
-			$result =  dbQuery($sql,':domain_id', $domain_id);
-		}
-        return $result;
+
+        $sort_columns = [
+            'index_id'      => 'iv.index_id',
+            'index_name'    => 'iv.denorm_index_name',
+            'biller'        => 'iv.denorm_biller_name',
+            'customer'      => 'iv.denorm_customer_name',
+            'invoice_total' => 'iv.denorm_invoice_total',
+            'owing'         => 'iv.denorm_amount_owing',
+            'date'          => 'iv.date',
+            'aging'         => 'iv.date',
+            'type'          => 'iv.type_id',
+            'type_id'       => 'iv.type_id',
+            'preference'    => 'iv.denorm_preference_description',
+        ];
+        $sort = is_string($this->sort) ? ($sort_columns[$this->sort] ?? 'iv.id') : 'iv.id';
+        $dir = (strtoupper((string) $dir) === 'ASC') ? 'ASC' : 'DESC';
+        if ($this->sort === 'aging') {
+            $dir = $dir === 'ASC' ? 'DESC' : 'ASC'; // the oldest invoices have the highest age
+        }
+        $order = $sort === 'iv.id' ? "iv.id $dir" : "$sort $dir, iv.id $dir";
+
+        if (!str_contains((string) $type, 'count')) {
+            // Find the page's ids first, which an index can often do alone, then read only those rows.
+            $rp = is_scalar($rp) ? max(1, (int) $rp) : 25;
+            $page = is_scalar($page) ? max(1, min(1000000, (int) $page)) : 1;
+            $start = ($page - 1) * $rp;
+            $ids = dbQuery("SELECT iv.id FROM $table WHERE $where ORDER BY $order LIMIT $rp OFFSET $start", ...$binds)
+                ->fetchAll(PDO::FETCH_COLUMN);
+            $where = 'iv.domain_id = :domain_id AND iv.id IN (' . (implode(',', array_map('intval', $ids)) ?: '0') . ')';
+            $binds = [':domain_id', $domain_id];
+        }
+
+        [$date, $age] = match ($db_server) {
+            'pgsql'  => ["TO_CHAR(iv.date, 'YYYY-MM-DD')", 'EXTRACT(day FROM (now() - iv.date::timestamp))::int'],
+            'sqlite' => ["strftime('%Y-%m-%d', iv.date)", "CAST(julianday('now') - julianday(iv.date) AS INTEGER)"],
+            default  => ["DATE_FORMAT(iv.date, '%Y-%m-%d')", 'DATEDIFF(NOW(), iv.date)'],
+        };
+        $paid = $db_server === 'mysql' ? 'INV_PAID' : '"INV_PAID"';
+
+        return dbQuery("SELECT
+                iv.id,
+                iv.index_id,
+                iv.denorm_biller_name AS biller,
+                iv.denorm_customer_name AS customer,
+                iv.denorm_invoice_total AS invoice_total,
+                iv.denorm_amount_paid AS $paid,
+                iv.denorm_amount_owing AS owing,
+                $date AS date,
+                $age AS age,
+                CASE WHEN $age <= 0 THEN ''
+                     WHEN $age <= 30 THEN '0-30'
+                     WHEN $age <= 60 THEN '31-60'
+                     WHEN $age <= 90 THEN '61-90'
+                     ELSE '90+'
+                END AS aging,
+                iv.type_id,
+                iv.denorm_preference_description AS preference,
+                iv.denorm_preference_status AS status,
+                iv.denorm_index_name AS index_name,
+                iv.currency_sign,
+                iv.denorm_currency_code,
+                iv.denorm_currency_locale
+            FROM $table
+            WHERE $where
+            ORDER BY $order", ...$binds);
+    }
+
+    /** SQL for one of the named list filters. */
+    private function filter_sql($filter): string
+    {
+        switch ($filter) {
+            case 'money_owed':
+                return ' AND iv.denorm_preference_status = 1 AND iv.denorm_amount_owing > 0';
+            case 'paid':
+                return ' AND iv.denorm_preference_status = 1 AND iv.denorm_amount_owing <= 0';
+            case 'draft':
+                return ' AND iv.denorm_preference_status = 0';
+            case 'real':
+                return ' AND iv.denorm_preference_status = 1';
+            case 'date_between':
+                $start = self::filter_date($this->start_date);
+                $end = self::filter_date($this->end_date, '+1 day');
+                if (!$end) {
+                    return ' AND 1 = 0';
+                }
+                return ($start ? " AND iv.date >= '$start'" : '') . " AND iv.date < '$end'";
+        }
+        return '';
+    }
+
+    /** A date from a form as Y-m-d, or null if it is not one. */
+    private static function filter_date($value, string $add = '+0 days'): ?string
+    {
+        if (!is_string($value) || !preg_match('/^\s*(\d{4})-(\d{1,2})-(\d{1,2})/', $value, $m) || !checkdate((int) $m[2], (int) $m[3], (int) $m[1])) {
+            return null;
+        }
+        return (new DateTimeImmutable("$m[1]-$m[2]-$m[3]"))->modify($add)->format('Y-m-d');
     }
 
     public function select_all_where()
@@ -768,7 +467,7 @@ class invoice {
 //			$invoiceItem['gross_total'] = $invoiceItem['gross_total'];
 //			$invoiceItem['total'] = $invoiceItem['total'];
 			$invoiceItem['attribute_decode'] = json_decode($invoiceItem['attribute'],true);
-			foreach ($invoiceItem['attribute_decode'] as $key => $value)
+			foreach ($invoiceItem['attribute_decode'] ?? [] as $key => $value)
 			{
 				$invoiceItem['attribute_json'][$key]['name'] = product_attributes::getName($key);
 				$invoiceItem['attribute_json'][$key]['value'] = product_attributes::getValue($key,$value);
@@ -857,6 +556,10 @@ class invoice {
 	public function recur()
 	{
 		$invoice = $this->select($this->id, $this->domain_id);
+		if (empty($invoice['id'])) {
+			return false;
+		}
+		$transaction = si_begin();
 		$ni = new invoice();
 		$ni->domain_id     = $invoice['domain_id'];
 		// Next Index is obtained during insert
@@ -873,6 +576,7 @@ class invoice {
 		$ni->custom_field3 = $invoice['custom_field3'];
 		$ni->custom_field4 = $invoice['custom_field4'];
 		$ni->note          = $invoice['note'];
+		$ni->payment_term_id = $invoice['payment_term_id'] ?? null;
 		$ni_id = $ni->insert();
 
 		//insert each line item
@@ -880,7 +584,7 @@ class invoice {
 		$nii->invoice_id = $ni_id;
 		$nii->domain_id  = $ni->domain_id;
 
-		foreach ($invoice['invoice_items'] as $k => $v)
+		foreach ($invoice['invoice_items'] ?? [] as $k => $v)
 		{
 			$nii->quantity    = $v['quantity'];
 			$nii->product_id  = $v['product_id'];
@@ -890,10 +594,15 @@ class invoice {
 			$nii->description = $v['description'];
 			$nii->total       = $v['total'];
 			$nii->attribute   = $v['attribute'];
-			$nii->tax         = $v['tax'];
+			$nii->tax         = $v['tax'] ?? [];
 			$nii_id = $nii->insert_item();
 		}
-		
+
+		invoice_denorm::refreshForInvoice((int) $ni_id, $ni->domain_id);
+		if (!si_finish($transaction)) {
+			return false;
+		}
+		dashboard_cache_clear((int) $ni->domain_id);
 		return $ni_id;
 	}
 }

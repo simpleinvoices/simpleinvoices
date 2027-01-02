@@ -41,9 +41,6 @@ class product
 
     public function select_all($type='', $dir, $sort, $rp, $page )
     {
-        global $config;
-        global $LANG;
-
         // LIMIT/OFFSET cannot use bound placeholders on every supported driver.
         $rp = is_scalar($rp) ? max(1, min(500, (int) $rp)) : 25;
         $page = is_scalar($page) ? max(1, min(1000000, (int) $page)) : 1;
@@ -58,7 +55,7 @@ class product
         $limit = "LIMIT $rp OFFSET $start";
 
         if ($type == "count") {
-            unset($limit);
+            $limit = '';
         }
         /*SQL Limit - end*/
 
@@ -67,11 +64,11 @@ class product
         }
 
         $where = "";
-        $query = $_POST['query'] ?? null;
-        $qtype = $_POST['qtype'] ?? null;
+        $query = $_REQUEST['query'] ?? null;
+        $qtype = $_REQUEST['qtype'] ?? null;
         if ( ! (empty($qtype) || empty($query)) ) {
             if ( in_array($qtype, $valid_search_fields) ) {
-                $where = " AND p.$qtype LIKE :query ";
+                $where = " AND " . si_sql_search("p.$qtype") . " ";
             } else {
                 $qtype = null;
                 $query = null;
@@ -84,51 +81,35 @@ class product
         $sortMap = ['id' => 'p.id', 'description' => 'p.description', 'unit_price' => 'p.unit_price', 'enabled' => 'p.enabled'];
         $sort = is_string($sort) ? ($sortMap[$sort] ?? 'p.id') : 'p.id';
 
-        // Use LEFT JOINs with pre-aggregated subqueries so that:
-        //  - each named param (:domain_id, :domain_id2, :domain_id3) is unique (required by
-        //    PostgreSQL and SQLite PDO drivers which do not support duplicate named params)
-        //  - qty_in/qty_out are real column references, not aliases (alias references in the
-        //    same SELECT list are not portable across MySQL, PostgreSQL, or SQLite)
-        $sql = "SELECT
-                    p.id,
-                    p.description,
-                    p.unit_price,
-                    COALESCE(sold.qty_out, 0) AS qty_out,
-                    COALESCE(stk.qty_in, 0) AS qty_in,
-                    COALESCE(p.reorder_level, 0) AS reorder_level,
-                    (COALESCE(stk.qty_in, 0) - COALESCE(sold.qty_out, 0)) AS quantity,
-                    CASE WHEN p.enabled = 0 THEN '".$LANG['disabled']."' ELSE '".$LANG['enabled']."' END AS enabled
-                FROM
-                    ".TB_PREFIX."products p
-                LEFT JOIN (
-                    SELECT ii.product_id, SUM(ii.quantity) AS qty_out
-                    FROM ".TB_PREFIX."invoice_items ii
-                    JOIN ".TB_PREFIX."invoices inv ON ii.invoice_id = inv.id
-                    JOIN ".TB_PREFIX."preferences pref ON inv.preference_id = pref.pref_id
-                    WHERE ii.domain_id = :domain_id AND pref.status = 1
-                    GROUP BY ii.product_id
-                ) sold ON sold.product_id = p.id
-                LEFT JOIN (
-                    SELECT product_id, SUM(quantity) AS qty_in
-                    FROM ".TB_PREFIX."inventory
-                    WHERE domain_id = :domain_id2
-                    GROUP BY product_id
-                ) stk ON stk.product_id = p.id
-                WHERE
-                    p.visible = 1
-                    AND p.domain_id = :domain_id3
-                    $where
-                ORDER BY
-                    $sort $dir
-                $limit";
+        // Choose the page first, so that sales and stock are added up only for the products on it.
+        $sold = "SELECT SUM(ii.quantity) FROM ".TB_PREFIX."invoice_items ii
+                    JOIN ".TB_PREFIX."invoices inv ON (inv.id = ii.invoice_id AND inv.domain_id = ii.domain_id)
+                    WHERE inv.denorm_preference_status = 1 AND ii.product_id = p.id AND ii.domain_id = p.domain_id";
+        $stock = "SELECT SUM(stk.quantity) FROM ".TB_PREFIX."inventory stk
+                    WHERE stk.product_id = p.id AND stk.domain_id = p.domain_id";
 
-        if (empty($query)) {
-            $result = dbQuery($sql, ':domain_id', $this->domain_id, ':domain_id2', $this->domain_id, ':domain_id3', $this->domain_id);
-        } else {
-            $result = dbQuery($sql, ':domain_id', $this->domain_id, ':domain_id2', $this->domain_id, ':domain_id3', $this->domain_id, ':query', "%$query%");
+        $sql = "SELECT x.*, (x.qty_in - x.qty_out) AS quantity FROM (
+                    SELECT p.id, p.description, p.unit_price, p.enabled,
+                        COALESCE(p.reorder_level, 0) AS reorder_level,
+                        COALESCE(($sold), 0) AS qty_out,
+                        COALESCE(($stock), 0) AS qty_in
+                    FROM (
+                        SELECT p.id, p.domain_id, p.description, p.unit_price, p.enabled, p.reorder_level
+                        FROM ".TB_PREFIX."products p
+                        WHERE p.visible = 1 AND p.domain_id = :domain_id $where
+                        ORDER BY $sort $dir, p.id $dir
+                        $limit
+                    ) p
+                ) x
+                ORDER BY ".str_replace('p.', 'x.', $sort)." $dir, x.id $dir";
+
+        $binds = empty($query) ? [] : [':query', "%$query%"];
+        if ($type === 'grid_total') {
+            return dbQuery("SELECT COUNT(*) FROM ".TB_PREFIX."products p WHERE p.visible = 1 AND p.domain_id = :domain_id $where",
+                ':domain_id', $this->domain_id, ...$binds);
         }
 
-        return $result;
+        return dbQuery($sql, ':domain_id', $this->domain_id, ...$binds);
     }
 
 }

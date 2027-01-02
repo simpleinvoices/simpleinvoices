@@ -2,11 +2,6 @@
 
 require_once __DIR__ . '/gateway_secrets_crypto.php';
 
-if(LOGGING) {
-	//Logging connection to prevent mysql_insert_id problems. Need to be called before the second connect...
-	$log_dbh = db_connector();
-}
-
 $dbh = db_connector();
 
 // Cannot redfine LOGGING (withour PHP PECL runkit extension) since already true in define.php
@@ -135,6 +130,9 @@ function dbQuery($sqlQuery) {
 	*/
 	try {
 		$sth->execute();
+		if (preg_match('/^\s*(CREATE|DROP|ALTER|RENAME)\b|^\s*(INSERT|UPDATE|DELETE|REPLACE)\b.*(system_defaults|extensions|sql_patchmanager)/is', $sqlQuery)) {
+			si_request_cache_clear();
+		}
 		dbLogger($sqlQuery);
 	} catch(Exception $e){
 		// SQL text and driver errors can contain schema details and user data. Keep
@@ -148,11 +146,75 @@ function dbQuery($sqlQuery) {
 	//$sth = null;
 }
 
+/**
+ * Start a transaction, unless one is already open.
+ *
+ * @return bool pass this to si_finish()
+ */
+function si_begin(): bool {
+	global $dbh, $db_server;
+	if ($dbh->inTransaction()) {
+		return false;
+	}
+	$GLOBALS['si_last_db_error'] = null;
+	$dbh->beginTransaction();
+	$GLOBALS['si_log_queue'] = [];
+	if ($db_server === 'sqlite') {
+		// Take the write lock now. SQLite refuses to take it later if another request wrote in between.
+		$dbh->exec('UPDATE ' . TB_PREFIX . 'index SET id = id WHERE 1 = 0');
+	}
+	return true;
+}
+
+/**
+ * Save the transaction, or undo all of it if $ok is false or any query in it failed.
+ */
+function si_finish(bool $started, bool $ok = true): bool {
+	global $dbh;
+	if (!$started) {
+		return $ok;
+	}
+	$ok = $ok && $GLOBALS['si_last_db_error'] === null;
+	try {
+		if ($ok) {
+			$dbh->commit();
+		} elseif ($dbh->inTransaction()) {
+			$dbh->rollBack();
+		}
+	} catch (Throwable $e) {
+		error_log('Database transaction failed: ' . $e->getMessage());
+		$ok = false;
+	}
+	$log = $GLOBALS['si_log_queue'] ?? [];
+	unset($GLOBALS['si_log_queue']);
+	foreach ($ok ? $log : [] as $row) {
+		si_write_log_row($row);
+	}
+	return $ok;
+}
+
+/** Log on a separate connection, so that it does not change lastInsertId(). */
+function si_write_log_row(array $row): void {
+	static $log_dbh = null;
+	$log_dbh ??= db_connector();
+	$log_dbh->prepare('INSERT INTO ' . TB_PREFIX . 'log (domain_id, timestamp, userid, sqlquerie, last_id) VALUES (?, CURRENT_TIMESTAMP, ?, ?, ?)')->execute($row);
+}
+
+/** Settings and table checks are read many times per page, so keep them until one changes. */
+function si_request_cache_clear(): void {
+	$GLOBALS['si_request_cache'] = [];
+}
+
+/** SQL for a case-insensitive search. PostgreSQL's LIKE is case-sensitive and only works on text. */
+function si_sql_search(string $column, string $param = ':query'): string {
+	global $db_server;
+	return $db_server === 'pgsql' ? "CAST($column AS TEXT) ILIKE $param" : "$column LIKE $param";
+}
+
 // Used for logging all queries
 function dbLogger($sqlQuery) {
 // For PDO it gives only the skeleton sql before merging with data
 
-	global $log_dbh;
 	global $dbh;
 	global $auth_session;
 	global $can_log;
@@ -165,28 +227,30 @@ function dbLogger($sqlQuery) {
 		// Only log queries that could result in data/database  modification
 
 		$last = null;
-		$tth = null;
 		$sql = "INSERT INTO ".TB_PREFIX."log (domain_id, timestamp, userid, sqlquerie, last_id) VALUES (?, CURRENT_TIMESTAMP , ?, ?, ?)";
 
 		/* SC: Check for the patch manager patch loader.  If a
 		 *     patch is being run, avoid $log_dbh due to the
 		 *     risk of deadlock.
 		 */
-		$call_stack = debug_backtrace();
+		$call_stack = debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 3);
 		//SC: XXX Change the number back to 1 if returned to directly
 		//    within dbQuery.  The joys of dealing with the call stack.
 
 		if ($call_stack[2]['function'] == 'run_sql_patch') {
 		/* Running the patch manager, avoid deadlock */
-			$tth = $dbh->prepare($sql);
-		} elseif (preg_match('/^(update|insert)/iD', $sqlQuery)) {
-			$last = lastInsertId();
-			$tth = $log_dbh->prepare($sql);
-		} else {
-			$tth = $log_dbh->prepare($sql);
+			$dbh->prepare($sql)->execute(array($auth_session->domain_id, $userid, trim($sqlQuery), $last));
+			return;
 		}
-		$tth->execute(array($auth_session->domain_id, $userid, trim($sqlQuery), $last));
-		unset($tth);
+		if (preg_match('/^\s*(update|insert)/i', $sqlQuery)) {
+			$last = lastInsertId();
+		}
+		$row = array($auth_session->domain_id, $userid, trim($sqlQuery), $last);
+		if (isset($GLOBALS['si_log_queue'])) {
+			$GLOBALS['si_log_queue'][] = $row; // written by si_finish()
+		} else {
+			si_write_log_row($row);
+		}
 	}
 }
 
@@ -1041,21 +1105,21 @@ function getDefaultGeneric($param, $bool=true, $domain_id='') {
 	global $LANG;
 	$domain_id = domain_id::get($domain_id);
 
-	if (checkTableExists(TB_PREFIX."system_defaults") == false) {
+	$settings = &$GLOBALS['si_request_cache']['settings'][$domain_id];
+	if ($settings === null) {
+		if (checkTableExists(TB_PREFIX."system_defaults") == false) {
+			return $bool ? ($LANG['disabled'] ?? 'disabled') : null;
+		}
+		$sth = dbQuery("SELECT name, value FROM ".TB_PREFIX."system_defaults WHERE domain_id = :domain_id", ':domain_id', $domain_id);
+		if (!$sth) {
+			return $bool ? ($LANG['disabled'] ?? 'disabled') : null;
+		}
+		$settings = $sth->fetchAll(PDO::FETCH_KEY_PAIR);
+	}
+	if (!array_key_exists($param, $settings)) {
 		return $bool ? ($LANG['disabled'] ?? 'disabled') : null;
 	}
-
-	$sql = "SELECT value FROM ".TB_PREFIX."system_defaults s WHERE ( s.name = :param AND s.domain_id = :domain_id)";
-	$sth = dbQuery($sql, ':param', $param, ':domain_id', $domain_id);
-	if (!$sth) {
-		return $bool ? ($LANG['disabled'] ?? 'disabled') : null;
-	}
-	$array = $sth->fetch();
-	if (!$array || !array_key_exists('value', $array)) {
-		return $bool ? ($LANG['disabled'] ?? 'disabled') : null;
-	}
-	$paramval = (($bool) ? ($array['value']==1?$LANG['enabled']:$LANG['disabled']) : $array['value']);
-	return $paramval;
+	return $bool ? ($settings[$param]==1?$LANG['enabled']:$LANG['disabled']) : $settings[$param];
 }
 
 /**
@@ -1341,6 +1405,11 @@ function getSystemDefaults($domain_id='') {
 
 	$domain_id = domain_id::get($domain_id);
 
+	$cached = &$GLOBALS['si_request_cache']['defaults'][$domain_id];
+	if ($cached !== null) {
+		return $cached;
+	}
+
 	$db = new db();
 
     #get sql patch level - if less than 198 do sql with no exntesion table
@@ -1397,7 +1466,7 @@ function getSystemDefaults($domain_id='') {
 
         // add all settings from current domain
         //$sth = dbQuery($sql.$current_settings.$order, 'domain_id', $auth_session->domain_id) or die(htmlsafe(end($dbh->errorInfo())));
-        $sth = $db->query($sql, 'domain_id', $domain_id);
+        $sth = $db->query($sql, ':domain_id', $domain_id);
         $default = null;
 
         while($default = $sth->fetch()) {
@@ -1405,6 +1474,7 @@ function getSystemDefaults($domain_id='') {
         }
     }
 
+	$cached = $defaults;
 	return $defaults;
 
 }
@@ -2006,34 +2076,21 @@ function getCustomers($domain_id='') {
 	global $LANG;
 	$domain_id = domain_id::get($domain_id);
 
-	$customer = null;
-
-	$sql = "SELECT * FROM ".TB_PREFIX."customers WHERE domain_id = :domain_id";
-	$sth = dbQuery($sql,':domain_id', $domain_id);
+	$totals = [];
+	$sth = dbQuery("SELECT customer_id, SUM(denorm_invoice_total) AS total, SUM(denorm_amount_paid) AS paid
+		FROM ".TB_PREFIX."invoices WHERE domain_id = :domain_id GROUP BY customer_id", ':domain_id', $domain_id);
+	while ($row = $sth->fetch()) {
+		$totals[$row['customer_id']] = $row;
+	}
 
 	$customers = null;
-
-	for($i=0; $customer = $sth->fetch(); $i++) {
-		if ($customer['enabled'] == 1) {
-			$customer['enabled'] = $LANG['enabled'];
-		} else {
-			$customer['enabled'] = $LANG['disabled'];
-		}
-
-		#invoice total calc - start
-		$customer['total'] = calc_customer_total($customer['id']);
-		#invoice total calc - end
-
-		#amount paid calc - start
-		$customer['paid'] = calc_customer_paid($customer['id']);
-		#amount paid calc - end
-
-		#amount owing calc - start
+	$sth = dbQuery("SELECT * FROM ".TB_PREFIX."customers WHERE domain_id = :domain_id", ':domain_id', $domain_id);
+	while ($customer = $sth->fetch()) {
+		$customer['enabled'] = $customer['enabled'] == 1 ? $LANG['enabled'] : $LANG['disabled'];
+		$customer['total'] = $totals[$customer['id']]['total'] ?? 0;
+		$customer['paid'] = $totals[$customer['id']]['paid'] ?? 0;
 		$customer['owing'] = $customer['total'] - $customer['paid'];
-
-		#amount owing calc - end
-		$customers[$i] = $customer;
-
+		$customers[] = $customer;
 	}
 
 	return $customers;
@@ -2331,9 +2388,12 @@ function insertInvoice($type, $domain_id='') {
 			)";
 	}
 
+	// Claims the number, so call this inside a transaction.
+	$index_id = index::increment('invoice', $pref_group['index_group'], $domain_id);
+
 	$sth= dbQuery($sql,
 		#':index_id', index::next('invoice',$pref_group['index_group'], $domain_id,$_POST['biller_id']),
-		':index_id',		index::next('invoice',$pref_group['index_group'], $domain_id),
+		':index_id',		$index_id,
 		':domain_id',		$domain_id,
 		':biller_id',		$_POST['biller_id'],
 		':customer_id', 	$_POST['customer_id'],
@@ -2352,15 +2412,6 @@ function insertInvoice($type, $domain_id='') {
 		':payment_term_id',	$paymentTermId,
 		':due_date',		$dueDateSql
 		);
-
-    #index::increment('invoice',$pref_group['index_group'], $domain_id,$_POST['biller_id']);
-	// Needed only if si_index table exists
-    index::increment('invoice',$pref_group['index_group'], $domain_id);
-
-    $insert_id = lastInsertId();
-    if ($insert_id > 0) {
-        invoice_denorm::refreshForInvoice((int) $insert_id, $domain_id);
-    }
 
     return $sth;
 }
@@ -2504,9 +2555,6 @@ function updateInvoice($invoice_id, $domain_id='') {
 		':invoice_id', $invoice_id,
 		':domain_id', $domain_id
 		);
-	if ($ok) {
-		invoice_denorm::refreshForInvoice((int) $invoice_id, $domain_id);
-	}
 	return $ok;
 }
 
@@ -2530,7 +2578,7 @@ function insertInvoiceItem($invoice_id,$quantity,$product_id,$line_number,$line_
 	$logger->log('Line item attributes: '.var_export($attribute,true), LegacyLogger::INFO);
     foreach($attribute as $k=>$v)
     {
-        if($attribute[$v] !== '')
+        if($v !== '')
         {
             $attr[$k] = $v;
         }
@@ -2760,7 +2808,7 @@ function updateInvoiceItem($id, $quantity, $product_id, $line_number, $line_item
 	$logger->log('Line item attributes: '.var_export($attribute,true), LegacyLogger::INFO);
     foreach($attribute as $k=>$v)
     {
-        if($attribute[$v] !== '')
+        if($v !== '')
         {
             $attr[$k] = $v;
         }
@@ -2942,7 +2990,6 @@ function delete($module, $idField, $id, $domain_id='') {
 				FROM '.TB_PREFIX.'invoice_items
 				WHERE product_id = :id AND domain_id = :domain_id');
 			$sth->execute(array(':id' => $id, ':domain_id' => $domain_id));
-			$ref = $sth->fetch();
 			if ($sth->fetchColumn() != 0) {
 				// Fail, product still in use
 				return false;
@@ -2963,8 +3010,8 @@ function delete($module, $idField, $id, $domain_id='') {
 				WHERE invoice_id = :id AND domain_id = :domain_id
 				UNION ALL
 				SELECT id FROM '.TB_PREFIX.'payment
-				WHERE ac_inv_id = :id AND domain_id = :domain_id) x');
-			$sth->execute(array(':id' => $id, ':domain_id' => $domain_id));
+				WHERE ac_inv_id = :id2 AND domain_id = :domain_id2) x');
+			$sth->execute(array(':id' => $id, ':domain_id' => $domain_id, ':id2' => $id, ':domain_id2' => $domain_id));
 			if ($sth->fetchColumn() != 0) {
 				// Fail, line items or payments still exist
 				return false;
@@ -3021,6 +3068,10 @@ function checkTableExists($table = "" ) {
 
 	if ($table == "") $table = TB_PREFIX."biller";
 
+	if (isset($GLOBALS['si_request_cache']['tables'][$table])) {
+		return true;
+	}
+
 	global $LANG;
 	global $dbh;
 	global $config;
@@ -3045,6 +3096,7 @@ function checkTableExists($table = "" ) {
 
 	if ($sth && $sth->fetch())
 	{
+		$GLOBALS['si_request_cache']['tables'][$table] = true;
 		return true;
 	} else {
 		return false;
@@ -3327,14 +3379,8 @@ function sql2array($strSql) {
 }
 
 function getNumberOfDoneSQLPatches() {
-
-	$check_patches_sql = "SELECT count(sql_patch) AS count FROM ".TB_PREFIX."sql_patchmanager ";
-	$sth = dbQuery($check_patches_sql);
-
-	$patches = $sth->fetch();
-
-	//Returns number of patches applied
-	return $patches['count'];
+	$count = &$GLOBALS['si_request_cache']['patch_count'];
+	return $count ??= (int) dbQuery("SELECT count(sql_patch) AS count FROM ".TB_PREFIX."sql_patchmanager")->fetchColumn();
 }
 
 function pdfThis($html, $file_location = '', $pdfname = 'invoice')
@@ -3544,14 +3590,10 @@ function getNumberOfDonePatches() {
 
 // ------------------------------------------------------------------------------
 function getNumberOfPatches() {
-	global $patch;
-	#Max patches applied - start
-
-	$patches = getNumberOfDonePatches();
-	//$patch_count = count($patch);
-	$patch_count = max( array_keys( $patch ) );
+	// Loading sql_patches.php checks the whole database structure, so only read the newest number from it.
+	preg_match_all('/\$patch\[\'(\d+)\'\]\[\'patch\'\]/', file_get_contents(__DIR__ . '/sql_patches.php'), $m);
 	//Returns number of patches to be applied
-	return $patch_count - $patches;
+	return max(array_map('intval', $m[1])) - getNumberOfDonePatches();
 }
 
 // ------------------------------------------------------------------------------
@@ -3930,6 +3972,29 @@ function si_patch386_repair_invoices(): void {
 	}
 }
 
+/**
+ * SQL patch 387: indexes for product, stock, date and numbering lookups, and correct totals
+ * on invoices made by recurrence, which were saved as zero.
+ */
+function si_patch387_indexes_and_totals(): void {
+	global $db_server;
+	$indexes = [
+		'si_ii_dom_product' => ['invoice_items', 'domain_id, product_id, invoice_id, quantity'],
+		'si_invt_dom_product' => ['inventory', 'domain_id, product_id'],
+		'si_inv_dom_date' => ['invoices', 'domain_id, date'],
+		'si_index_lookup' => ['index', $db_server === 'mysql' ? 'domain_id, node(20), sub_node(20)' : 'domain_id, node, sub_node'],
+	];
+	foreach ($indexes as $name => [$table, $columns]) {
+		$table = TB_PREFIX . $table;
+		if ($db_server !== 'mysql') {
+			dbQuery("CREATE INDEX IF NOT EXISTS {$name} ON {$table} ({$columns})");
+		} elseif (!checkMysqlIndexExists($table, $name)) {
+			dbQuery("ALTER TABLE `{$table}` ADD KEY `{$name}` ({$columns})");
+		}
+	}
+	si_patch340_backfill_invoice_denorm();
+}
+
 function si_patch385_payment_locale_column_and_rebuild(): void {
 	global $db_server;
 	$t = TB_PREFIX . 'payment';
@@ -4222,6 +4287,8 @@ function run_sql_patch($id, $patch) {
             si_patch385_payment_locale_column_and_rebuild();
         } elseif ((int) $id === 386) {
             si_patch386_repair_invoices();
+        } elseif ((int) $id === 387) {
+            si_patch387_indexes_and_totals();
         } else {
             si_run_patch_sql((string) ($patch['patch'] ?? ''));
         }

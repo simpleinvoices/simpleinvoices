@@ -20,39 +20,7 @@ class customer
 
     public function get_all()
     {
-        global $LANG;
-
-        $sql = "SELECT * FROM ".TB_PREFIX."customers WHERE domain_id = :domain_id";
-        $sth = dbQuery($sql,':domain_id', $this->domain_id);
-
-        $customers = null;
-        $customer  = null;
-
-        for($i=0; $customer = $sth->fetch(); $i++) {
-            if ($customer['enabled'] == 1) {
-                $customer['enabled'] = $LANG['enabled'];
-            } else {
-                $customer['enabled'] = $LANG['disabled'];
-            }
-
-            #invoice total calc - start
-            $customer['total'] = calc_customer_total($customer['id']);
-            #invoice total calc - end
-
-            #amount paid calc - start
-            $customer['paid'] = calc_customer_paid($customer['id']);
-            #amount paid calc - end
-
-            #amount owing calc - start
-            $customer['owing'] = $customer['total'] - $customer['paid'];
-
-            #amount owing calc - end
-            $customers[$i] = $customer;
-
-        }
-
-        return $customers;
-
+        return getCustomers($this->domain_id);
     }
 
 	function insert() {

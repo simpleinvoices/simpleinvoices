@@ -21,11 +21,8 @@
 	<div class="card-body">
 		<div class="mb-3">
 			<label class="form-label">{{ $LANG['invoice'] ?? '' }}</label>
-			<select name="invoice_id" class="form-select" required>
+			<select name="invoice_id" class="form-select" data-search-url="index.php?module=payments&amp;view=invoice_search_ajax" required>
 				<option value=''></option>
-				@foreach(($invoice_all ?? []) as $invoice)
-					<option value="{{ siLocal::number($invoice['id'] ?? '') }}">{{ $invoice['index_name'] ?? '' }} ({{ $invoice['biller'] ?? '' }}, {{ $invoice['customer'] ?? '' }}, {{ $invoice['invoice_total'] ?? '' }})</option>
-				@endforeach
 			</select>
 			<div class="invalid-feedback">{{ $LANG['required_field'] ?? 'Required' }}</div>
 		</div>

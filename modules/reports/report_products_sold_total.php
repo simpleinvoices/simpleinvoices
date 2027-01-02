@@ -7,22 +7,23 @@ $__rpt_snap = array_keys($bladeView->getAssigns());
 
   // Group by product id so distinct products are not merged when descriptions match
   $sql = "
-SELECT 
+SELECT
 	  p.id AS product_id
 	, p.description
-	, SUM(ii.quantity) AS sum_quantity
-FROM ".TB_PREFIX."invoice_items ii 
-	INNER JOIN ".TB_PREFIX."invoices iv    ON (ii.invoice_id = iv.id AND iv.domain_id = ii.domain_id) 
-	INNER JOIN ".TB_PREFIX."products p     ON (p.id = ii.product_id  AND p.domain_id = ii.domain_id)
-	INNER JOIN ".TB_PREFIX."preferences pr ON (pr.pref_id = iv.preference_id AND pr.domain_id = iv.domain_id)
-WHERE 	p.visible != 0
-    AND pr.status = 1
-    AND p.domain_id = :domain_id
-GROUP BY
-	p.id, p.description
+	, x.sum_quantity
+FROM (
+	SELECT ii.product_id, SUM(ii.quantity) AS sum_quantity
+	FROM ".TB_PREFIX."invoice_items ii
+		INNER JOIN ".TB_PREFIX."invoices iv ON (iv.id = ii.invoice_id AND iv.domain_id = ii.domain_id)
+	WHERE ii.domain_id = :domain_id AND iv.denorm_preference_status = 1
+	GROUP BY ii.product_id
+) x
+	INNER JOIN ".TB_PREFIX."products p ON (p.id = x.product_id AND p.domain_id = :domain_id2)
+WHERE p.visible != 0
+ORDER BY p.description, p.id
 ";
 
-  $product_sales = dbQuery($sql, ':domain_id', $auth_session->domain_id);
+  $product_sales = dbQuery($sql, ':domain_id', $auth_session->domain_id, ':domain_id2', $auth_session->domain_id);
 
   $total_quantity = 0;
   $products = array();

@@ -38,7 +38,7 @@ class siLocal
 			return self::$userLocale;
 		}
 		if (function_exists('getDefaultLanguage')) {
-			$lang = getDefaultLanguage();
+			$lang = getDefaultLanguage(); // kept for the whole request
 			if ($lang !== null && $lang !== '') {
 				return (string) $lang;
 			}
@@ -67,7 +67,8 @@ class siLocal
 		$locale = self::localeString($locale);
 		$precision = $precision === "" ? self::getPrecision() : (int) $precision;
 
-		$formatter = new \NumberFormatter($locale, \NumberFormatter::DECIMAL);
+		static $formatters = [];
+		$formatter = $formatters[$locale] ??= new \NumberFormatter($locale, \NumberFormatter::DECIMAL);
 		$formatter->setAttribute(\NumberFormatter::FRACTION_DIGITS, $precision);
 
 		return $formatter->format((float) $number);
@@ -79,14 +80,15 @@ class siLocal
     */
     public static function number_clean($num){
 
+        $num = (string) $num;
         //remove zeros from end of number ie. 140.00000 becomes 140.
-        $clean = rtrim($num, '0');
+        $clean = str_contains($num, '.') ? rtrim($num, '0') : $num;
         //remove zeros from front of number ie. 0.33 becomes .33
         $clean = ltrim($clean, '0');
         //remove decimal point if an integer ie. 140. becomes 140
         $clean = rtrim($clean, '.');
 
-        return $clean;
+        return $clean === '' && $num !== '' ? '0' : $clean;
     }
 
 	public static function number_trim($number)
@@ -132,11 +134,11 @@ class siLocal
 			$pattern = 'LLL';
 		}
 
-		if ($pattern !== null) {
-			$formatter = new \IntlDateFormatter($locale, \IntlDateFormatter::FULL, \IntlDateFormatter::NONE, $dateTime->getTimezone()->getName(), \IntlDateFormatter::GREGORIAN, $pattern);
-		} else {
-			$formatter = new \IntlDateFormatter($locale, $style, \IntlDateFormatter::NONE, $dateTime->getTimezone()->getName());
-		}
+		static $formatters = [];
+		$timezone = $dateTime->getTimezone()->getName();
+		$formatter = $formatters["$locale|$length|$timezone"] ??= ($pattern !== null)
+			? new \IntlDateFormatter($locale, \IntlDateFormatter::FULL, \IntlDateFormatter::NONE, $timezone, \IntlDateFormatter::GREGORIAN, $pattern)
+			: new \IntlDateFormatter($locale, $style, \IntlDateFormatter::NONE, $timezone);
 
 		return $formatter->format($dateTime);
 	}

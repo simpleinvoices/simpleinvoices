@@ -14,7 +14,7 @@ $bucket_order = ['0-14' => 0, '15-30' => 1, '31-60' => 2, '61-90' => 3, '90+' =>
 $aging_sql = '';
 switch ($db_server) {
     case 'pgsql':
-        $aging_sql = "SELECT bucket, currency_sign,
+        $aging_sql = "SELECT bucket, currency_sign, denorm_currency_code,
             SUM(inv_total) AS inv_total,
             SUM(inv_paid) AS inv_paid,
             SUM(owing) AS inv_owing
@@ -39,7 +39,7 @@ switch ($db_server) {
         GROUP BY bucket, currency_sign, denorm_currency_code";
         break;
     case 'sqlite':
-        $aging_sql = "SELECT bucket, currency_sign,
+        $aging_sql = "SELECT bucket, currency_sign, denorm_currency_code,
             SUM(inv_total) AS inv_total,
             SUM(inv_paid) AS inv_paid,
             SUM(owing) AS inv_owing
@@ -64,7 +64,7 @@ switch ($db_server) {
         GROUP BY bucket, currency_sign, denorm_currency_code";
         break;
     default:
-        $aging_sql = "SELECT bucket, currency_sign,
+        $aging_sql = "SELECT bucket, currency_sign, denorm_currency_code,
             SUM(inv_total) AS inv_total,
             SUM(inv_paid) AS inv_paid,
             SUM(owing) AS inv_owing

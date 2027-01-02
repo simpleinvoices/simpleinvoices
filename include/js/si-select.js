@@ -2,7 +2,7 @@
  * Tom Select initialiser for biller, customer, preference and invoice dropdowns.
  *
  * Targets server-rendered <select> elements by name - no AJAX required, all
- * options are already in the DOM.  Provides search/filter and a consistent UI
+ * options are already in the DOM, unless the <select> has a data-search-url.  Provides search/filter and a consistent UI
  * that matches the product-line Tom Select widgets.
  */
 (function () {
@@ -28,7 +28,7 @@
 		// a pre-selected value during setup - we restore it afterwards.
 		var initialValue = el.value;
 
-		var ts = new TomSelect(el, {
+		var options = {
 			create:           false,
 			// Required fields: treat blank as placeholder (shows hint text, full height).
 			// Optional fields: allow blank as a selectable empty value.
@@ -36,7 +36,27 @@
 			placeholder:      el.getAttribute('placeholder') || '',
 			maxOptions:       null,       // show all options (client-side filter)
 			sortField:        [{ field: 'text', direction: 'asc' }],
-		});
+		};
+
+		// Long lists: the server does the searching and returns a few matches.
+		var searchUrl = el.getAttribute('data-search-url');
+		if (searchUrl) {
+			options.valueField = 'id';
+			options.labelField = 'text';
+			options.searchField = ['text'];
+			options.sortField = [{ field: '$order' }];
+			options.preload = true;
+			options.score = function () { return function () { return 1; }; };
+			options.load = function (query, callback) {
+				var self = this;
+				fetch(searchUrl + '&q=' + encodeURIComponent(query))
+					.then(function (r) { return r.json(); })
+					.then(function (rows) { self.clearOptions(); callback(rows); })
+					.catch(function () { callback(); });
+			};
+		}
+
+		var ts = new TomSelect(el, options);
 
 		// Tom Select copies all classes from the <select> to its wrapper div.
 		// Strip validate[required] from the wrapper - si-validate.js should
